@@ -1,6 +1,6 @@
 services:
   order-service-db:
-    image: 'postgres:latest'
+    image: 'postgres:18'
     environment:
       - 'POSTGRES_DB=order_service'
       - 'POSTGRES_USER=${ORDER_SERVICE_DB_USER:?ORDER_SERVICE_DB_USER is not set, copy .env.example to .env}'
