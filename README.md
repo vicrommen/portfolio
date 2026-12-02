@@ -26,3 +26,11 @@ Each entry links to a page explaining how it is used in this repository and how 
 
 - JDK 25
 - Docker (used by Testcontainers and by Docker Compose during local runs)
+
+## Running locally
+
+```bash
+cp .env.example .env   # set your own credentials in .env
+docker compose up -d --build
+curl http://localhost:8080/actuator/health
+```

@@ -7,7 +7,7 @@ The Java microservices are built on Spring Boot 4.2. The project uses Spring Boo
 ## Where it is used
 
 - [order-service/build.gradle](../../order-service/build.gradle): Spring Boot plugin and starters.
-- [order-service/compose.yaml](../../order-service/compose.yaml): PostgreSQL service for local development.
+- [compose.yaml](../../compose.yaml): shared development environment (PostgreSQL) for all microservices.
 - [order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java): runs the application against Testcontainers instead of Docker Compose.
 
 ## How it is used
