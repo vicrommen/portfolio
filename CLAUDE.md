@@ -1,10 +1,32 @@
-# Documentation
+# Project overview
 
-- Detailed conventions and examples live in `docs/`
-- **Do not read all docs upfront**
-- When working on a task, use this map to find and read only the docs relevant to your task:
+This repository is a technical portfolio made of several independent microservices. Each microservice may use a different technology stack to showcase different skills. Each microservice lives in its own top-level folder (for example, `order-service/`).
 
-```
-    docs/
-        documentation-guidelines.md
-```
+All code, documentation, commit messages and comments are written in English.
+
+# Architecture Decision Records
+
+Technical decisions are recorded as ADRs.
+
+- Root ADRs in `docs/adrs/` apply to every microservice.
+- Microservice ADRs in `<microservice>/docs/adrs/` extend the root ADRs for that microservice.
+- If a microservice ADR contradicts a root ADR, the microservice ADR takes precedence for that point only. Everything else in the root ADR still applies.
+- ADRs are grouped in category folders (`architecture/`, `infrastructure/`, `testing/`, `documentation/`, ...), which may contain subcategory folders. Numbers are unique per ADR root, not per folder.
+- See [ADR-0001](docs/adrs/documentation/0001-adr-format.md) for the ADR format, [ADR-0002](docs/adrs/documentation/0002-adr-scope-and-precedence.md) for scope and precedence, and [ADR-0003](docs/adrs/documentation/0003-adr-categories-and-folder-structure.md) for categories and numbering.
+- Use the `create-doc` skill to record new decisions.
+
+**Do not read all ADRs upfront.** When working on a task, use the index below to read only the ADRs relevant to it: the root ADRs plus those of the microservice you are working on, in the categories that match the task.
+
+## ADR index
+
+### Root (all microservices)
+
+#### documentation
+
+- [0001 - ADR format and documentation standard](docs/adrs/documentation/0001-adr-format.md)
+- [0002 - ADR scope and precedence](docs/adrs/documentation/0002-adr-scope-and-precedence.md)
+- [0003 - ADR categories and folder structure](docs/adrs/documentation/0003-adr-categories-and-folder-structure.md)
+
+### order-service
+
+- None yet.
