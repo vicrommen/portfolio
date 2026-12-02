@@ -54,7 +54,9 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
 ## Real world examples
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order)
+- [order-service/src/test/java/com/vromero/portfolio/order_service/ArchitectureTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/ArchitectureTest.java): enforces these rules.
 
 ## Related ADRs
 
 - [ADR-0015: Package by domain, then by layer](0015-package-by-domain-then-layer.md)
+- [ADR-0019: Architecture tests](../testing/0019-architecture-tests.md)

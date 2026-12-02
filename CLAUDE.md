@@ -66,6 +66,7 @@ Technical decisions are recorded as ADRs.
 #### testing
 
 - [0013 - Shared containers for integration tests](docs/adrs/testing/0013-shared-containers-for-integration-tests.md)
+- [0019 - Architecture tests](docs/adrs/testing/0019-architecture-tests.md)
 
 ### order-service
 

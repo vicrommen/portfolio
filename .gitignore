@@ -25,3 +25,6 @@ application-local.yaml
 
 # Logs
 *.log
+
+# Local notes (not versioned)
+TODO.md
