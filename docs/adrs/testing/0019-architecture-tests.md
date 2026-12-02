@@ -10,8 +10,8 @@ Architecture rules written only in documentation erode over time: a single impor
 
 ## Decision
 
-- Each Java microservice has an `ArchitectureTest` class, written with ArchUnit, in its own architecture test suite (`src/architectureTest`, see [ADR-0022](0022-separate-test-suites.md)).
-- It analyzes the production code only (test classes are excluded) and enforces at least these rules:
+- Each Java microservice has a `HexagonalArchTest` class, written with ArchUnit, in its own architecture test suite (`src/architectureTest`, see [ADR-0022](0022-separate-test-suites.md)).
+- It analyzes the production code only (the compiled classes of `src/main`) and enforces at least these rules:
   - Layer dependencies point inwards: `infrastructure` may not be accessed by any layer, `application` may only be accessed by `infrastructure`, and `domain` may only be accessed by `application` and `infrastructure`.
   - The `domain` layer only depends on the Java standard library and on other domain packages (including the shared kernel domain), so it stays framework-free.
 - Layers are matched by package name (`..domain..`, `..application..`, `..infrastructure..`), so the rules apply to every domain of the microservice without changes.
@@ -55,7 +55,7 @@ public class Order {
 
 ## Real world examples
 
-- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/ArchitectureTest.java](../../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/ArchitectureTest.java)
+- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java](../../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java)
 
 ## Related ADRs
 

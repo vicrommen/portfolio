@@ -10,7 +10,7 @@ Containers are shared singletons: they start once per test run and are reused by
 
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java): base class for integration and end-to-end tests, with the shared containers.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java): container image versions, defined once.
-- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java): test that loads the full application against the containers.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java): test that loads the full application against the containers.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java) and [TestcontainersConfiguration.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestcontainersConfiguration.java): run the application locally with its containers.
 
 ## How it is used

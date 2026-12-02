@@ -3,7 +3,6 @@ package com.vromero.portfolio.order_service;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.library.Architectures.layeredArchitecture;
 
-import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
@@ -11,8 +10,8 @@ import com.tngtech.archunit.lang.ArchRule;
 /**
  * Enforces the hexagonal architecture rules of ADR-0014 on the production code.
  */
-@AnalyzeClasses(packages = "com.vromero.portfolio.order_service", importOptions = ImportOption.DoNotIncludeTests.class)
-class ArchitectureTest {
+@AnalyzeClasses(packages = "com.vromero.portfolio.order_service", importOptions = ProductionCode.class)
+class HexagonalArchTest {
 
 	private static final String DOMAIN = "Domain";
 	private static final String APPLICATION = "Application";

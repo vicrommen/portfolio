@@ -39,7 +39,7 @@ Each Java microservice has three test suites, declared with Gradle's JVM Test Su
 src/
   test/java/.../order/domain/OrderIdTest.java
   integrationTest/java/.../AbstractIntegrationTest.java
-  architectureTest/java/.../ArchitectureTest.java
+  architectureTest/java/.../HexagonalArchTest.java
   testFixtures/java/.../utils/mothers/order/OrderIdMother.java
 ```
 
@@ -49,7 +49,7 @@ src/
 src/
   test/java/.../OrderIdTest.java          # needs nothing
   test/java/.../OrderApiTest.java         # needs Docker
-  test/java/.../ArchitectureTest.java     # needs ArchUnit
+  test/java/.../HexagonalArchTest.java    # needs ArchUnit
 ```
 
 ## Real world examples
@@ -63,4 +63,5 @@ src/
 - [ADR-0019: Architecture tests](0019-architecture-tests.md)
 - [ADR-0020: Object mothers](0020-object-mothers.md)
 - [ADR-0021: Custom assertions](0021-custom-assertions.md)
+- [ADR-0024: Test naming and structure](0024-test-naming-and-structure.md)
 - [ADR-0012: Local development with Testcontainers](../infrastructure/0012-local-development-with-testcontainers.md)
