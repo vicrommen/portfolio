@@ -46,6 +46,8 @@ Technical decisions are recorded as ADRs.
 #### architecture
 
 - [0007 - Database per microservice](docs/adrs/architecture/0007-database-per-microservice.md)
+- [0014 - Hexagonal architecture](docs/adrs/architecture/0014-hexagonal-architecture.md)
+- [0015 - Package by domain, then by layer](docs/adrs/architecture/0015-package-by-domain-then-layer.md)
 
 #### infrastructure
 
