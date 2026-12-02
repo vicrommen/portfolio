@@ -8,7 +8,8 @@ Each microservice is organized by business domain first and, inside each domain,
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order): the `order` domain with its three layers.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel): shared building blocks, with the same three layers.
-- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java](../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java): architecture tests.
+- [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/HexagonalArchRules.java](../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/HexagonalArchRules.java): the architecture rules, written once in the shared kernel.
+- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java](../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java) and [shared-kernel/src/architectureTest/java/com/vromero/portfolio/shared_kernel/HexagonalArchTest.java](../../shared-kernel/src/architectureTest/java/com/vromero/portfolio/shared_kernel/HexagonalArchTest.java): apply them to each project.
 
 ## How it is used
 
@@ -16,6 +17,7 @@ Each microservice is organized by business domain first and, inside each domain,
 - Dependency rule: `infrastructure` -> `application` -> `domain`. An inner layer never depends on an outer one.
 - Framework-free domain: domain classes depend only on the Java standard library and on other domain code, including the shared kernel's `Id` base class.
 - ArchUnit enforces both rules on the production code in their own test suite (`./gradlew architectureTest`, also part of `./gradlew check`), without starting Spring or containers. Rules are matched by package name, so new domains are covered automatically.
+- The rules are defined once in the shared kernel and applied by every Java project, including the shared kernel itself, so a new microservice gets them with a three-line test class. ArchUnit is published as a separate Gradle feature, so it only reaches the architecture test suites.
 
 ## How to verify
 

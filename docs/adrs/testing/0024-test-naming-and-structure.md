@@ -15,7 +15,7 @@ Tests are read far more often than they are written: by reviewers, by whoever br
   - Integration tests: `<Subject>IntegrationTest`, named after the adapter, use case or scenario under test (for example, `OrderControllerIntegrationTest`).
   - Architecture tests: `<Scope>ArchTest`, named after the rules they enforce (for example, `HexagonalArchTest`).
 - Abstract base classes are not tests and are named after their role (for example, `AbstractIntegrationTest`).
-- The suffixes are enforced by an architecture test (`TestNamingArchTest`), which analyzes the compiled classes of every suite and fails the build when a test class does not match its suite.
+- The suffixes are enforced by shared ArchUnit rules (`TestNamingArchRules`, in the shared kernel's architecture fixtures), applied by a `TestNamingArchTest` in every Java project, including the shared kernel. They analyze the compiled classes of every suite and fail the build when a test class does not match its suite.
 - Test method names describe the expected behaviour in the third person, without `test` or `should` prefixes, so that class and method read as a sentence (for example, `OrderIdTest.rejectsMalformedString`).
 - Test bodies are split into `// Given`, `// When` and `// Then` blocks, separated by a blank line. Each comment describes the step in plain language for human readers (for example, `// Given a string with an invalid UUID format`).
   - A test without preconditions omits `// Given`.
@@ -60,7 +60,8 @@ public class OrderIdTests {
 ## Real world examples
 
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java)
-- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java](../../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java): enforces the suffixes.
+- [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/TestNamingArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/TestNamingArchRules.java): the shared rules that enforce the suffixes.
+- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java](../../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java): applies them to the order service.
 - [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java)
 
 ## Related ADRs

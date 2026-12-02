@@ -10,14 +10,16 @@ Architecture rules written only in documentation erode over time: a single impor
 
 ## Decision
 
-- Each Java microservice has a `HexagonalArchTest` class, written with ArchUnit, in its own architecture test suite (`src/architectureTest`, see [ADR-0022](0022-separate-test-suites.md)).
-- It analyzes the production code only (the compiled classes of `src/main`) and enforces at least these rules:
+- The architecture rules are written once with ArchUnit, in the shared kernel's architecture fixtures (`shared-kernel/src/architectureFixtures`, published as the `architecture-fixtures` Gradle feature so that ArchUnit only reaches the architecture test suites).
+- Every Java project, including the shared kernel itself, has a `HexagonalArchTest` class in its architecture test suite (`src/architectureTest`, see [ADR-0022](0022-separate-test-suites.md)) that applies them with `ArchTests.in(HexagonalArchRules.class)`.
+- The rules analyze the production code only (`ImportOptions.ProductionCode`) and enforce at least:
   - Layer dependencies point inwards: `infrastructure` may not be accessed by any layer, `application` may only be accessed by `infrastructure`, and `domain` may only be accessed by `application` and `infrastructure`.
   - The `domain` layer only depends on the Java standard library and on other domain packages (including the shared kernel domain), so it stays framework-free.
 - Layers are matched by package name (`..domain..`, `..application..`, `..infrastructure..`), so the rules apply to every domain of the microservice without changes.
 - Each rule states the ADR it enforces in its `because(...)` clause, so a failure points to the reason.
+- Rules that must always find classes (for example, every project has a `domain` package) do not allow an empty result, so a misconfigured import fails the build instead of passing silently.
 - Architecture tests do not start Spring or containers.
-- The ArchUnit version is declared in the version catalog, since it is not managed by the Spring Boot BOM.
+- The ArchUnit version is declared in the version catalog, since it is not managed by the Spring Boot BOM. The shared kernel only declares a preferred version, so each project chooses its own ([ADR-0017](../architecture/0017-shared-kernel.md)).
 
 ## Consequences
 
@@ -55,9 +57,12 @@ public class Order {
 
 ## Real world examples
 
+- [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/HexagonalArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/HexagonalArchRules.java): the shared rules.
 - [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java](../../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java)
+- [shared-kernel/src/architectureTest/java/com/vromero/portfolio/shared_kernel/HexagonalArchTest.java](../../../shared-kernel/src/architectureTest/java/com/vromero/portfolio/shared_kernel/HexagonalArchTest.java)
 
 ## Related ADRs
 
 - [ADR-0014: Hexagonal architecture](../architecture/0014-hexagonal-architecture.md)
 - [ADR-0015: Package by domain, then by layer](../architecture/0015-package-by-domain-then-layer.md)
+- [ADR-0017: Shared kernel](../architecture/0017-shared-kernel.md)

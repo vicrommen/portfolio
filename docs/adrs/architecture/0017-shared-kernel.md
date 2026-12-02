@@ -16,6 +16,8 @@ Several microservices need the same domain building blocks, such as identifiers 
 - Its `domain` layer is framework-free, so it can be used from any microservice's domain layer.
 - It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.
 - Changes to the shared kernel must keep it small and stable, since they affect every microservice.
+- Its production code has no third-party dependencies, so it imposes no library or version on any microservice.
+- Libraries exposed through its test and architecture fixtures (for example, AssertJ and ArchUnit) are declared with preferred versions (`{ prefer = "..." }` in its version catalog): a consumer gets them if it declares nothing, and its own version wins otherwise. The shared kernel never sets a minimum version for a microservice.
 
 ## Consequences
 
