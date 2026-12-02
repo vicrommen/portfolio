@@ -1,0 +1,8 @@
+[versions]
+# Aligned with the versions managed by the Spring Boot BOM used by the microservices.
+assertj = "3.27.7"
+junit = "6.1.3"
+
+[libraries]
+assertj-core = { module = "org.assertj:assertj-core", version.ref = "assertj" }
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }

@@ -53,5 +53,6 @@ shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
 
 ## Related ADRs
 
+- [ADR-0023: Shared test fixtures](../testing/0023-shared-test-fixtures.md)
 - [ADR-0014: Hexagonal architecture](0014-hexagonal-architecture.md)
 - [ADR-0018: Identifiers](0018-identifiers.md)

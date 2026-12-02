@@ -1,12 +1,13 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import com.vromero.portfolio.order_service.order.domain.OrderId;
+import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
 /**
- * Creates {@link OrderId} instances and order id inputs for tests.
+ * Creates {@link OrderId} instances and order id inputs for tests. Raw values come from the shared
+ * {@link IdMother}, so every identifier in the platform is tested with the same inputs.
  */
 public final class OrderIdMother {
 
@@ -22,19 +23,19 @@ public final class OrderIdMother {
 	}
 
 	public static UUID validValue() {
-		return UUID.randomUUID();
+		return IdMother.validValue();
 	}
 
 	public static String validValueAsString() {
-		return validValue().toString();
+		return IdMother.validValueAsString();
 	}
 
 	public static String malformedValue() {
-		return "not-a-uuid";
+		return IdMother.malformedValue();
 	}
 
 	public static UUID nonVersion4Value() {
-		return UUID.nameUUIDFromBytes("order".getBytes(StandardCharsets.UTF_8));
+		return IdMother.nonVersion4Value();
 	}
 
 }

@@ -1,0 +1,55 @@
+# ADR-0023: Shared test fixtures
+
+## Status
+
+Accepted
+
+## Context
+
+Every identifier in the platform extends the shared kernel's `Id` and inherits the same validation and equality. Without shared test helpers, each microservice would repeat the same invalid inputs (malformed and non-version-4 values), the same checks and the same expected error messages for each of its identifiers, and those copies would drift from `Id` over time.
+
+## Decision
+
+- The `shared-kernel` module publishes test fixtures with Gradle's `java-test-fixtures` plugin (`shared-kernel/src/testFixtures`), with generic object mothers and assertions for its building blocks, following [ADR-0020](0020-object-mothers.md) and [ADR-0021](0021-custom-assertions.md) (for example, `IdMother` and `IdAssertions`).
+- Generic fixtures define, once, the inputs and the expected behaviour of the building block, including the expected rejection messages.
+- Microservices consume them from their own test fixtures (`testFixturesApi testFixtures(libs.shared.kernel)`).
+- Each microservice object still has its own mother and assertions class, as required by ADR-0020 and ADR-0021. For shared building blocks they are thin, typed wrappers that delegate to the generic fixtures (for example, `OrderIdAssertions.assertRejectedAsNull(...)` calls `IdAssertions.assertRejectedAsNull(OrderId.class, ...)`).
+- The shared kernel tests its own building blocks with the same fixtures (for example, `IdTest`).
+
+## Consequences
+
+- Inputs, checks and expected messages for shared building blocks are defined once, next to the code they test.
+- A change in `Id` is covered by the shared kernel's own tests and by every microservice that delegates to the fixtures.
+- Microservice tests depend on the shared kernel's test fixtures, which must stay as stable as the shared kernel itself.
+
+## Examples
+
+### Good: Microservice assertions delegate to the shared fixtures
+
+```java
+public static void assertRejectedAsNull(ThrowingCallable creation) {
+    IdAssertions.assertRejectedAsNull(OrderId.class, creation);
+}
+```
+
+### Bad: Each microservice repeats the shared rules
+
+```java
+public static void assertRejectedAsNull(ThrowingCallable creation) {
+    assertThatThrownBy(creation).hasMessage("OrderId must not be null");
+}
+```
+
+## Real world examples
+
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java)
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java)
+- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java)
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java)
+
+## Related ADRs
+
+- [ADR-0017: Shared kernel](../architecture/0017-shared-kernel.md)
+- [ADR-0020: Object mothers](0020-object-mothers.md)
+- [ADR-0021: Custom assertions](0021-custom-assertions.md)
+- [ADR-0022: Separate test suites](0022-separate-test-suites.md)

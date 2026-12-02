@@ -13,7 +13,8 @@ All code, documentation, commit messages and comments are written in English.
   - `./gradlew integrationTest`: integration tests (`src/integrationTest`), requires Docker.
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`).
   - `./gradlew check`: all of them.
-  - Object mothers and custom assertions live in `src/testFixtures`.
+  - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
+- Shared kernel tests: `./gradlew test` from `shared-kernel/`.
 
 # README and showcase pages
 
@@ -75,6 +76,7 @@ Technical decisions are recorded as ADRs.
 - [0020 - Object mothers](docs/adrs/testing/0020-object-mothers.md)
 - [0021 - Custom assertions](docs/adrs/testing/0021-custom-assertions.md)
 - [0022 - Separate test suites](docs/adrs/testing/0022-separate-test-suites.md)
+- [0023 - Shared test fixtures](docs/adrs/testing/0023-shared-test-fixtures.md)
 
 ### order-service
 

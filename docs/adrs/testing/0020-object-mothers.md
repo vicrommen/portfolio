@@ -56,5 +56,6 @@ void rejectsMalformedString() {
 ## Related ADRs
 
 - [ADR-0022: Separate test suites](0022-separate-test-suites.md)
+- [ADR-0023: Shared test fixtures](0023-shared-test-fixtures.md)
 - [ADR-0021: Custom assertions](0021-custom-assertions.md)
 - [ADR-0015: Package by domain, then by layer](../architecture/0015-package-by-domain-then-layer.md)

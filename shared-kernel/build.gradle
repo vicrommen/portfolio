@@ -1,5 +1,6 @@
 plugins {
 	id 'java-library'
+	id 'java-test-fixtures'
 }
 
 group = 'com.vromero.portfolio'
@@ -13,4 +14,18 @@ java {
 
 repositories {
 	mavenCentral()
+}
+
+dependencies {
+	// Generic object mothers and assertions for the shared building blocks, reused by every
+	// microservice's test fixtures (ADR-0023).
+	testFixturesApi libs.assertj.core
+}
+
+testing {
+	suites {
+		test {
+			useJUnitJupiter(libs.versions.junit)
+		}
+	}
 }
