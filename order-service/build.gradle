@@ -26,7 +26,6 @@ dependencies {
 	implementation libs.spring.boot.starter.security.oauth2.resource.server
 	implementation libs.spring.boot.starter.webmvc
 	implementation libs.flyway.database.postgresql
-	developmentOnly libs.spring.boot.docker.compose
 	runtimeOnly libs.postgresql
 	testImplementation libs.spring.boot.starter.actuator.test
 	testImplementation libs.spring.boot.starter.data.jpa.test

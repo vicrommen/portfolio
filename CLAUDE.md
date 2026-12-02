@@ -4,6 +4,12 @@ This repository is a technical portfolio made of several independent microservic
 
 All code, documentation, commit messages and comments are written in English.
 
+# Running the project
+
+- Whole system: from the repository root, `cp .env.example .env` (first time only) and `docker compose up -d --build`.
+- Single microservice during development: `./gradlew bootTestRun` from the microservice folder. Its infrastructure is provided by Testcontainers. Do not use `bootRun`; it has no infrastructure configured.
+- Tests: `./gradlew test` from the microservice folder (requires Docker).
+
 # README and showcase pages
 
 `README.md` is the entry point for human readers (recruiters and evaluators). Each technology or skill listed there links to a page in `docs/showcase/` with verification steps. When a change adds, modifies or removes a technology or skill, update the README table and its showcase page in the same change, and run the verification steps before documenting them. See [ADR-0004](docs/adrs/documentation/0004-readme-and-showcase-pages.md).
@@ -36,6 +42,21 @@ Technical decisions are recorded as ADRs.
 
 - [0005 - Use LTS runtime versions](docs/adrs/platform/0005-use-lts-runtime-versions.md)
 - [0006 - Java 25 for Java microservices](docs/adrs/platform/0006-java-25.md)
+
+#### architecture
+
+- [0007 - Database per microservice](docs/adrs/architecture/0007-database-per-microservice.md)
+
+#### infrastructure
+
+- [0012 - Local development with Testcontainers](docs/adrs/infrastructure/0012-local-development-with-testcontainers.md)
+
+##### infrastructure/docker
+
+- [0008 - Multi-stage Docker images](docs/adrs/infrastructure/docker/0008-multi-stage-docker-images.md)
+- [0009 - Root Compose development environment](docs/adrs/infrastructure/docker/0009-root-compose-development-environment.md)
+- [0010 - Pinned container image versions](docs/adrs/infrastructure/docker/0010-pinned-container-image-versions.md)
+- [0011 - Credentials in environment files](docs/adrs/infrastructure/docker/0011-credentials-in-environment-files.md)
 
 ### order-service
 
