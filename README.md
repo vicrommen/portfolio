@@ -10,6 +10,7 @@ Each entry links to a page explaining how it is used in this repository and how 
 
 | Technology / skill | Area | Used in | Details |
 |---|---|---|---|
+| Hexagonal architecture, enforced with ArchUnit | Software architecture | order-service, shared-kernel | [Read more](docs/showcase/hexagonal-architecture.md) |
 | Java 25 and virtual threads | Language, concurrency | order-service | [Read more](docs/showcase/java-virtual-threads.md) |
 | Spring Boot 4 | Framework | order-service | [Read more](docs/showcase/spring-boot.md) |
 | Gradle version catalog | Build tooling | order-service | [Read more](docs/showcase/gradle-version-catalog.md) |

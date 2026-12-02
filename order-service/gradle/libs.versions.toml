@@ -1,6 +1,7 @@
 [versions]
 spring-boot = "4.2.0"
 spring-dependency-management = "1.1.7"
+archunit = "1.5.1"
 
 # Library versions are managed by the Spring Boot BOM (via the dependency-management plugin),
 # so most entries below intentionally omit a version.
@@ -31,6 +32,7 @@ spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-bo
 spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
 testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
 testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
 junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 
 [plugins]
