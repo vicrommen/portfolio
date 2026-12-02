@@ -16,16 +16,60 @@ repositories {
 	mavenCentral()
 }
 
+// Reusable ArchUnit rules, published as a separate variant so that ArchUnit only reaches the
+// architecture test suites of the consumers (ADR-0019, ADR-0022).
+sourceSets {
+	architectureFixtures
+}
+
+java {
+	registerFeature('architectureFixtures') {
+		usingSourceSet(sourceSets.architectureFixtures)
+	}
+}
+
 dependencies {
-	// Generic object mothers and assertions for the shared building blocks, reused by every
-	// microservice's test fixtures (ADR-0023).
+	// The production code has no third-party dependencies (ADR-0017).
+
+	// Generic object mothers and assertions for the shared building blocks (ADR-0023).
 	testFixturesApi libs.assertj.core
+
+	architectureFixturesApi libs.archunit.junit5
 }
 
 testing {
 	suites {
+		// Unit tests: src/test, `./gradlew test`.
 		test {
 			useJUnitJupiter(libs.versions.junit)
 		}
+
+		// Architecture tests: src/architectureTest, `./gradlew architectureTest`.
+		architectureTest(JvmTestSuite) {
+			useJUnitJupiter(libs.versions.junit)
+			dependencies {
+				implementation project()
+				implementation(project()) {
+					capabilities {
+						requireFeature('architecture-fixtures')
+					}
+				}
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+				}
+			}
+		}
 	}
+}
+
+// The architecture suite also analyzes the compiled unit tests, to enforce the test naming
+// conventions (ADR-0024).
+dependencies {
+	architectureTestRuntimeOnly sourceSets.test.output
+}
+
+tasks.named('check') {
+	dependsOn testing.suites.architectureTest
 }
