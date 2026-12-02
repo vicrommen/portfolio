@@ -1,0 +1,11 @@
+# Ignore file for order-service/Dockerfile. The build context is the repository root,
+# so only the folders this image needs are sent.
+*
+!shared-kernel
+!order-service
+**/.gradle
+**/build
+**/.idea
+**/*.iml
+order-service/HELP.md
+order-service/docs

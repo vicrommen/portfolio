@@ -16,6 +16,7 @@ Every technical decision is recorded as a standalone Architecture Decision Recor
 
 - One decision per file. Never bundle several decisions into one ADR.
 - ADRs are concise and narrowly scoped: each one should cover a single feature or aspect. Related aspects of the same topic are split into separate ADRs that link to each other in Related ADRs, instead of being grouped into one broad ADR. For example, database table naming, column nullability and varchar lengths are three ADRs, not one "database conventions" ADR.
+- ADRs record decisions that apply across the code: conventions, patterns and technology choices. They do not document individual classes. A specific class (for example, a value object) does not get its own ADR when it simply applies an existing convention; it is listed in the Real world examples of that convention's ADR instead. It only gets an ADR if it introduces a decision that no existing ADR covers.
 - Keep the text short. Include only what is needed to understand and apply the decision; leave out background that does not change how the decision is applied.
 - Files are named `NNNN-short-kebab-case-title.md`, where `NNNN` is a zero-padded sequence number. Numbering and folder location are defined in [ADR-0003](0003-adr-categories-and-folder-structure.md).
 - The title line is `# ADR-NNNN: Title`.

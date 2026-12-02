@@ -47,6 +47,7 @@ Read these ADRs; they define the rules this skill applies:
 - Write everything in English.
 - Do not use emojis anywhere.
 - One decision per ADR; never bundle several decisions into one file.
+- Record conventions, patterns and technology choices, not individual classes. If a class (for example, a value object) just applies an existing convention, add it to that ADR's Real world examples instead of creating a new ADR.
 - Keep ADRs concise and narrowly scoped to a single feature or aspect. If a topic has several related aspects (for example, table naming, nullability and varchar lengths), create one ADR per aspect and link them in Related ADRs instead of writing one broad ADR.
 - When improving an existing ADR that covers several aspects, propose splitting it.
 - State the decision as clear, actionable rules, not as a discussion.

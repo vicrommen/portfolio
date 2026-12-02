@@ -1,6 +1,6 @@
 # Project overview
 
-This repository is a technical portfolio made of several independent microservices. Each microservice may use a different technology stack to showcase different skills. Each microservice lives in its own top-level folder (for example, `order-service/`).
+This repository is a technical portfolio made of several independent microservices. Each microservice may use a different technology stack to showcase different skills. Each microservice lives in its own top-level folder (for example, `order-service/`). The `shared-kernel/` module contains a thin layer of building blocks shared by the Java microservices (for example, the `Id` base class), consumed through a Gradle composite build.
 
 All code, documentation, commit messages and comments are written in English.
 
@@ -48,6 +48,9 @@ Technical decisions are recorded as ADRs.
 - [0007 - Database per microservice](docs/adrs/architecture/0007-database-per-microservice.md)
 - [0014 - Hexagonal architecture](docs/adrs/architecture/0014-hexagonal-architecture.md)
 - [0015 - Package by domain, then by layer](docs/adrs/architecture/0015-package-by-domain-then-layer.md)
+- [0016 - Value objects](docs/adrs/architecture/0016-value-objects.md)
+- [0017 - Shared kernel](docs/adrs/architecture/0017-shared-kernel.md)
+- [0018 - Identifiers](docs/adrs/architecture/0018-identifiers.md)
 
 #### infrastructure
 

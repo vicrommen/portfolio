@@ -6,6 +6,9 @@ spring-dependency-management = "1.1.7"
 # so most entries below intentionally omit a version.
 
 [libraries]
+# Internal modules (resolved from the composite build, see settings.gradle)
+shared-kernel = { module = "com.vromero.portfolio:shared-kernel" }
+
 # Spring Boot starters
 spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
 spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }

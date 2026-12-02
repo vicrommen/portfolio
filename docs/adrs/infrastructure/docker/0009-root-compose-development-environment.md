@@ -11,7 +11,7 @@ The portfolio contains several microservices and their infrastructure. Evaluator
 ## Decision
 
 - A single `compose.yaml` in the repository root defines the development environment for all microservices.
-- Each microservice is a Compose service built from its own `Dockerfile` (`build.context: ./<microservice>`) and tagged `<microservice>:local`.
+- Each microservice is a Compose service built from its own `Dockerfile` (`build.context: .` and `build.dockerfile: <microservice>/Dockerfile`) and tagged `<microservice>:local`.
 - Each microservice's infrastructure (for example, its database) is a separate Compose service, following [ADR-0007](../../architecture/0007-database-per-microservice.md).
 - Infrastructure services declare a healthcheck, and microservices wait for them with `depends_on` and `condition: service_healthy`.
 - Microservices receive their configuration through environment variables (for example, `SPRING_DATASOURCE_URL`), using Compose service names as hosts.
@@ -37,7 +37,8 @@ services:
 
   order-service:
     build:
-      context: ./order-service
+      context: .
+      dockerfile: order-service/Dockerfile
     environment:
       - 'SPRING_DATASOURCE_URL=jdbc:postgresql://order-service-db:5432/order_service'
     depends_on:
