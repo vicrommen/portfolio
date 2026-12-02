@@ -8,10 +8,10 @@ Containers are shared singletons: they start once per test run and are reused by
 
 ## Where it is used
 
-- [order-service/src/test/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java): base class for integration and end-to-end tests, with the shared containers.
-- [order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java): container image versions, defined once.
-- [order-service/src/test/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java): test that loads the full application against the containers.
-- [order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java) and [TestcontainersConfiguration.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/TestcontainersConfiguration.java): run the application locally with its containers.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java): base class for integration and end-to-end tests, with the shared containers.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java): container image versions, defined once.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java): test that loads the full application against the containers.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java) and [TestcontainersConfiguration.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestcontainersConfiguration.java): run the application locally with its containers.
 
 ## How it is used
 
@@ -24,11 +24,11 @@ Containers are shared singletons: they start once per test run and are reused by
 ## How to verify
 
 1. Make sure Docker is running.
-2. Run the tests and check that each container is created only once:
+2. Run the integration tests and check that each container is created only once:
 
    ```bash
    cd order-service
-   ./gradlew test --info | grep "Creating container for image"
+   ./gradlew integrationTest --info | grep "Creating container for image"
    ```
 
    Expected: one line per image (`postgres:18` and the `testcontainers/ryuk` cleanup container), regardless of how many test classes run.

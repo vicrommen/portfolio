@@ -17,7 +17,7 @@ Tests need objects in many different states. Building them inline in each test d
 - Mothers may also provide raw inputs for scenarios that cannot be represented as a valid instance (for example, `malformedValue()` for an id that does not parse), so invalid cases are reusable too.
 - Mothers of composite objects use the mothers of their parts.
 - Mothers contain no assertions and no test logic.
-- Mothers live in the test sources under `utils/mothers/`, organized by domain like the production code, so that unit, integration and end-to-end tests share them (for example, `utils/mothers/order/OrderIdMother.java`).
+- Mothers live in the test fixtures source folder (`src/testFixtures`, Gradle `java-test-fixtures`) under `utils/mothers/`, organized by domain like the production code, so that every test suite shares them (for example, `utils/mothers/order/OrderIdMother.java`).
 
 ## Consequences
 
@@ -51,9 +51,10 @@ void rejectsMalformedString() {
 
 ## Real world examples
 
-- [order-service/src/test/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java)
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java)
 
 ## Related ADRs
 
+- [ADR-0022: Separate test suites](0022-separate-test-suites.md)
 - [ADR-0021: Custom assertions](0021-custom-assertions.md)
 - [ADR-0015: Package by domain, then by layer](../architecture/0015-package-by-domain-then-layer.md)

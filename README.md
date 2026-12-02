@@ -14,7 +14,7 @@ Each entry links to a page explaining how it is used in this repository and how 
 | Java 25 and virtual threads | Language, concurrency | order-service | [Read more](docs/showcase/java-virtual-threads.md) |
 | Spring Boot 4 | Framework | order-service | [Read more](docs/showcase/spring-boot.md) |
 | Gradle version catalog | Build tooling | order-service | [Read more](docs/showcase/gradle-version-catalog.md) |
-| Unit testing with object mothers and custom assertions | Testing | order-service | [Read more](docs/showcase/unit-testing.md) |
+| Separate unit, integration and architecture test suites, with object mothers and custom assertions | Testing | order-service | [Read more](docs/showcase/testing.md) |
 | Testcontainers | Integration testing, local development | order-service | [Read more](docs/showcase/testcontainers.md) |
 | Docker multi-stage images | Containerization | order-service | [Read more](docs/showcase/docker.md) |
 | Docker Compose | Development environment, database per service | Whole repository | [Read more](docs/showcase/docker-compose.md) |

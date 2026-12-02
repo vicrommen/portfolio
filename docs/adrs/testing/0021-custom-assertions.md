@@ -16,7 +16,7 @@ Checking that an object is in the expected state often takes several low-level a
 - Parameters follow the order expected, then actual.
 - An assertion method checks everything that defines the expectation (for example, `assertEquals` checks both `equals` and `hashCode`).
 - Assertions classes contain no object creation; test data comes from mothers ([ADR-0020](0020-object-mothers.md)).
-- Assertions classes live in the test sources under `utils/assertions/`, organized by domain like the production code, so that unit, integration and end-to-end tests share them (for example, `utils/assertions/order/OrderIdAssertions.java`).
+- Assertions classes live in the test fixtures source folder (`src/testFixtures`, Gradle `java-test-fixtures`) under `utils/assertions/`, organized by domain like the production code, so that every test suite shares them (for example, `utils/assertions/order/OrderIdAssertions.java`).
 
 ## Consequences
 
@@ -56,9 +56,10 @@ void isEqualWhenValuesAreEqual() {
 
 ## Real world examples
 
-- [order-service/src/test/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java)
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java)
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java)
 
 ## Related ADRs
 
+- [ADR-0022: Separate test suites](0022-separate-test-suites.md)
 - [ADR-0020: Object mothers](0020-object-mothers.md)

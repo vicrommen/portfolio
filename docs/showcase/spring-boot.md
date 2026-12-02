@@ -8,7 +8,7 @@ The Java microservices are built on Spring Boot 4.2. Spring Boot provides the em
 
 - [order-service/build.gradle](../../order-service/build.gradle): Spring Boot plugin and starters.
 - [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): application configuration.
-- [order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java): runs the application locally with its infrastructure provided by Testcontainers.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java): runs the application locally with its infrastructure provided by Testcontainers.
 
 ## How it is used
 

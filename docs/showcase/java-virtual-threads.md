@@ -30,7 +30,7 @@ Java 25 was chosen over the previous LTS, Java 21, because of virtual thread pin
 
    ```bash
    cd order-service
-   ./gradlew test
+   ./gradlew integrationTest
    ```
 
    The build succeeds and the application context loads with virtual threads enabled.
