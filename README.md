@@ -10,7 +10,7 @@ Each entry links to a page explaining how it is used in this repository and how 
 
 | Technology / skill | Area | Used in | Details |
 |---|---|---|---|
-| Java 27 and virtual threads | Language, concurrency | order-service | [Read more](docs/showcase/java-virtual-threads.md) |
+| Java 25 and virtual threads | Language, concurrency | order-service | [Read more](docs/showcase/java-virtual-threads.md) |
 | Spring Boot 4 | Framework | order-service | [Read more](docs/showcase/spring-boot.md) |
 | Gradle version catalog | Build tooling | order-service | [Read more](docs/showcase/gradle-version-catalog.md) |
 | Testcontainers | Integration testing | order-service | [Read more](docs/showcase/testcontainers.md) |
@@ -20,9 +20,9 @@ Each entry links to a page explaining how it is used in this repository and how 
 
 | Microservice | Description |
 |---|---|
-| [order-service](order-service) | Order management service. Currently provides the project base: Spring Boot 4, Java 27 with virtual threads and Testcontainers. |
+| [order-service](order-service) | Order management service. Currently provides the project base: Spring Boot 4, Java 25 with virtual threads and Testcontainers. |
 
 ## Prerequisites
 
-- JDK 27
+- JDK 25
 - Docker (used by Testcontainers and by Docker Compose during local runs)

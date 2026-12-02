@@ -32,6 +32,11 @@ Technical decisions are recorded as ADRs.
 - [0003 - ADR categories and folder structure](docs/adrs/documentation/0003-adr-categories-and-folder-structure.md)
 - [0004 - README and showcase pages](docs/adrs/documentation/0004-readme-and-showcase-pages.md)
 
+#### platform
+
+- [0005 - Use LTS runtime versions](docs/adrs/platform/0005-use-lts-runtime-versions.md)
+- [0006 - Java 25 for Java microservices](docs/adrs/platform/0006-java-25.md)
+
 ### order-service
 
 - None yet.
