@@ -58,6 +58,10 @@ Technical decisions are recorded as ADRs.
 - [0010 - Pinned container image versions](docs/adrs/infrastructure/docker/0010-pinned-container-image-versions.md)
 - [0011 - Credentials in environment files](docs/adrs/infrastructure/docker/0011-credentials-in-environment-files.md)
 
+#### testing
+
+- [0013 - Shared containers for integration tests](docs/adrs/testing/0013-shared-containers-for-integration-tests.md)
+
 ### order-service
 
 - None yet.

@@ -11,7 +11,7 @@ Container images referenced with the `latest` tag change without notice when a n
 ## Decision
 
 - Infrastructure images are referenced with an explicit major version tag (for example, `postgres:18`), never with `latest`.
-- The same image version is used in the Compose development environment and in Testcontainers, so tests run against the same version as the local environment.
+- The same image version is used in the Compose development environment and in Testcontainers, so tests run against the same version as the local environment. In tests, image versions are defined once in a `ContainerImages` class.
 - Upgrading an image version is a deliberate change applied to both places at once.
 
 ## Consequences
@@ -31,7 +31,7 @@ Container images referenced with the `latest` tag change without notice when a n
 ```
 
 ```java
-new PostgreSQLContainer(DockerImageName.parse("postgres:18"));
+static final DockerImageName POSTGRES = DockerImageName.parse("postgres:18");
 ```
 
 ### Bad: Floating tag
@@ -44,8 +44,9 @@ new PostgreSQLContainer(DockerImageName.parse("postgres:18"));
 ## Real world examples
 
 - [compose.yaml](../../../../compose.yaml)
-- [order-service/src/test/java/com/vromero/portfolio/order_service/TestcontainersConfiguration.java](../../../../order-service/src/test/java/com/vromero/portfolio/order_service/TestcontainersConfiguration.java)
+- [order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java](../../../../order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java)
 
 ## Related ADRs
 
 - [ADR-0009: Root Compose development environment](0009-root-compose-development-environment.md)
+- [ADR-0013: Shared containers for integration tests](../../testing/0013-shared-containers-for-integration-tests.md)
