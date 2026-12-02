@@ -44,7 +44,7 @@ static final DockerImageName POSTGRES = DockerImageName.parse("postgres:18");
 ## Real world examples
 
 - [compose.yaml](../../../../compose.yaml)
-- [order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java](../../../../order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java](../../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java)
 
 ## Related ADRs
 

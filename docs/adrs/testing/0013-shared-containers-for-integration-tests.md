@@ -12,7 +12,7 @@ Spring reuses a test context only when the test configuration is identical. Diff
 
 ## Decision
 
-- Integration and end-to-end tests extend a common abstract base class, `AbstractIntegrationTest`, in each microservice's test sources.
+- Integration and end-to-end tests extend a common abstract base class, `AbstractIntegrationTest`, in each microservice's integration test sources (`src/integrationTest`, see ADR-0022).
 - The base class declares each infrastructure container as a `static final` field annotated with `@ServiceConnection`, and starts them once per JVM in a static initializer with `Startables.deepStart(...)`.
 - Containers are not Spring beans and do not use the `@Testcontainers` / `@Container` JUnit extension, so their lifecycle is independent of test classes and Spring contexts. Testcontainers (Ryuk) removes them when the JVM exits.
 - The base class is annotated with `@SpringBootTest(webEnvironment = RANDOM_PORT)`, so subclasses test the application through its real HTTP port.
@@ -63,9 +63,9 @@ class CreateOrderWithFeatureTest {
 
 ## Real world examples
 
-- [order-service/src/test/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java)
-- [order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/ContainerImages.java)
-- [order-service/src/test/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java)
 
 ## Related ADRs
 

@@ -11,7 +11,7 @@ When working on a single microservice, developers need to run it from the IDE or
 ## Decision
 
 - To develop a single microservice, run it with `./gradlew bootTestRun`. This starts the application with the same Testcontainers configuration used by the tests, which provides its infrastructure (database, broker).
-- Each microservice provides a `Test<Microservice>Application` class in its test sources that runs the application with its Testcontainers configuration.
+- Each microservice provides a `Test<Microservice>Application` class in its integration test sources (`src/integrationTest`, see ADR-0022) that runs the application with its Testcontainers configuration; `bootTestRun` is configured to use that suite's classpath.
 - `./gradlew bootRun` is not used for local development; it has no infrastructure configured.
 - To run the whole system, use the root Compose environment.
 
@@ -52,7 +52,7 @@ spring:
 
 ## Real world examples
 
-- [order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java)
 
 ## Related ADRs
 

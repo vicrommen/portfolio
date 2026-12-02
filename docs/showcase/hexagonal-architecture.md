@@ -8,14 +8,14 @@ Each microservice is organized by business domain first and, inside each domain,
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order): the `order` domain with its three layers.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel): shared building blocks, with the same three layers.
-- [order-service/src/test/java/com/vromero/portfolio/order_service/ArchitectureTest.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/ArchitectureTest.java): architecture tests.
+- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/ArchitectureTest.java](../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/ArchitectureTest.java): architecture tests.
 
 ## How it is used
 
 - Package by domain, then by layer: the first level under the base package is the business domain (`order/`), and the second level is the layer.
 - Dependency rule: `infrastructure` -> `application` -> `domain`. An inner layer never depends on an outer one.
 - Framework-free domain: domain classes depend only on the Java standard library and on other domain code, including the shared kernel's `Id` base class.
-- ArchUnit enforces both rules on the production code as part of `./gradlew test`, without starting Spring or containers. Rules are matched by package name, so new domains are covered automatically.
+- ArchUnit enforces both rules on the production code in their own test suite (`./gradlew architectureTest`, also part of `./gradlew check`), without starting Spring or containers. Rules are matched by package name, so new domains are covered automatically.
 
 ## How to verify
 
@@ -23,7 +23,7 @@ Each microservice is organized by business domain first and, inside each domain,
 
    ```bash
    cd order-service
-   ./gradlew test --tests '*ArchitectureTest'
+   ./gradlew architectureTest
    ```
 
    Expected: `BUILD SUCCESSFUL`.
@@ -45,7 +45,7 @@ Each microservice is organized by business domain first and, inside each domain,
    }
    EOF
 
-   ./gradlew test --tests '*ArchitectureTest'
+   ./gradlew architectureTest
    ```
 
    Expected: both `layerDependenciesPointInwards` and `domainIsFrameworkFree` fail, and the report explains each violation and the ADR it breaks.

@@ -8,7 +8,12 @@ All code, documentation, commit messages and comments are written in English.
 
 - Whole system: from the repository root, `cp .env.example .env` (first time only) and `docker compose up -d --build`.
 - Single microservice during development: `./gradlew bootTestRun` from the microservice folder. Its infrastructure is provided by Testcontainers. Do not use `bootRun`; it has no infrastructure configured.
-- Tests: `./gradlew test` from the microservice folder (requires Docker).
+- Tests, from the microservice folder (see ADR-0022):
+  - `./gradlew test`: unit tests (`src/test`), no Docker needed.
+  - `./gradlew integrationTest`: integration tests (`src/integrationTest`), requires Docker.
+  - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`).
+  - `./gradlew check`: all of them.
+  - Object mothers and custom assertions live in `src/testFixtures`.
 
 # README and showcase pages
 
@@ -69,6 +74,7 @@ Technical decisions are recorded as ADRs.
 - [0019 - Architecture tests](docs/adrs/testing/0019-architecture-tests.md)
 - [0020 - Object mothers](docs/adrs/testing/0020-object-mothers.md)
 - [0021 - Custom assertions](docs/adrs/testing/0021-custom-assertions.md)
+- [0022 - Separate test suites](docs/adrs/testing/0022-separate-test-suites.md)
 
 ### order-service
 

@@ -1,5 +1,6 @@
 plugins {
 	id 'java'
+	id 'java-test-fixtures'
 	alias(libs.plugins.spring.boot)
 	alias(libs.plugins.spring.dependency.management)
 }
@@ -27,19 +28,70 @@ dependencies {
 	implementation libs.spring.boot.starter.webmvc
 	implementation libs.flyway.database.postgresql
 	runtimeOnly libs.postgresql
-	testImplementation libs.spring.boot.starter.actuator.test
-	testImplementation libs.spring.boot.starter.data.jpa.test
-	testImplementation libs.spring.boot.starter.flyway.test
-	testImplementation libs.spring.boot.starter.security.oauth2.resource.server.test
-	testImplementation libs.spring.boot.starter.security.test
-	testImplementation libs.spring.boot.starter.webmvc.test
-	testImplementation libs.spring.boot.testcontainers
-	testImplementation libs.testcontainers.junit.jupiter
-	testImplementation libs.testcontainers.postgresql
-	testImplementation libs.archunit.junit5
-	testRuntimeOnly libs.junit.platform.launcher
+
+	// Object mothers and custom assertions, shared by every test suite (ADR-0020, ADR-0021)
+	testFixturesApi libs.assertj.core
+	testFixturesImplementation libs.shared.kernel
 }
 
-tasks.named('test') {
-	useJUnitPlatform()
+// Test suites (ADR-0022): each one has its own source folder and Gradle task.
+testing {
+	suites {
+		// Unit tests: src/test, `./gradlew test`. No Spring context, no containers.
+		test {
+			useJUnitJupiter()
+			dependencies {
+				implementation testFixtures(project())
+				implementation libs.shared.kernel
+			}
+		}
+
+		// Integration tests: src/integrationTest, `./gradlew integrationTest`. Spring context and Testcontainers (requires Docker).
+		integrationTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation testFixtures(project())
+				implementation libs.shared.kernel
+				implementation libs.spring.boot.starter.actuator.test
+				implementation libs.spring.boot.starter.data.jpa.test
+				implementation libs.spring.boot.starter.flyway.test
+				implementation libs.spring.boot.starter.security.oauth2.resource.server.test
+				implementation libs.spring.boot.starter.security.test
+				implementation libs.spring.boot.starter.webmvc.test
+				implementation libs.spring.boot.testcontainers
+				implementation libs.testcontainers.junit.jupiter
+				implementation libs.testcontainers.postgresql
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+				}
+			}
+		}
+
+		// Architecture tests: src/architectureTest, `./gradlew architectureTest`. ArchUnit over the production classes.
+		architectureTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation libs.archunit.junit5
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+				}
+			}
+		}
+	}
+}
+
+tasks.named('check') {
+	dependsOn testing.suites.integrationTest, testing.suites.architectureTest
+}
+
+// Local development (ADR-0012): the Testcontainers launcher lives in the integration test suite.
+tasks.named('bootTestRun') {
+	classpath = sourceSets.integrationTest.runtimeClasspath
+	mainClass = 'com.vromero.portfolio.order_service.TestOrderServiceApplication'
 }
