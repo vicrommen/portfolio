@@ -19,6 +19,7 @@ target/
 # Secrets / local config
 .env
 .env.*
+!.env.example
 *.local.yaml
 application-local.yaml
 

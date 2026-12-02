@@ -1,0 +1,28 @@
+services:
+  order-service-db:
+    image: 'postgres:latest'
+    environment:
+      - 'POSTGRES_DB=order_service'
+      - 'POSTGRES_USER=${ORDER_SERVICE_DB_USER:?ORDER_SERVICE_DB_USER is not set, copy .env.example to .env}'
+      - 'POSTGRES_PASSWORD=${ORDER_SERVICE_DB_PASSWORD:?ORDER_SERVICE_DB_PASSWORD is not set, copy .env.example to .env}'
+    ports:
+      - '5432'
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  order-service:
+    build:
+      context: ./order-service
+    image: 'order-service:local'
+    environment:
+      - 'SPRING_DATASOURCE_URL=jdbc:postgresql://order-service-db:5432/order_service'
+      - 'SPRING_DATASOURCE_USERNAME=${ORDER_SERVICE_DB_USER:?ORDER_SERVICE_DB_USER is not set, copy .env.example to .env}'
+      - 'SPRING_DATASOURCE_PASSWORD=${ORDER_SERVICE_DB_PASSWORD:?ORDER_SERVICE_DB_PASSWORD is not set, copy .env.example to .env}'
+    ports:
+      - '8080:8080'
+    depends_on:
+      order-service-db:
+        condition: service_healthy
