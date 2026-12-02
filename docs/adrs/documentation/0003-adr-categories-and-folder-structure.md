@@ -18,6 +18,7 @@ ADRs are organized in category folders inside each ADR root (`docs/adrs/` and `<
   - `infrastructure/`: databases, messaging, containers, deployment, external services.
   - `testing/`: testing strategy, test structure and tooling.
   - `documentation/`: how decisions and documentation are written and organized.
+  - `platform/`: language and runtime versions.
 - New categories may be created when an ADR does not fit any existing one. Reuse an existing category before creating a new one.
 - A category may contain subcategory folders when it groups several ADRs about a clearly distinct subtopic (for example, `infrastructure/database/`). Do not create a subfolder for a single ADR unless more are clearly expected. Avoid nesting deeper than two levels below the ADR root.
 - Microservice ADR roots use the same category names as the root when the topic matches, so that root and microservice ADRs on the same topic are easy to compare.
