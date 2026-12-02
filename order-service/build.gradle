@@ -88,6 +88,13 @@ testing {
 	}
 }
 
+// The architecture suite also analyzes the compiled classes of the other suites, to enforce the
+// test naming conventions (ADR-0024). They are not run by the architecture task.
+dependencies {
+	architectureTestRuntimeOnly sourceSets.test.output
+	architectureTestRuntimeOnly sourceSets.integrationTest.output
+}
+
 tasks.named('check') {
 	dependsOn testing.suites.integrationTest, testing.suites.architectureTest
 }

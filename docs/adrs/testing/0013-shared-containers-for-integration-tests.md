@@ -65,7 +65,7 @@ class CreateOrderWithFeatureTest {
 
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java)
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java)
-- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationTests.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java)
 
 ## Related ADRs
 

@@ -2,7 +2,7 @@ package com.vromero.portfolio.order_service;
 
 import org.junit.jupiter.api.Test;
 
-class OrderServiceApplicationTests extends AbstractIntegrationTest {
+class OrderServiceApplicationIntegrationTest extends AbstractIntegrationTest {
 
 	@Test
 	void contextLoads() {

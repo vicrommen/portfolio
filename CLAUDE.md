@@ -9,9 +9,9 @@ All code, documentation, commit messages and comments are written in English.
 - Whole system: from the repository root, `cp .env.example .env` (first time only) and `docker compose up -d --build`.
 - Single microservice during development: `./gradlew bootTestRun` from the microservice folder. Its infrastructure is provided by Testcontainers. Do not use `bootRun`; it has no infrastructure configured.
 - Tests, from the microservice folder (see ADR-0022):
-  - `./gradlew test`: unit tests (`src/test`), no Docker needed.
-  - `./gradlew integrationTest`: integration tests (`src/integrationTest`), requires Docker.
-  - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`).
+  - `./gradlew test`: unit tests (`src/test`, `*Test`), no Docker needed.
+  - `./gradlew integrationTest`: integration tests (`src/integrationTest`, `*IntegrationTest`), requires Docker.
+  - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
   - `./gradlew check`: all of them.
   - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
 - Shared kernel tests: `./gradlew test` from `shared-kernel/`.
@@ -77,6 +77,7 @@ Technical decisions are recorded as ADRs.
 - [0021 - Custom assertions](docs/adrs/testing/0021-custom-assertions.md)
 - [0022 - Separate test suites](docs/adrs/testing/0022-separate-test-suites.md)
 - [0023 - Shared test fixtures](docs/adrs/testing/0023-shared-test-fixtures.md)
+- [0024 - Test naming and structure](docs/adrs/testing/0024-test-naming-and-structure.md)
 
 ### order-service
 

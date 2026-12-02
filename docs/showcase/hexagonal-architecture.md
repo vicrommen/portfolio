@@ -8,7 +8,7 @@ Each microservice is organized by business domain first and, inside each domain,
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order): the `order` domain with its three layers.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel): shared building blocks, with the same three layers.
-- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/ArchitectureTest.java](../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/ArchitectureTest.java): architecture tests.
+- [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java](../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java): architecture tests.
 
 ## How it is used
 
