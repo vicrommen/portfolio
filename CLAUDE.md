@@ -4,6 +4,10 @@ This repository is a technical portfolio made of several independent microservic
 
 All code, documentation, commit messages and comments are written in English.
 
+# README and showcase pages
+
+`README.md` is the entry point for human readers (recruiters and evaluators). Each technology or skill listed there links to a page in `docs/showcase/` with verification steps. When a change adds, modifies or removes a technology or skill, update the README table and its showcase page in the same change, and run the verification steps before documenting them. See [ADR-0004](docs/adrs/documentation/0004-readme-and-showcase-pages.md).
+
 # Architecture Decision Records
 
 Technical decisions are recorded as ADRs.
@@ -26,6 +30,7 @@ Technical decisions are recorded as ADRs.
 - [0001 - ADR format and documentation standard](docs/adrs/documentation/0001-adr-format.md)
 - [0002 - ADR scope and precedence](docs/adrs/documentation/0002-adr-scope-and-precedence.md)
 - [0003 - ADR categories and folder structure](docs/adrs/documentation/0003-adr-categories-and-folder-structure.md)
+- [0004 - README and showcase pages](docs/adrs/documentation/0004-readme-and-showcase-pages.md)
 
 ### order-service
 

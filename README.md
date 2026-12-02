@@ -1,0 +1,28 @@
+# Portfolio
+
+A collection of microservices built to showcase my backend engineering skills. Each microservice may use a different technology stack, and every technical decision is recorded as an Architecture Decision Record (ADR).
+
+**Author:** Victor Romero - [LinkedIn](https://www.linkedin.com/in/vicrommen)
+
+## Technologies and skills
+
+Each entry links to a page explaining how it is used in this repository and how to verify it yourself.
+
+| Technology / skill | Area | Used in | Details |
+|---|---|---|---|
+| Java 27 and virtual threads | Language, concurrency | order-service | [Read more](docs/showcase/java-virtual-threads.md) |
+| Spring Boot 4 | Framework | order-service | [Read more](docs/showcase/spring-boot.md) |
+| Gradle version catalog | Build tooling | order-service | [Read more](docs/showcase/gradle-version-catalog.md) |
+| Testcontainers | Integration testing | order-service | [Read more](docs/showcase/testcontainers.md) |
+| Architecture Decision Records | Documentation, engineering practices | Whole repository | [Read more](docs/showcase/architecture-decision-records.md) |
+
+## Microservices
+
+| Microservice | Description |
+|---|---|
+| [order-service](order-service) | Order management service. Currently provides the project base: Spring Boot 4, Java 27 with virtual threads and Testcontainers. |
+
+## Prerequisites
+
+- JDK 27
+- Docker (used by Testcontainers and by Docker Compose during local runs)
