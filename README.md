@@ -18,11 +18,12 @@ Each entry links to a page explaining how it is used in this repository and how 
 | Docker Compose | Development environment, database per service | Whole repository | [Read more](docs/showcase/docker-compose.md) |
 | Architecture Decision Records | Documentation, engineering practices | Whole repository | [Read more](docs/showcase/architecture-decision-records.md) |
 
-## Microservices
+## Modules
 
-| Microservice | Description |
+| Module | Description |
 |---|---|
 | [order-service](order-service) | Order management service. Currently provides the project base: Spring Boot 4, Java 25 with virtual threads, Testcontainers and a multi-stage Docker image. |
+| [shared-kernel](shared-kernel) | Thin layer of building blocks shared by the Java microservices, such as the base class that normalizes identifiers across the platform. |
 
 ## Prerequisites
 

@@ -1,0 +1,57 @@
+# ADR-0017: Shared kernel
+
+## Status
+
+Accepted
+
+## Context
+
+Several microservices need the same domain building blocks, such as identifiers and common validations. Writing them in each microservice duplicates code and lets the rules drift apart; for example, each service could validate identifiers differently.
+
+## Decision
+
+- A `shared-kernel` module in the repository root contains a thin layer of code shared by the Java microservices.
+- It only contains generic building blocks that must behave identically across the platform (for example, the base class for identifiers). Business logic specific to a domain never goes into the shared kernel.
+- It follows the hexagonal layers of [ADR-0014](0014-hexagonal-architecture.md) directly under its base package: `domain/`, `application/` and `infrastructure/`, each with a `package-info.java`.
+- Its `domain` layer is framework-free, so it can be used from any microservice's domain layer.
+- It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.
+- Changes to the shared kernel must keep it small and stable, since they affect every microservice.
+
+## Consequences
+
+- Common rules, such as identifier validation, are defined once and applied the same way everywhere.
+- No duplicated building blocks across microservices.
+- Microservices are coupled to the shared kernel: a change in it can affect all of them, so it must stay thin.
+- Docker images must be built with the repository root as build context so they can include the shared kernel ([ADR-0008](../infrastructure/docker/0008-multi-stage-docker-images.md)).
+- Microservices written in other languages cannot use it and must apply the same rules on their own.
+
+## Examples
+
+### Good: Generic building block in the shared kernel
+
+```text
+shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
+    domain/
+        Id.java
+    application/
+    infrastructure/
+```
+
+### Bad: Domain-specific logic in the shared kernel
+
+```text
+shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
+    domain/
+        OrderStatus.java
+        PriceCalculator.java
+```
+
+## Real world examples
+
+- [shared-kernel/](../../../shared-kernel)
+- [order-service/settings.gradle](../../../order-service/settings.gradle)
+
+## Related ADRs
+
+- [ADR-0014: Hexagonal architecture](0014-hexagonal-architecture.md)
+- [ADR-0018: Identifiers](0018-identifiers.md)

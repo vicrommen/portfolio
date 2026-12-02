@@ -20,7 +20,9 @@ Each Java microservice has a `Dockerfile` in its own folder with two stages:
   - Contains only the executable jar, named after the microservice (for example, `order-service.jar`).
   - Runs as a non-root system user.
 
-Each microservice also has a `.dockerignore` that excludes build output and IDE files from the build context.
+The build context is the repository root, so the image can include the shared kernel ([ADR-0017](../../architecture/0017-shared-kernel.md)). Images are built with `docker build -f <microservice>/Dockerfile .` from the root.
+
+Each microservice has a `Dockerfile.dockerignore` next to its `Dockerfile` that sends only the folders the image needs (the microservice and the shared kernel) and excludes build output and IDE files.
 
 ## Consequences
 
@@ -36,17 +38,19 @@ Each microservice also has a `.dockerignore` that excludes build output and IDE 
 ```dockerfile
 FROM eclipse-temurin:25-jdk AS build
 WORKDIR /workspace
-COPY gradlew settings.gradle build.gradle ./
-COPY gradle gradle
+COPY shared-kernel shared-kernel
+COPY order-service/gradlew order-service/settings.gradle order-service/build.gradle order-service/
+COPY order-service/gradle order-service/gradle
+WORKDIR /workspace/order-service
 RUN ./gradlew dependencies --no-daemon > /dev/null
-COPY src src
+COPY order-service/src src
 RUN ./gradlew bootJar --no-daemon -x test \
     && cp build/libs/*-SNAPSHOT.jar order-service.jar
 
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 RUN groupadd --system app && useradd --system --gid app app
-COPY --from=build --chown=app:app /workspace/order-service.jar order-service.jar
+COPY --from=build --chown=app:app /workspace/order-service/order-service.jar order-service.jar
 USER app
 ENTRYPOINT ["java", "-jar", "order-service.jar"]
 ```
@@ -63,9 +67,10 @@ ENTRYPOINT ["java", "-jar", "build/libs/app.jar"]
 ## Real world examples
 
 - [order-service/Dockerfile](../../../../order-service/Dockerfile)
-- [order-service/.dockerignore](../../../../order-service/.dockerignore)
+- [order-service/Dockerfile.dockerignore](../../../../order-service/Dockerfile.dockerignore)
 
 ## Related ADRs
 
 - [ADR-0006: Java 25 for Java microservices](../../platform/0006-java-25.md)
 - [ADR-0009: Root Compose development environment](0009-root-compose-development-environment.md)
+- [ADR-0017: Shared kernel](../../architecture/0017-shared-kernel.md)

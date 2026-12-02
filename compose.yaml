@@ -15,7 +15,8 @@ services:
 
   order-service:
     build:
-      context: ./order-service
+      context: .
+      dockerfile: order-service/Dockerfile
     image: 'order-service:local'
     environment:
       - 'SPRING_DATASOURCE_URL=jdbc:postgresql://order-service-db:5432/order_service'
