@@ -4,7 +4,9 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.OrderId
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertIsVersion4;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertNotEquals;
-import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejected;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsMalformed;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsNotVersion4;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsNull;
 
 import java.util.UUID;
 
@@ -47,26 +49,26 @@ class OrderIdTest {
 
 	@Test
 	void rejectsNullUuid() {
-		assertRejected(() -> OrderId.of((UUID) null), "OrderId must not be null");
+		assertRejectedAsNull(() -> OrderId.of((UUID) null));
 	}
 
 	@Test
 	void rejectsNullString() {
-		assertRejected(() -> OrderId.of((String) null), "OrderId must not be null");
+		assertRejectedAsNull(() -> OrderId.of((String) null));
 	}
 
 	@Test
 	void rejectsMalformedString() {
 		String value = OrderIdMother.malformedValue();
 
-		assertRejected(() -> OrderId.of(value), "OrderId is not a valid UUID: " + value);
+		assertRejectedAsMalformed(value, () -> OrderId.of(value));
 	}
 
 	@Test
 	void rejectsUuidOfAnotherVersion() {
 		UUID value = OrderIdMother.nonVersion4Value();
 
-		assertRejected(() -> OrderId.of(value), "OrderId must be a version 4 UUID, but was version 3");
+		assertRejectedAsNotVersion4(value, () -> OrderId.of(value));
 	}
 
 }

@@ -62,4 +62,5 @@ void isEqualWhenValuesAreEqual() {
 ## Related ADRs
 
 - [ADR-0022: Separate test suites](0022-separate-test-suites.md)
+- [ADR-0023: Shared test fixtures](0023-shared-test-fixtures.md)
 - [ADR-0020: Object mothers](0020-object-mothers.md)
