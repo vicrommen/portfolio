@@ -9,7 +9,6 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.shared_kernel.domain.Id;
 import com.vromero.portfolio.shared_kernel.domain.InvalidUuidException;
-import com.vromero.portfolio.shared_kernel.domain.ValueObjectNames;
 
 /**
  * Reusable assertions for any {@link Id} subclass. The expected rejection messages are defined
@@ -37,12 +36,12 @@ public final class IdAssertions {
 		assertThat(actual.value().version()).isEqualTo(4);
 	}
 
-	public static void assertRejectedAsNull(Class<? extends Id> type, ThrowingCallable creation) {
-		ValidationsAssertions.assertRejectedAsNull(ValueObjectNames.of(type), creation);
+	public static void assertRejectedAsNull(String name, ThrowingCallable creation) {
+		ValidationsAssertions.assertRejectedAsNull(name, creation);
 	}
 
-	public static void assertRejectedAsNotVersion4(Class<? extends Id> type, UUID value, ThrowingCallable creation) {
-		assertRejected(creation, ValueObjectNames.of(type) + " must be a version 4 UUID, but was version "
+	public static void assertRejectedAsNotVersion4(String name, UUID value, ThrowingCallable creation) {
+		assertRejected(creation, name + " must be a version 4 UUID, but was version "
 				+ value.version() + ": " + value);
 	}
 

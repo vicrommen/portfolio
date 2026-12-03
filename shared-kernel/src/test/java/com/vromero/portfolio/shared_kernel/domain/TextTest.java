@@ -46,7 +46,7 @@ class TextTest {
 
 		// When it is validated
 		// Then it is rejected as too long, with both lengths
-		assertRejectedAsTooLong(SampleText.class, size, size.maxLength() + 1,
+		assertRejectedAsTooLong("sample", size, size.maxLength() + 1,
 				() -> ValueUtils.of("sample", value, size));
 	}
 
@@ -66,7 +66,7 @@ class TextTest {
 	void rejectsNullValue() {
 		// When a null value is validated
 		// Then it is rejected as blank, named after the type
-		assertRejectedAsBlank(SampleText.class, () -> ValueUtils.of("sample", null, TextSize.SHORT));
+		assertRejectedAsBlank("sample", () -> ValueUtils.of("sample", null, TextSize.SHORT));
 	}
 
 	@Test
@@ -76,7 +76,7 @@ class TextTest {
 
 		// When it is validated
 		// Then it is rejected as blank, named after the type
-		assertRejectedAsBlank(SampleText.class, () -> ValueUtils.of("sample", value, TextSize.SHORT));
+		assertRejectedAsBlank("sample", () -> ValueUtils.of("sample", value, TextSize.SHORT));
 	}
 
 	@ParameterizedTest
@@ -87,7 +87,7 @@ class TextTest {
 
 		// When it is validated with a single-line size
 		// Then it is rejected as multi-line
-		assertRejectedAsMultiLine(SampleText.class, () -> ValueUtils.of("sample", value, size));
+		assertRejectedAsMultiLine("sample", () -> ValueUtils.of("sample", value, size));
 	}
 
 	@Test
@@ -100,10 +100,6 @@ class TextTest {
 
 		// Then it is accepted unchanged
 		assertThat(validated).isEqualTo(value);
-	}
-
-	@ValueObjectName("sample")
-	private record SampleText(String value) {
 	}
 
 }

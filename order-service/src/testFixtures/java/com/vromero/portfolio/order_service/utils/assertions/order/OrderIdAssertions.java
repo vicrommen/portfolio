@@ -33,11 +33,11 @@ public final class OrderIdAssertions {
 	}
 
 	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		IdAssertions.assertRejectedAsNull(OrderId.class, creation);
+		IdAssertions.assertRejectedAsNull("orderId", creation);
 	}
 
 	public static void assertRejectedAsNotVersion4(UUID value, ThrowingCallable creation) {
-		IdAssertions.assertRejectedAsNotVersion4(OrderId.class, value, creation);
+		IdAssertions.assertRejectedAsNotVersion4("orderId", value, creation);
 	}
 
 }

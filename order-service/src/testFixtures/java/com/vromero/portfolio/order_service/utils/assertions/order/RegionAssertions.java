@@ -28,15 +28,15 @@ public final class RegionAssertions {
 	}
 
 	public static void assertRejectedAsBlank(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsBlank(Region.class, creation);
+		TextAssertions.assertRejectedAsBlank("region", creation);
 	}
 
 	public static void assertRejectedAsTooLong(int actualLength, ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsTooLong(Region.class, TextSize.SHORT, actualLength, creation);
+		TextAssertions.assertRejectedAsTooLong("region", TextSize.SHORT, actualLength, creation);
 	}
 
 	public static void assertRejectedAsMultiLine(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsMultiLine(Region.class, creation);
+		TextAssertions.assertRejectedAsMultiLine("region", creation);
 	}
 
 }

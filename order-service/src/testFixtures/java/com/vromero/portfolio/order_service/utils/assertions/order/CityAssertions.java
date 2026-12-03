@@ -28,15 +28,15 @@ public final class CityAssertions {
 	}
 
 	public static void assertRejectedAsBlank(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsBlank(City.class, creation);
+		TextAssertions.assertRejectedAsBlank("city", creation);
 	}
 
 	public static void assertRejectedAsTooLong(int actualLength, ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsTooLong(City.class, TextSize.SHORT, actualLength, creation);
+		TextAssertions.assertRejectedAsTooLong("city", TextSize.SHORT, actualLength, creation);
 	}
 
 	public static void assertRejectedAsMultiLine(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsMultiLine(City.class, creation);
+		TextAssertions.assertRejectedAsMultiLine("city", creation);
 	}
 
 }

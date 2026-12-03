@@ -28,15 +28,15 @@ public final class AddressLineAssertions {
 	}
 
 	public static void assertRejectedAsBlank(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsBlank(AddressLine.class, creation);
+		TextAssertions.assertRejectedAsBlank("addressLine", creation);
 	}
 
 	public static void assertRejectedAsTooLong(int actualLength, ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsTooLong(AddressLine.class, TextSize.MEDIUM, actualLength, creation);
+		TextAssertions.assertRejectedAsTooLong("addressLine", TextSize.MEDIUM, actualLength, creation);
 	}
 
 	public static void assertRejectedAsMultiLine(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsMultiLine(AddressLine.class, creation);
+		TextAssertions.assertRejectedAsMultiLine("addressLine", creation);
 	}
 
 }
