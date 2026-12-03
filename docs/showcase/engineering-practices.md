@@ -1,26 +1,30 @@
-# Architecture Decision Records
+# Engineering practices
 
-## Overview
+How decisions and conventions are recorded and shared.
+
+## Architecture Decision Records
+
+### Overview
 
 Every technical decision in this repository is recorded as an Architecture Decision Record (ADR): a short document that states the context, the decision and its consequences. ADRs make the reasoning behind the code explicit, so reviewers can see why something was built a certain way, not only how.
 
 The ADRs also serve as instructions for AI coding agents: the repository includes a Claude Code skill that records new decisions as ADRs following the same rules.
 
-## Where it is used
+### Where it is used
 
 - [docs/adrs/](../adrs): root ADRs, which apply to every microservice.
 - `<microservice>/docs/adrs/`: microservice-specific ADRs, which extend the root ones.
 - [CLAUDE.md](../../CLAUDE.md): index of all ADRs for AI agents.
 - [.claude/skills/create-doc/SKILL.md](../../.claude/skills/create-doc/SKILL.md): skill that creates and updates ADRs.
 
-## How it is used
+### How it is used
 
 - Each ADR covers a single, narrowly scoped decision and follows a fixed structure: Status, Context, Decision, Consequences, Examples, Real world examples and Related ADRs ([ADR-0001](../adrs/documentation/0001-adr-format.md)).
 - Root ADRs apply to all microservices. Microservice ADRs extend them and take precedence only where they contradict them ([ADR-0002](../adrs/documentation/0002-adr-scope-and-precedence.md)).
 - ADRs are grouped by category (architecture, infrastructure, testing, documentation) for easy browsing ([ADR-0003](../adrs/documentation/0003-adr-categories-and-folder-structure.md)).
 - Decisions are never silently rewritten: a changed decision gets a new ADR and the old one is marked as superseded.
 
-## How to verify
+### How to verify
 
 1. Browse the ADRs by category:
 
