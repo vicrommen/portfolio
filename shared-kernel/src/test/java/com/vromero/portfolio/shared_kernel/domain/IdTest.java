@@ -79,7 +79,7 @@ class IdTest {
 	void rejectsNullUuid() {
 		// When an identifier is created from a null UUID
 		// Then it is rejected as null
-		assertRejectedAsNull(FirstId.class, () -> new FirstId((UUID) null));
+		assertRejectedAsNull("firstId", () -> new FirstId((UUID) null));
 	}
 
 	@Test
@@ -89,7 +89,7 @@ class IdTest {
 
 		// When an identifier is created from it
 		// Then it is rejected because of its version
-		assertRejectedAsNotVersion4(FirstId.class, value, () -> new FirstId(value));
+		assertRejectedAsNotVersion4("firstId", value, () -> new FirstId(value));
 	}
 
 	@ValueObjectName("firstId")

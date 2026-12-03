@@ -42,7 +42,7 @@ public final class ShippingCountryAssertions {
 	}
 
 	public static void assertRejectedAsBlank(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsBlank(ShippingCountry.class, creation);
+		TextAssertions.assertRejectedAsBlank("country", creation);
 	}
 
 }

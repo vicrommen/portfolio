@@ -7,7 +7,6 @@ import com.vromero.portfolio.shared_kernel.domain.BlankValueException;
 import com.vromero.portfolio.shared_kernel.domain.MultiLineValueException;
 import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.domain.TooLongValueException;
-import com.vromero.portfolio.shared_kernel.domain.ValueObjectNames;
 
 /**
  * Reusable assertions for the text validation of {@link Text}. The expected messages are defined
@@ -18,21 +17,21 @@ public final class TextAssertions {
 	private TextAssertions() {
 	}
 
-	public static void assertRejectedAsBlank(Class<?> type, ThrowingCallable creation) {
+	public static void assertRejectedAsBlank(String name, ThrowingCallable creation) {
 		ValueObjectAssertions.assertRejected(BlankValueException.class, BlankValueException.CODE,
-				ValueObjectNames.of(type) + " must not be blank", creation);
+				name + " must not be blank", creation);
 	}
 
-	public static void assertRejectedAsTooLong(Class<?> type, TextSize size, int actualLength,
+	public static void assertRejectedAsTooLong(String name, TextSize size, int actualLength,
 			ThrowingCallable creation) {
 		ValueObjectAssertions.assertRejected(TooLongValueException.class, TooLongValueException.CODE,
-				ValueObjectNames.of(type) + " must have at most " + size.maxLength()
+				name + " must have at most " + size.maxLength()
 				+ " characters, but had " + actualLength, creation);
 	}
 
-	public static void assertRejectedAsMultiLine(Class<?> type, ThrowingCallable creation) {
+	public static void assertRejectedAsMultiLine(String name, ThrowingCallable creation) {
 		ValueObjectAssertions.assertRejected(MultiLineValueException.class, MultiLineValueException.CODE,
-				ValueObjectNames.of(type) + " must be a single line", creation);
+				name + " must be a single line", creation);
 	}
 
 }

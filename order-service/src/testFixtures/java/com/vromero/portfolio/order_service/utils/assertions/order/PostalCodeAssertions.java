@@ -27,7 +27,7 @@ public final class PostalCodeAssertions {
 	}
 
 	public static void assertRejectedAsBlank(ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsBlank(PostalCode.class, creation);
+		TextAssertions.assertRejectedAsBlank("postalCode", creation);
 	}
 
 	public static void assertRejectedAsMalformed(String value, ThrowingCallable creation) {
