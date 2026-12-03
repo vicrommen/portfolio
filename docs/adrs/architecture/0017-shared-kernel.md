@@ -11,7 +11,7 @@ Several microservices need the same domain building blocks, such as identifiers 
 ## Decision
 
 - A `shared-kernel` module in the repository root contains a thin layer of code shared by the Java microservices.
-- It only contains generic building blocks that must behave identically across the platform (for example, the base class for identifiers). Business logic specific to a domain never goes into the shared kernel.
+- It only contains generic building blocks that must behave identically across the platform (for example, the base class for identifiers or common validations such as `Validations` and `Text`). Business logic specific to a domain never goes into the shared kernel.
 - It follows the hexagonal layers of [ADR-0014](0014-hexagonal-architecture.md) directly under its base package: `domain/`, `application/` and `infrastructure/`, each with a `package-info.java`.
 - Its `domain` layer is framework-free, so it can be used from any microservice's domain layer.
 - It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.
@@ -50,6 +50,8 @@ shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
 
 ## Real world examples
 
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Validations.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Validations.java): shared validations for mandatory values, used by value objects and aggregates.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java): shared text validations used by value objects.
 - [shared-kernel/](../../../shared-kernel)
 - [order-service/settings.gradle](../../../order-service/settings.gradle)
 

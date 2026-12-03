@@ -57,6 +57,7 @@ Technical decisions are recorded as ADRs.
 - [0016 - Value objects](docs/adrs/architecture/0016-value-objects.md)
 - [0017 - Shared kernel](docs/adrs/architecture/0017-shared-kernel.md)
 - [0018 - Identifiers](docs/adrs/architecture/0018-identifiers.md)
+- [0025 - Text sizes](docs/adrs/architecture/0025-text-sizes.md)
 
 #### infrastructure
 
