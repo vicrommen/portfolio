@@ -1,17 +1,21 @@
-# Hexagonal architecture
+# Software architecture
 
-## Overview
+How the code of each microservice is structured, and how that structure is enforced.
+
+## Hexagonal architecture
+
+### Overview
 
 Each microservice is organized by business domain first and, inside each domain, by the layers of hexagonal architecture: `domain`, `application` and `infrastructure`. Dependencies always point inwards, so the business rules never depend on frameworks, databases or transport protocols. These rules are not only documented: they are enforced by automated architecture tests written with ArchUnit, which fail the build on any violation.
 
-## Where it is used
+### Where it is used
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order): the `order` domain with its three layers.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel): shared building blocks, with the same three layers.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/HexagonalArchRules.java](../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/HexagonalArchRules.java): the architecture rules, written once in the shared kernel.
 - [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java](../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/HexagonalArchTest.java) and [shared-kernel/src/architectureTest/java/com/vromero/portfolio/shared_kernel/HexagonalArchTest.java](../../shared-kernel/src/architectureTest/java/com/vromero/portfolio/shared_kernel/HexagonalArchTest.java): apply them to each project.
 
-## How it is used
+### How it is used
 
 - Package by domain, then by layer: the first level under the base package is the business domain (`order/`), and the second level is the layer.
 - Dependency rule: `infrastructure` -> `application` -> `domain`. An inner layer never depends on an outer one.
@@ -19,7 +23,7 @@ Each microservice is organized by business domain first and, inside each domain,
 - ArchUnit enforces both rules on the production code in their own test suite (`./gradlew architectureTest`, also part of `./gradlew check`), without starting Spring or containers. Rules are matched by package name, so new domains are covered automatically.
 - The rules are defined once in the shared kernel and applied by every Java project, including the shared kernel itself, so a new microservice gets them with a three-line test class. ArchUnit is published as a separate Gradle feature, so it only reaches the architecture test suites.
 
-## How to verify
+### How to verify
 
 1. Run the architecture tests:
 

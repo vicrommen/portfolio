@@ -18,7 +18,7 @@ All code, documentation, commit messages and comments are written in English.
 
 # README and showcase pages
 
-`README.md` is the entry point for human readers (recruiters and evaluators). Each technology or skill listed there links to a page in `docs/showcase/` with verification steps. When a change adds, modifies or removes a technology or skill, update the README table and its showcase page in the same change, and run the verification steps before documenting them. See [ADR-0004](docs/adrs/documentation/0004-readme-and-showcase-pages.md).
+`README.md` is the entry point for human readers (recruiters and evaluators). Its skills table is grouped in a few broad categories; each category links to one page in `docs/showcase/`, with a section and verification steps per technology or skill. When a change adds, modifies or removes a technology or skill, update the README table and its category page in the same change, and run the verification steps before documenting them. See [ADR-0004](docs/adrs/documentation/0004-readme-and-showcase-pages.md).
 
 # Architecture Decision Records
 

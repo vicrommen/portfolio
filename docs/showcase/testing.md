@@ -1,10 +1,14 @@
-# Test suites, object mothers and custom assertions
+# Testing
 
-## Overview
+How the code is tested: separate test suites, reusable test helpers and real infrastructure in containers.
+
+## Test suites, object mothers and custom assertions
+
+### Overview
 
 Each kind of test has its own Gradle test suite, with its own source folder, dependencies and task: unit tests need nothing, integration tests use Spring and Testcontainers, and architecture tests use ArchUnit. Tests are written as readable scenarios using two reusable kinds of helper per tested object: an object mother, which creates instances for each scenario, and an assertions class, which checks expectations in domain terms. Both are shared by unit, integration and end-to-end tests, so test data and checks are defined once.
 
-## Where it is used
+### Where it is used
 
 - [order-service/build.gradle](../../order-service/build.gradle): test suite declarations.
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java): unit tests of the `OrderId` value object.
@@ -14,7 +18,7 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/](../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils): generic mothers and assertions for identifiers, shared by every microservice.
 - [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java](../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java): unit tests of the `Id` base class.
 
-## How it is used
+### How it is used
 
 - Test suites:
 
@@ -26,22 +30,22 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 
   `./gradlew check` runs all of them, unit tests first. Testcontainers is only on the integration classpath and ArchUnit only on the architecture classpath.
 - Naming and structure: test methods are named after the expected behaviour (`rejectsMalformedString`), and test bodies are split into `// Given`, `// When` and `// Then` blocks whose comments describe each step in plain language. The suffixes above are enforced by `TestNamingArchTest`, so a test in the wrong suite fails the build.
-- Object mothers (`<Object>Mother`): static methods named after scenarios, such as `random()`, `withValue(...)` or `malformedValue()`. Tests state which kind of object they use, not how it is built.
+- Object mothers (`<Object>Mother`): static methods named after scenarios, such as `random()`, `withValue(...)` or `nonVersion4Value()`. Tests state which kind of object they use, not how it is built.
 - Custom assertions (`<Object>Assertions`): static methods named after expectations, such as `assertEquals`, `assertCreatedFrom` or `assertRejected`, built on AssertJ. Each one checks everything that defines the expectation; for example, `assertEquals` checks both `equals` and `hashCode`.
 - Shared location: mothers and assertions live under `utils/mothers/` and `utils/assertions/` in the `src/testFixtures` folder (Gradle `java-test-fixtures`), organized by domain, so the unit, integration and future end-to-end suites can all reuse them.
 - Shared test fixtures: the shared kernel publishes generic fixtures for its building blocks (`IdMother`, `IdAssertions`), which define the invalid inputs and expected error messages once. Microservice fixtures such as `OrderIdAssertions` are thin typed wrappers around them.
 - Unit tests have their own suite (`src/test`, `./gradlew test`) with no Spring context and no Testcontainers on the classpath, so they run in milliseconds and do not need Docker.
 
-## How to verify
+### How to verify
 
-1. Run the `OrderId` unit tests:
+1. Run the unit tests:
 
    ```bash
    cd order-service
    ./gradlew test
    ```
 
-   Expected: `BUILD SUCCESSFUL`, even with Docker stopped. The report in `build/reports/tests/test/index.html` lists the scenarios: generation, creation from UUID and string, equality, and rejection of null, malformed and non-version-4 values.
+   Expected: `BUILD SUCCESSFUL`, even with Docker stopped. The report in `build/reports/tests/test/index.html` lists the scenarios of each value object; for example, for `OrderIdTest`: generation, creation from UUID, equality, and rejection of null and non-version-4 values.
 
 2. Run the shared kernel tests, which use the same generic fixtures:
 
@@ -91,6 +95,49 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 
 6. Read `OrderIdTest`: each test is a short scenario, described by its `// Given`, `// When` and `// Then` comments, that uses `OrderIdMother` for its data and `OrderIdAssertions` for its checks.
 
+## Testcontainers
+
+### Overview
+
+Integration and end-to-end tests run against real infrastructure (currently PostgreSQL) started in Docker containers by Testcontainers, instead of in-memory substitutes or mocks. This catches problems that only appear with the real infrastructure, and the tests need no infrastructure installed beyond Docker.
+
+Containers are shared singletons: they start once per test run and are reused by every test class, even when tests use different Spring configurations. This keeps the suite fast as it grows.
+
+### Where it is used
+
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java): base class for integration and end-to-end tests, with the shared containers.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java): container image versions, defined once.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java): test that loads the full application against the containers.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java) and [TestcontainersConfiguration.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestcontainersConfiguration.java): run the application locally with its containers.
+
+### How it is used
+
+- Shared singleton containers: `AbstractIntegrationTest` declares the containers as `static final` fields and starts them once in a static initializer. They are not Spring beans and do not use the JUnit `@Container` extension, so they are not restarted per test class or duplicated per Spring context. Testcontainers removes them when the test JVM exits.
+- `@ServiceConnection` on the container fields makes Spring Boot configure the datasource connection from the running containers. No URLs, ports or credentials are written in test properties.
+- The base class starts the application on a random port (`@SpringBootTest(webEnvironment = RANDOM_PORT)`), so subclasses test it through its real HTTP interface.
+- Image versions live in `ContainerImages` and are used both by the tests and by `bootTestRun`. The PostgreSQL image is pinned (`postgres:18`), the same version used by the Docker Compose environment.
+- `./gradlew bootTestRun` runs the application locally with its containers. This is the day-to-day development workflow: one command starts the service with its infrastructure, with no database to install and no credentials to configure.
+
+### How to verify
+
+1. Make sure Docker is running.
+2. Run the integration tests and check that each container is created only once:
+
+   ```bash
+   cd order-service
+   ./gradlew integrationTest --info | grep "Creating container for image"
+   ```
+
+   Expected: one line per image (`postgres:18` and the `testcontainers/ryuk` cleanup container), regardless of how many test classes run.
+
+3. Run the application locally with its Testcontainers infrastructure:
+
+   ```bash
+   ./gradlew bootTestRun
+   ```
+
+   In another terminal, `curl http://localhost:8080/actuator/health` returns `"status":"UP"`. Stop it with `Ctrl+C`.
+
 ## Related ADRs
 
 - [ADR-0022: Separate test suites](../adrs/testing/0022-separate-test-suites.md)
@@ -98,3 +145,6 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 - [ADR-0023: Shared test fixtures](../adrs/testing/0023-shared-test-fixtures.md)
 - [ADR-0020: Object mothers](../adrs/testing/0020-object-mothers.md)
 - [ADR-0021: Custom assertions](../adrs/testing/0021-custom-assertions.md)
+- [ADR-0010: Pinned container image versions](../adrs/infrastructure/docker/0010-pinned-container-image-versions.md)
+- [ADR-0012: Local development with Testcontainers](../adrs/infrastructure/0012-local-development-with-testcontainers.md)
+- [ADR-0013: Shared containers for integration tests](../adrs/testing/0013-shared-containers-for-integration-tests.md)

@@ -8,24 +8,21 @@ A collection of microservices built to showcase my backend engineering skills. E
 
 Each entry links to a page explaining how it is used in this repository and how to verify it yourself.
 
-| Technology / skill | Area | Used in | Details |
+| Category | Skills | Used in | Details |
 |---|---|---|---|
-| Hexagonal architecture, enforced with ArchUnit | Software architecture | order-service, shared-kernel | [Read more](docs/showcase/hexagonal-architecture.md) |
-| Java 25 and virtual threads | Language, concurrency | order-service | [Read more](docs/showcase/java-virtual-threads.md) |
-| Spring Boot 4 | Framework | order-service | [Read more](docs/showcase/spring-boot.md) |
-| Gradle version catalog | Build tooling | order-service | [Read more](docs/showcase/gradle-version-catalog.md) |
-| Separate unit, integration and architecture test suites, with object mothers and custom assertions | Testing | order-service | [Read more](docs/showcase/testing.md) |
-| Testcontainers | Integration testing, local development | order-service | [Read more](docs/showcase/testcontainers.md) |
-| Docker multi-stage images | Containerization | order-service | [Read more](docs/showcase/docker.md) |
-| Docker Compose | Development environment, database per service | Whole repository | [Read more](docs/showcase/docker-compose.md) |
-| Architecture Decision Records | Documentation, engineering practices | Whole repository | [Read more](docs/showcase/architecture-decision-records.md) |
+| Software architecture | Hexagonal architecture, enforced with ArchUnit | order-service, shared-kernel | [Read more](docs/showcase/software-architecture.md) |
+| Domain-Driven Design | Value objects, shared kernel, domain exceptions with error codes | order-service, shared-kernel | [Read more](docs/showcase/domain-driven-design.md) |
+| Java and Spring | Java 25 and virtual threads, Spring Boot 4 | order-service | [Read more](docs/showcase/java-and-spring.md) |
+| Testing | Separate unit, integration and architecture test suites, object mothers and custom assertions, Testcontainers | order-service, shared-kernel | [Read more](docs/showcase/testing.md) |
+| Build and containers | Gradle version catalog, Docker multi-stage images, Docker Compose | order-service, whole repository | [Read more](docs/showcase/build-and-containers.md) |
+| Engineering practices | Architecture Decision Records | Whole repository | [Read more](docs/showcase/engineering-practices.md) |
 
 ## Modules
 
 | Module | Description |
 |---|---|
-| [order-service](order-service) | Order management service. Currently provides the project base: Spring Boot 4, Java 25 with virtual threads, Testcontainers and a multi-stage Docker image. |
-| [shared-kernel](shared-kernel) | Thin layer of building blocks shared by the Java microservices, such as the base class that normalizes identifiers across the platform. |
+| [order-service](order-service) | Order management service: Spring Boot 4, Java 25 with virtual threads, Testcontainers and a multi-stage Docker image. Its domain model currently contains the order identifier and the shipping address value objects. |
+| [shared-kernel](shared-kernel) | Thin layer of building blocks shared by the Java microservices: base classes for value objects and identifiers, shared validations, domain exceptions, and the test and architecture fixtures reused by every microservice. |
 
 ## Prerequisites
 
