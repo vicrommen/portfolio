@@ -2,9 +2,13 @@ package com.vromero.portfolio.shared_kernel.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
+import java.util.Optional;
+
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaModifier;
+import com.tngtech.archunit.core.domain.JavaParameterizedType;
+import com.tngtech.archunit.core.domain.JavaType;
 import com.tngtech.archunit.junit.ArchTest;
 import com.tngtech.archunit.lang.ArchRule;
 
@@ -15,27 +19,43 @@ import com.tngtech.archunit.lang.ArchRule;
  */
 public final class ValueObjectArchRules {
 
-	private static final String TEXT = "com.vromero.portfolio.shared_kernel.domain.Text";
-	private static final String TEXT_SIZE = "com.vromero.portfolio.shared_kernel.domain.TextSize";
+	private static final String DOMAIN = "com.vromero.portfolio.shared_kernel.domain.";
+	private static final String VALUE = DOMAIN + "Value";
 
-	/** Records with at least one {@code String} component. */
-	private static final DescribedPredicate<JavaClass> STRING_RECORDS = DescribedPredicate.describe(
-			"records with a String component",
-			javaClass -> javaClass.getRawSuperclass()
-					.map(superclass -> superclass.getName().equals("java.lang.Record"))
-					.orElse(false)
-					&& javaClass.getFields().stream()
-							.anyMatch(field -> !field.getModifiers().contains(JavaModifier.STATIC)
-									&& field.getRawType().getName().equals(String.class.getName())));
+	/** Concrete, top-level classes that extend {@code Value<String>}, directly or indirectly. */
+	private static final DescribedPredicate<JavaClass> STRING_VALUE_OBJECTS = DescribedPredicate.describe(
+			"string value objects",
+			javaClass -> javaClass.isTopLevelClass()
+					&& !javaClass.getModifiers().contains(JavaModifier.ABSTRACT)
+					&& extendsStringValue(javaClass));
 
 	@ArchTest
-	public static final ArchRule stringValueObjectsDeclareTextSize = classes()
-			.that().resideInAPackage("..domain..").and(STRING_RECORDS)
-			.should().callMethod(TEXT, "require", Class.class.getName(), String.class.getName(), TEXT_SIZE)
+	public static final ArchRule stringValueObjectsHaveABoundedSize = classes()
+			.that().resideInAPackage("..domain..").and(STRING_VALUE_OBJECTS)
+			.should().beAssignableTo(DOMAIN + "ShortText")
+			.orShould().beAssignableTo(DOMAIN + "MediumText")
+			.orShould().beAssignableTo(DOMAIN + "LongText")
 			.allowEmptyShould(true)
-			.because("every string value object declares its text size through Text.require (ADR-0025)");
+			.because("every string value object declares a standard text size (ADR-0025)");
 
 	private ValueObjectArchRules() {
+	}
+
+	/** Whether {@code Value<String>} is in the superclass chain of the class. */
+	private static boolean extendsStringValue(JavaClass javaClass) {
+		Optional<JavaType> superclass = javaClass.getSuperclass();
+		while (superclass.isPresent()) {
+			JavaType type = superclass.get();
+			JavaClass erasure = type.toErasure();
+			if (erasure.getName().equals(VALUE)) {
+				return type instanceof JavaParameterizedType parameterized
+						&& parameterized.getActualTypeArguments().size() == 1
+						&& parameterized.getActualTypeArguments().getFirst().toErasure().getName()
+								.equals(String.class.getName());
+			}
+			superclass = erasure.getSuperclass();
+		}
+		return false;
 	}
 
 }

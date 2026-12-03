@@ -10,11 +10,11 @@ Every aggregate needs a unique identifier. If each microservice defines its iden
 
 ## Decision
 
-- Every identifier in the platform is a value object that extends the `Id` base class of the shared kernel ([ADR-0017](0017-shared-kernel.md)).
-- `Id` wraps a version 4 (random) UUID and rejects null values, malformed strings and UUIDs of any other version, with messages that include the concrete identifier type.
+- Every identifier in the platform is a value object that extends the `Id` base class of the shared kernel ([ADR-0017](0017-shared-kernel.md)), which is a `Value<UUID>` ([ADR-0016](0016-value-objects.md)).
+- `Id` wraps a version 4 (random) UUID. Its `validate()` rejects null values (`Validations.requireNonNull`) and UUIDs of any other version (`Uuid.requireVersion4`, which throws `InvalidUuidException`), reading the name and value from the identifier itself.
 - Two identifiers are equal only if they are of the same concrete type and have the same value.
-- Concrete identifiers are `final` classes, named `<Aggregate>Id`, with a private constructor and these factory methods: `generate()` for new ids, and `of(UUID)` and `of(String)` to rebuild existing ones.
-- Because Java records cannot extend classes, identifiers are the exception to the rule that value objects are implemented as records ([ADR-0016](0016-value-objects.md)).
+- Concrete identifiers are `final` classes, named `<Aggregate>Id` and annotated with their public name (for example, `@ValueObjectName("orderId")`), with a private constructor and these factory methods: `generate()` for new ids and `of(UUID)` to rebuild existing ones.
+- Identifiers are only created from a `UUID`, never from text. Converting text to a UUID (for example, a path parameter of a REST request) is the responsibility of the caller, which can use `Uuid.parse`.
 
 ## Consequences
 
@@ -22,6 +22,7 @@ Every aggregate needs a unique identifier. If each microservice defines its iden
 - Ids are generated in the domain, before persistence, with no coordination between instances.
 - Ids are not guessable and do not leak business information.
 - Identifiers of different aggregates cannot be mixed up, even with the same UUID.
+- Adapters have to convert text to a UUID before creating an identifier.
 - Random UUIDs have no ordering, so inserts into a B-tree index are spread across the index, which is less efficient than time-ordered ids (UUID v7) at high volumes.
 
 ## Examples
@@ -29,13 +30,10 @@ Every aggregate needs a unique identifier. If each microservice defines its iden
 ### Good: Concrete identifier extending Id
 
 ```java
+@ValueObjectName("orderId")
 public final class OrderId extends Id {
 
     private OrderId(UUID value) {
-        super(value);
-    }
-
-    private OrderId(String value) {
         super(value);
     }
 
@@ -46,22 +44,21 @@ public final class OrderId extends Id {
     public static OrderId of(UUID value) {
         return new OrderId(value);
     }
-
-    public static OrderId of(String value) {
-        return new OrderId(value);
-    }
 }
 ```
 
 ### Bad: Identifier with its own validation rules
 
 ```java
-public record OrderId(String value) {
+public final class OrderId {
 
-    public OrderId {
+    private final String value;
+
+    public OrderId(String value) {
         if (value.isBlank()) {
             throw new IllegalArgumentException("Order id must not be blank");
         }
+        this.value = value;
     }
 }
 ```
@@ -70,6 +67,7 @@ public record OrderId(String value) {
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Id.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Id.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderId.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderId.java)
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java): UUID validations.
 
 ## Related ADRs
 

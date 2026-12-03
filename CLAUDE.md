@@ -58,6 +58,8 @@ Technical decisions are recorded as ADRs.
 - [0017 - Shared kernel](docs/adrs/architecture/0017-shared-kernel.md)
 - [0018 - Identifiers](docs/adrs/architecture/0018-identifiers.md)
 - [0025 - Text sizes](docs/adrs/architecture/0025-text-sizes.md)
+- [0026 - Domain exceptions](docs/adrs/architecture/0026-domain-exceptions.md)
+- [0027 - Public names in error messages](docs/adrs/architecture/0027-public-names-in-error-messages.md)
 
 #### infrastructure
 

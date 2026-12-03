@@ -18,31 +18,34 @@ Most value objects hold text, and every text needs a maximum length: it protects
   | `MEDIUM` | 255            | No          | Address lines, titles          |
   | `LONG`   | 2000           | Yes         | Descriptions, comments         |
 
-- Every value object that holds a `String` declares one of these sizes and validates its value with `Text.require(type, value, size)`, which strips surrounding whitespace and rejects blank, too long and, for single-line sizes, multi-line values with a message named after the type.
-- Value objects with a stricter format (for example, `PostalCode`) also declare a size, and then apply their own format rules. Enums parsed from text (for example, `ShippingCountry.of(code)`) validate the input the same way.
+- Every text value object extends one base class per size, from the shared kernel: `ShortText`, `MediumText` or `LongText`. They extend `TextValue` ([ADR-0016](0016-value-objects.md)), which strips surrounding whitespace in `normalize` and validates the value with `Text.require(this)` in `validate()`. `Text` reads the name, value and size from the value object itself, and rejects blank, too long and, for single-line sizes, multi-line values (`BlankValueException`, `TooLongValueException`, `MultiLineValueException`).
+- Value objects with a stricter format (for example, `PostalCode`) also extend a size class, and add their own normalization and format rule by overriding `normalize` and `validate`, calling the parent methods first.
+- Text that is not a value object (for example, the code received by `ShippingCountry.of(code)`) is validated with `ValueUtils.of(name, value, size)`, which creates a text value with the given name and size and validates it the same way.
 - Value objects do not use their own length numbers. A new size is added to `TextSize` only when none of the existing ones fits.
 - Sizes are named after their length, not after a user interface control (no `TextArea`).
-- The rule is enforced by an architecture test (`ValueObjectArchRules`, applied by a `ValueObjectArchTest` in every Java project): every record in a `domain` package with a `String` component must call `Text.require(Class, String, TextSize)`.
-- Value objects stay `record`s ([ADR-0016](0016-value-objects.md)): sizes are applied by composition, not by inheriting from base classes such as `ShortText`, which would turn every text value object into a hand-written class and use up its only superclass.
+- The rule is enforced by an architecture test (`ValueObjectArchRules`, applied by a `ValueObjectArchTest` in every Java project): every concrete, top-level class in a `domain` package that is a `Value<String>`, directly or indirectly, must extend `ShortText`, `MediumText` or `LongText`.
 
 ## Consequences
 
 - Text lengths are consistent across the platform and change in a single place.
 - Database columns and API validation can be derived from the same sizes.
-- Each text value object is a few lines long and its size is visible in its declaration.
+- The size of a text value object is visible in its declaration (`extends ShortText`), and it writes no validation code.
 - A value whose natural limit does not match any size has to use the closest larger one or justify a new size.
 
 ## Examples
 
-### Good: Declares a standard size
+### Good: Extends a standard size
 
 ```java
-public record City(String value) {
+@ValueObjectName("city")
+public final class City extends ShortText {
 
-    public static final TextSize SIZE = TextSize.SHORT;
+    private City(String value) {
+        super(value);
+    }
 
-    public City {
-        value = Text.require(City.class, value, SIZE);
+    public static City of(String value) {
+        return new City(value);
     }
 }
 ```
@@ -50,12 +53,15 @@ public record City(String value) {
 ### Bad: Own length and own validation
 
 ```java
-public record City(String value) {
+public final class City {
 
-    public City {
+    private final String value;
+
+    public City(String value) {
         if (value == null || value.length() > 80) {
             throw new IllegalArgumentException("Invalid city");
         }
+        this.value = value;
     }
 }
 ```
@@ -64,7 +70,9 @@ public record City(String value) {
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/TextSize.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/TextSize.java)
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java)
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ShortText.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ShortText.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/City.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/City.java)
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/PostalCode.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/PostalCode.java): size plus its own format rule.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java): enforces the rule.
 
 ## Related ADRs
