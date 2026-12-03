@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.order_service.order.domain.City;
+import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.utils.assertions.TextAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
@@ -31,7 +32,7 @@ public final class CityAssertions {
 	}
 
 	public static void assertRejectedAsTooLong(int actualLength, ThrowingCallable creation) {
-		TextAssertions.assertRejectedAsTooLong(City.class, City.SIZE, actualLength, creation);
+		TextAssertions.assertRejectedAsTooLong(City.class, TextSize.SHORT, actualLength, creation);
 	}
 
 	public static void assertRejectedAsMultiLine(ThrowingCallable creation) {

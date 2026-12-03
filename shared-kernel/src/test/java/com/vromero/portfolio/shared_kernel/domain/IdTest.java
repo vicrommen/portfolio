@@ -4,7 +4,6 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.
 import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertEquals;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertIsVersion4;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertNotEquals;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertRejectedAsMalformed;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertRejectedAsNotVersion4;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertRejectedAsNull;
 
@@ -51,18 +50,6 @@ class IdTest {
 	}
 
 	@Test
-	void createsFromString() {
-		// Given a string with a valid UUID
-		String value = IdMother.validValueAsString();
-
-		// When an identifier is created from it
-		FirstId id = new FirstId(value);
-
-		// Then it holds that value
-		assertCreatedFrom(value, id);
-	}
-
-	@Test
 	void isEqualWhenTypeAndValueAreEqual() {
 		// Given a valid UUID
 		UUID value = IdMother.validValue();
@@ -92,24 +79,7 @@ class IdTest {
 	void rejectsNullUuid() {
 		// When an identifier is created from a null UUID
 		// Then it is rejected as null
-		assertRejectedAsNull(() -> new FirstId((UUID) null));
-	}
-
-	@Test
-	void rejectsNullString() {
-		// When an identifier is created from a null string
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> new FirstId((String) null));
-	}
-
-	@Test
-	void rejectsMalformedString() {
-		// Given a string with an invalid UUID format
-		String value = IdMother.malformedValue();
-
-		// When an identifier is created from it
-		// Then it is rejected as malformed
-		assertRejectedAsMalformed(FirstId.class, value, () -> new FirstId(value));
+		assertRejectedAsNull(FirstId.class, () -> new FirstId((UUID) null));
 	}
 
 	@Test
@@ -122,13 +92,10 @@ class IdTest {
 		assertRejectedAsNotVersion4(FirstId.class, value, () -> new FirstId(value));
 	}
 
+	@ValueObjectName("firstId")
 	private static final class FirstId extends Id {
 
 		FirstId(UUID value) {
-			super(value);
-		}
-
-		FirstId(String value) {
 			super(value);
 		}
 
@@ -138,6 +105,7 @@ class IdTest {
 
 	}
 
+	@ValueObjectName("secondId")
 	private static final class SecondId extends Id {
 
 		SecondId(UUID value) {

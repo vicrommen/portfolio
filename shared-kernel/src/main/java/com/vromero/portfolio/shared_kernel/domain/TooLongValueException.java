@@ -1,0 +1,14 @@
+package com.vromero.portfolio.shared_kernel.domain;
+
+/**
+ * Raised when a text value is longer than its size allows.
+ */
+public class TooLongValueException extends InvalidValueException {
+
+	public static final String CODE = "value.too-long";
+
+	public TooLongValueException(String name, int maxLength, int actualLength) {
+		super(CODE, name + " must have at most " + maxLength + " characters, but had " + actualLength);
+	}
+
+}

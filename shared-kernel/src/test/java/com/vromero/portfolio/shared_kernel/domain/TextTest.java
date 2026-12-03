@@ -19,7 +19,7 @@ class TextTest {
 		String value = TextMother.withSurroundingSpaces("value");
 
 		// When it is validated
-		String validated = Text.require(SampleText.class, value, TextSize.SHORT);
+		String validated = ValueUtils.of("sample", value, TextSize.SHORT).value();
 
 		// Then it is returned without them
 		assertThat(validated).isEqualTo("value");
@@ -32,7 +32,7 @@ class TextTest {
 		String value = TextMother.ofMaximumLength(size);
 
 		// When it is validated
-		String validated = Text.require(SampleText.class, value, size);
+		String validated = ValueUtils.of("sample", value, size).value();
 
 		// Then it is accepted unchanged
 		assertThat(validated).isEqualTo(value);
@@ -47,7 +47,7 @@ class TextTest {
 		// When it is validated
 		// Then it is rejected as too long, with both lengths
 		assertRejectedAsTooLong(SampleText.class, size, size.maxLength() + 1,
-				() -> Text.require(SampleText.class, value, size));
+				() -> ValueUtils.of("sample", value, size));
 	}
 
 	@Test
@@ -56,7 +56,7 @@ class TextTest {
 		String value = TextMother.withSurroundingSpaces(TextMother.ofMaximumLength(TextSize.SHORT));
 
 		// When it is validated
-		String validated = Text.require(SampleText.class, value, TextSize.SHORT);
+		String validated = ValueUtils.of("sample", value, TextSize.SHORT).value();
 
 		// Then it is accepted, since the spaces are not part of the value
 		assertThat(validated).hasSize(TextSize.SHORT.maxLength());
@@ -66,7 +66,7 @@ class TextTest {
 	void rejectsNullValue() {
 		// When a null value is validated
 		// Then it is rejected as blank, named after the type
-		assertRejectedAsBlank(SampleText.class, () -> Text.require(SampleText.class, null, TextSize.SHORT));
+		assertRejectedAsBlank(SampleText.class, () -> ValueUtils.of("sample", null, TextSize.SHORT));
 	}
 
 	@Test
@@ -76,7 +76,7 @@ class TextTest {
 
 		// When it is validated
 		// Then it is rejected as blank, named after the type
-		assertRejectedAsBlank(SampleText.class, () -> Text.require(SampleText.class, value, TextSize.SHORT));
+		assertRejectedAsBlank(SampleText.class, () -> ValueUtils.of("sample", value, TextSize.SHORT));
 	}
 
 	@ParameterizedTest
@@ -87,7 +87,7 @@ class TextTest {
 
 		// When it is validated with a single-line size
 		// Then it is rejected as multi-line
-		assertRejectedAsMultiLine(SampleText.class, () -> Text.require(SampleText.class, value, size));
+		assertRejectedAsMultiLine(SampleText.class, () -> ValueUtils.of("sample", value, size));
 	}
 
 	@Test
@@ -96,7 +96,7 @@ class TextTest {
 		String value = TextMother.multiLine();
 
 		// When it is validated with the long size
-		String validated = Text.require(SampleText.class, value, TextSize.LONG);
+		String validated = ValueUtils.of("sample", value, TextSize.LONG).value();
 
 		// Then it is accepted unchanged
 		assertThat(validated).isEqualTo(value);

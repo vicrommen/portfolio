@@ -21,46 +21,46 @@ public final class AddressMother {
 	}
 
 	public static Address inSpain() {
-		return new Address(AddressLineMother.random(), AddressLine.of("3rd floor, door B"), CityMother.random(),
+		return Address.of(AddressLineMother.random(), AddressLine.of("3rd floor, door B"), CityMother.random(),
 				RegionMother.random(), PostalCodeMother.spanish(), ShippingCountry.SPAIN);
 	}
 
 	public static Address inFrance() {
-		return new Address(AddressLine.of("10 Rue de Rivoli"), null, City.of("Paris"), null,
+		return Address.of(AddressLine.of("10 Rue de Rivoli"), null, City.of("Paris"), null,
 				PostalCodeMother.french(), ShippingCountry.FRANCE);
 	}
 
 	public static Address inUnitedKingdom() {
-		return new Address(AddressLine.of("10 Downing Street"), null, City.of("London"), null,
+		return Address.of(AddressLine.of("10 Downing Street"), null, City.of("London"), null,
 				PostalCodeMother.british(), ShippingCountry.UNITED_KINGDOM);
 	}
 
 	public static Address inUnitedStates() {
-		return new Address(AddressLine.of("350 Fifth Avenue"), null, City.of("New York"), Region.of("NY"),
+		return Address.of(AddressLine.of("350 Fifth Avenue"), null, City.of("New York"), Region.of("NY"),
 				PostalCodeMother.american(), ShippingCountry.UNITED_STATES);
 	}
 
 	/** The Spanish address without its optional parts. */
 	public static Address inSpainWithoutOptionalParts() {
-		return new Address(AddressLineMother.random(), null, CityMother.random(), null, PostalCodeMother.spanish(),
+		return Address.of(AddressLineMother.random(), null, CityMother.random(), null, PostalCodeMother.spanish(),
 				ShippingCountry.SPAIN);
 	}
 
 	/** An address with the Spanish street and city in the given country and postal code. */
 	public static Address in(ShippingCountry country, PostalCode postalCode) {
-		return new Address(AddressLineMother.random(), null, CityMother.random(), null, postalCode, country);
+		return Address.of(AddressLineMother.random(), null, CityMother.random(), null, postalCode, country);
 	}
 
 	/** The Spanish address with a different region. */
 	public static Address inSpainWithRegion(Region region) {
 		Address address = inSpain();
-		return new Address(address.line1(), address.line2(), address.city(), region, address.postalCode(),
+		return Address.of(address.line1(), address.line2(), address.city(), region, address.postalCode(),
 				address.country());
 	}
 
 	/** The Spanish address with the given mandatory parts, for scenarios about missing parts. */
 	public static Address inSpainWith(AddressLine line1, City city, PostalCode postalCode) {
-		return new Address(line1, null, city, null, postalCode, ShippingCountry.SPAIN);
+		return Address.of(line1, null, city, null, postalCode, ShippingCountry.SPAIN);
 	}
 
 }

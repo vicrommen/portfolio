@@ -3,7 +3,7 @@ package com.vromero.portfolio.order_service.order.domain;
 import static com.vromero.portfolio.order_service.utils.assertions.order.ShippingCountryAssertions.assertValidPostalCode;
 import static com.vromero.portfolio.order_service.utils.assertions.order.ShippingCountryAssertions.assertRejectedAsInvalidPostalCode;
 import static com.vromero.portfolio.order_service.utils.assertions.order.ShippingCountryAssertions.assertIs;
-import static com.vromero.portfolio.order_service.utils.assertions.order.ShippingCountryAssertions.assertRejected;
+import static com.vromero.portfolio.order_service.utils.assertions.order.ShippingCountryAssertions.assertRejectedAsBlank;
 import static com.vromero.portfolio.order_service.utils.assertions.order.ShippingCountryAssertions.assertRejectedAsUnsupported;
 
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class ShippingCountryTest {
 	void rejectsBlankCode() {
 		// When the shipping country is looked up by a blank code
 		// Then it is rejected as blank
-		assertRejected("country must not be blank", () -> ShippingCountry.of(" "));
+		assertRejectedAsBlank(() -> ShippingCountry.of(" "));
 	}
 
 	@Test

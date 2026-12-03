@@ -18,14 +18,6 @@ public final class IdMother {
 		return UUID.randomUUID();
 	}
 
-	public static String validValueAsString() {
-		return validValue().toString();
-	}
-
-	public static String malformedValue() {
-		return "not-a-uuid";
-	}
-
 	public static UUID nonVersion4Value() {
 		return UUID.nameUUIDFromBytes("non-version-4".getBytes(StandardCharsets.UTF_8));
 	}
