@@ -13,24 +13,6 @@ public final class Uuid {
 	}
 
 	/**
-	 * Converts the text to a UUID. Returns {@code null} for a {@code null} text, so that the caller
-	 * reports the missing value.
-	 *
-	 * @throws InvalidUuidException if the text is not a UUID
-	 */
-	public static UUID parse(String name, String value) {
-		if (value == null) {
-			return null;
-		}
-		try {
-			return UUID.fromString(value);
-		}
-		catch (IllegalArgumentException exception) {
-			throw InvalidUuidException.malformed(name, value, exception);
-		}
-	}
-
-	/**
 	 * Rejects the value if its UUID is not version 4, reading its name and UUID from the value itself.
 	 *
 	 * @throws InvalidUuidException if the UUID is not version 4
