@@ -5,6 +5,7 @@ import java.util.regex.Pattern;
 
 import com.vromero.portfolio.shared_kernel.domain.Text;
 import com.vromero.portfolio.shared_kernel.domain.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 
 /**
  * Postal code, in the format of any country.
@@ -14,6 +15,7 @@ import com.vromero.portfolio.shared_kernel.domain.TextSize;
  * {@code "SW1A 1AA"} are the same postal code. Whether it is valid for a specific country is
  * checked by {@link Address}, which knows the country.
  */
+@ValueObjectName("postalCode")
 public record PostalCode(String value) {
 
 	private static final Pattern ALLOWED = Pattern.compile("[A-Z0-9 -]{2,10}");

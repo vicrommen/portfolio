@@ -102,6 +102,7 @@ class TextTest {
 		assertThat(validated).isEqualTo(value);
 	}
 
+	@ValueObjectName("sample")
 	private record SampleText(String value) {
 	}
 

@@ -39,7 +39,7 @@ class ShippingCountryTest {
 	void rejectsBlankCode() {
 		// When the shipping country is looked up by a blank code
 		// Then it is rejected as blank
-		assertRejected("ShippingCountry must not be blank", () -> ShippingCountry.of(" "));
+		assertRejected("country must not be blank", () -> ShippingCountry.of(" "));
 	}
 
 	@Test

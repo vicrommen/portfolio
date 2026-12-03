@@ -17,11 +17,16 @@ import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonN
 public record Address(AddressLine line1, AddressLine line2, City city, Region region, PostalCode postalCode,
 		ShippingCountry country) {
 
+	private static final String LINE1 = "line1";
+	private static final String CITY = "city";
+	private static final String POSTAL_CODE = "postalCode";
+	private static final String COUNTRY = "country";
+
 	public Address {
-		requireNonNull("line1", line1);
-		requireNonNull("city", city);
-		requireNonNull("postalCode", postalCode);
-		requireNonNull("country", country);
+		requireNonNull(LINE1, line1);
+		requireNonNull(CITY, city);
+		requireNonNull(POSTAL_CODE, postalCode);
+		requireNonNull(COUNTRY, country);
 		country.validatePostalCode(postalCode);
 	}
 
