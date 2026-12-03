@@ -11,7 +11,11 @@ Several microservices need the same domain building blocks, such as identifiers 
 ## Decision
 
 - A `shared-kernel` module in the repository root contains a thin layer of code shared by the Java microservices.
-- It only contains generic building blocks that must behave identically across the platform (for example, the base class for identifiers or common validations such as `Validations` and `Text`). Business logic specific to a domain never goes into the shared kernel.
+- It only contains generic building blocks that must behave identically across the platform. Business logic specific to a domain never goes into the shared kernel. Its `domain` layer currently contains:
+  - Base classes for value objects: `Value<T>`, `TextValue` with `ShortText`, `MediumText` and `LongText`, and `Id` ([ADR-0016](0016-value-objects.md), [ADR-0018](0018-identifiers.md), [ADR-0025](0025-text-sizes.md)).
+  - Shared validations: `Validations`, `Text` and `Uuid`, plus `ValueUtils` to validate values that are not value objects.
+  - The public names of value objects: `@ValueObjectName` and `ValueObjectNames`.
+  - Domain exceptions: `DomainException`, `InvalidValueException` and one subclass per kind of rejected value.
 - It follows the hexagonal layers of [ADR-0014](0014-hexagonal-architecture.md) directly under its base package: `domain/`, `application/` and `infrastructure/`, each with a `package-info.java`.
 - Its `domain` layer is framework-free, so it can be used from any microservice's domain layer.
 - It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.
@@ -34,7 +38,12 @@ Several microservices need the same domain building blocks, such as identifiers 
 ```text
 shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
     domain/
+        Value.java
+        TextValue.java
+        ShortText.java
         Id.java
+        Validations.java
+        InvalidValueException.java
     application/
     infrastructure/
 ```
@@ -50,8 +59,10 @@ shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
 
 ## Real world examples
 
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Value.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Value.java): base class of single-value value objects.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Validations.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Validations.java): shared validations for mandatory values, used by value objects and aggregates.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java): shared text validations used by value objects.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java): shared UUID validations used by identifiers.
 - [shared-kernel/](../../../shared-kernel)
 - [order-service/settings.gradle](../../../order-service/settings.gradle)
 
@@ -60,3 +71,5 @@ shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
 - [ADR-0023: Shared test fixtures](../testing/0023-shared-test-fixtures.md)
 - [ADR-0014: Hexagonal architecture](0014-hexagonal-architecture.md)
 - [ADR-0018: Identifiers](0018-identifiers.md)
+- [ADR-0016: Value objects](0016-value-objects.md)
+- [ADR-0025: Text sizes](0025-text-sizes.md)

@@ -1,0 +1,53 @@
+# ADR-0027: Public names in error messages
+
+## Status
+
+Accepted
+
+## Context
+
+Error messages built from class names (for example, `ShippingCountry is not supported`) expose the internal structure of the code, and a class name is not always the name that should be shown for a value. The name used in a message must be chosen on purpose and declared in one place.
+
+## Decision
+
+- Error messages never contain class names.
+- Every value object declares its public name with the `@ValueObjectName` annotation (for example, `@ValueObjectName("city")`). Enums that need the name in their own code declare it as a constant and use it in the annotation (`@ValueObjectName(ShippingCountry.NAME)`).
+- `Value.name()` returns that name. Validations and exceptions receive the value object itself and read its name and value from it (for example, `Text.require(this)`, `Uuid.requireVersion4(this)`, `InvalidPostalCodeException.malformed(this)`), so no class is passed to obtain a name.
+- Values that are not value objects get an explicit name through `ValueUtils.of(name, value)` or `ValueUtils.of(name, value, size)` and are validated in the same way. Composite value objects name their parts with constants (for example, `Address` uses `requireNonNull(ValueUtils.of(CITY, city))`).
+- A value object without the annotation is a programming error: reading its name throws `IllegalStateException`.
+
+## Consequences
+
+- Messages use deliberate, public names (`city must not be blank`) and do not reveal internal class names.
+- Renaming a class does not change its error messages.
+- Every value object needs the annotation.
+
+## Examples
+
+### Good: Name declared once and read from the value object
+
+```java
+@ValueObjectName("city")
+public final class City extends ShortText { ... }
+
+// Text reads the name from the value object: "city must not be blank"
+Text.require(this);
+```
+
+### Bad: Class name in the message
+
+```java
+throw new BlankValueException(getClass().getSimpleName());   // "City must not be blank"
+```
+
+## Real world examples
+
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueObjectName.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueObjectName.java)
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueUtils.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueUtils.java)
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java): parts named with constants.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java): enum with its name as a constant.
+
+## Related ADRs
+
+- [ADR-0016: Value objects](0016-value-objects.md)
+- [ADR-0026: Domain exceptions](0026-domain-exceptions.md)
