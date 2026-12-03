@@ -37,7 +37,7 @@ public final class OrderIdAssertions {
 	}
 
 	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		IdAssertions.assertRejectedAsNull(OrderId.class, creation);
+		IdAssertions.assertRejectedAsNull(creation);
 	}
 
 	public static void assertRejectedAsMalformed(String value, ThrowingCallable creation) {

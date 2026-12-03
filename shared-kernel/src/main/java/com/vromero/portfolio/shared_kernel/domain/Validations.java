@@ -11,18 +11,10 @@ public final class Validations {
 	private Validations() {
 	}
 
-	/** Returns the value, rejecting it if it is null. */
-	public static <T> T requireNonNull(Class<?> type, T value) {
+	/** Returns the value of the field, rejecting it if it is null. */
+	public static <T> T requireNonNull(String field, T value) {
 		if (value == null) {
-			throw new IllegalArgumentException(type.getSimpleName() + " must not be null");
-		}
-		return value;
-	}
-
-	/** Returns the value of a field of the type, rejecting it if it is null. */
-	public static <T> T requireNonNull(Class<?> type, String field, T value) {
-		if (value == null) {
-			throw new IllegalArgumentException(type.getSimpleName() + " " + field + " must not be null");
+			throw new RequiredValueException(field);
 		}
 		return value;
 	}

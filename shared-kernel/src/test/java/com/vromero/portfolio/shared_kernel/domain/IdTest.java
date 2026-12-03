@@ -92,14 +92,14 @@ class IdTest {
 	void rejectsNullUuid() {
 		// When an identifier is created from a null UUID
 		// Then it is rejected as null
-		assertRejectedAsNull(FirstId.class, () -> new FirstId((UUID) null));
+		assertRejectedAsNull(() -> new FirstId((UUID) null));
 	}
 
 	@Test
 	void rejectsNullString() {
 		// When an identifier is created from a null string
 		// Then it is rejected as null
-		assertRejectedAsNull(FirstId.class, () -> new FirstId((String) null));
+		assertRejectedAsNull(() -> new FirstId((String) null));
 	}
 
 	@Test

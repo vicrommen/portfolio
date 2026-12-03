@@ -32,7 +32,7 @@ public final class AddressAssertions {
 	}
 
 	public static void assertRejectedAsMissing(String part, ThrowingCallable creation) {
-		ValidationsAssertions.assertRejectedAsNull(Address.class, part, creation);
+		ValidationsAssertions.assertRejectedAsNull(part, creation);
 	}
 
 	public static void assertRejectedAsInvalidPostalCode(ShippingCountry country, PostalCode postalCode,

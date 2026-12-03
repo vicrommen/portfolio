@@ -18,10 +18,10 @@ public record Address(AddressLine line1, AddressLine line2, City city, Region re
 		ShippingCountry country) {
 
 	public Address {
-		requireNonNull(Address.class, "line1", line1);
-		requireNonNull(Address.class, "city", city);
-		requireNonNull(Address.class, "postalCode", postalCode);
-		requireNonNull(Address.class, "country", country);
+		requireNonNull("line1", line1);
+		requireNonNull("city", city);
+		requireNonNull("postalCode", postalCode);
+		requireNonNull("country", country);
 		country.validatePostalCode(postalCode);
 	}
 
