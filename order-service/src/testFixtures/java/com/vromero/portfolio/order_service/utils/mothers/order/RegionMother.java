@@ -1,6 +1,7 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import com.vromero.portfolio.order_service.order.domain.Region;
+import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.utils.mothers.TextMother;
 
 /**
@@ -28,11 +29,11 @@ public final class RegionMother {
 	}
 
 	public static String valueOfMaximumLength() {
-		return TextMother.ofMaximumLength(Region.SIZE);
+		return TextMother.ofMaximumLength(TextSize.SHORT);
 	}
 
 	public static String tooLongValue() {
-		return TextMother.tooLongFor(Region.SIZE);
+		return TextMother.tooLongFor(TextSize.SHORT);
 	}
 
 	public static String multiLineValue() {

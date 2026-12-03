@@ -2,7 +2,8 @@ package com.vromero.portfolio.order_service.order.domain;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.PostalCodeAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.PostalCodeAssertions.assertHasValue;
-import static com.vromero.portfolio.order_service.utils.assertions.order.PostalCodeAssertions.assertRejected;
+import static com.vromero.portfolio.order_service.utils.assertions.order.PostalCodeAssertions.assertRejectedAsBlank;
+import static com.vromero.portfolio.order_service.utils.assertions.order.PostalCodeAssertions.assertRejectedAsMalformed;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,7 +39,7 @@ class PostalCodeTest {
 	void rejectsBlankValue() {
 		// When a PostalCode is created from a blank string
 		// Then it is rejected as blank
-		assertRejected("postalCode must not be blank", () -> PostalCode.of(" "));
+		assertRejectedAsBlank(() -> PostalCode.of(" "));
 	}
 
 	@Test
@@ -48,7 +49,7 @@ class PostalCodeTest {
 
 		// When a PostalCode is created from it
 		// Then it is rejected as invalid
-		assertRejected("PostalCode is not a valid postal code: 28@01", () -> PostalCode.of(value));
+		assertRejectedAsMalformed(value, () -> PostalCode.of(value));
 	}
 
 	@Test
@@ -58,7 +59,7 @@ class PostalCodeTest {
 
 		// When a PostalCode is created from it
 		// Then it is rejected as invalid
-		assertRejected("PostalCode is not a valid postal code: " + value, () -> PostalCode.of(value));
+		assertRejectedAsMalformed(value, () -> PostalCode.of(value));
 	}
 
 }

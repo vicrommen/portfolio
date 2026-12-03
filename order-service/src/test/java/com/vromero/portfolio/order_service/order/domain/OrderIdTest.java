@@ -4,7 +4,6 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.OrderId
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertIsVersion4;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertNotEquals;
-import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsMalformed;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsNotVersion4;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsNull;
 
@@ -48,18 +47,6 @@ class OrderIdTest {
 	}
 
 	@Test
-	void createsFromString() {
-		// Given a string with a valid UUID
-		String value = OrderIdMother.validValueAsString();
-
-		// When an OrderId is created from it
-		OrderId orderId = OrderId.of(value);
-
-		// Then it holds that value
-		assertCreatedFrom(value, orderId);
-	}
-
-	@Test
 	void isEqualWhenValuesAreEqual() {
 		// Given an existing OrderId
 		OrderId orderId = OrderIdMother.random();
@@ -76,23 +63,6 @@ class OrderIdTest {
 		// When an OrderId is created from a null UUID
 		// Then it is rejected as null
 		assertRejectedAsNull(() -> OrderId.of((UUID) null));
-	}
-
-	@Test
-	void rejectsNullString() {
-		// When an OrderId is created from a null string
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> OrderId.of((String) null));
-	}
-
-	@Test
-	void rejectsMalformedString() {
-		// Given a string with an invalid UUID format
-		String value = OrderIdMother.malformedValue();
-
-		// When an OrderId is created from it
-		// Then it is rejected as malformed
-		assertRejectedAsMalformed(value, () -> OrderId.of(value));
 	}
 
 	@Test

@@ -13,7 +13,7 @@ class ValidationsTest {
 		String value = "value";
 
 		// When it is required to be non-null
-		String validated = Validations.requireNonNull("field", value);
+		String validated = Validations.requireNonNull(ValueUtils.of("field", value));
 
 		// Then the same value is returned
 		assertThat(validated).isSameAs(value);
@@ -23,7 +23,7 @@ class ValidationsTest {
 	void rejectsNullFieldNamedAfterTheField() {
 		// When a null field is required to be non-null
 		// Then it is rejected, named after the field
-		assertRejectedAsNull("field", () -> Validations.requireNonNull("field", null));
+		assertRejectedAsNull("field", () -> Validations.requireNonNull(ValueUtils.of("field", null)));
 	}
 
 }

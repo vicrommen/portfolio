@@ -1,6 +1,5 @@
 package com.vromero.portfolio.shared_kernel.domain;
 
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -10,72 +9,20 @@ import java.util.UUID;
  * if they are of the same concrete type and have the same value, so an {@code OrderId} is never
  * equal to a {@code CustomerId} with the same UUID.
  */
-public abstract class Id {
-
-	private static final int UUID_VERSION = 4;
-
-	private final UUID value;
+public abstract class Id extends Value<UUID> {
 
 	protected Id(UUID value) {
-		this.value = validate(value);
-	}
-
-	protected Id(String value) {
-		this.value = validate(parse(value));
+		super(value);
 	}
 
 	protected static UUID newValue() {
 		return UUID.randomUUID();
 	}
 
-	public UUID value() {
-		return value;
-	}
-
-	private UUID parse(String value) {
-		if (value == null) {
-			return null;
-		}
-		try {
-			return UUID.fromString(value);
-		}
-		catch (IllegalArgumentException exception) {
-			throw new IllegalArgumentException(typeName() + " is not a valid UUID: " + value, exception);
-		}
-	}
-
-	private UUID validate(UUID value) {
-		Validations.requireNonNull("value", value);
-		if (value.version() != UUID_VERSION) {
-			throw new IllegalArgumentException(typeName() + " must be a version 4 UUID, but was version "
-					+ value.version() + ": " + value);
-		}
-		return value;
-	}
-
-	private String typeName() {
-		return getClass().getSimpleName();
-	}
-
 	@Override
-	public final boolean equals(Object other) {
-		if (this == other) {
-			return true;
-		}
-		if (other == null || getClass() != other.getClass()) {
-			return false;
-		}
-		return value.equals(((Id) other).value);
-	}
-
-	@Override
-	public final int hashCode() {
-		return Objects.hash(getClass(), value);
-	}
-
-	@Override
-	public final String toString() {
-		return value.toString();
+	protected void validate() {
+		Validations.requireNonNull(this);
+		Uuid.requireVersion4(this);
 	}
 
 }

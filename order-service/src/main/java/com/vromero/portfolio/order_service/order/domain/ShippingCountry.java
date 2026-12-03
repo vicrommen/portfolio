@@ -4,22 +4,24 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import com.vromero.portfolio.shared_kernel.domain.Text;
 import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 /**
  * Country an order can be shipped to. It is a closed set: a country that is not supported for
  * shipping cannot be represented. Each country knows the format of its postal codes and validates
  * them.
  */
-@ValueObjectName("country")
+@ValueObjectName(ShippingCountry.NAME)
 public enum ShippingCountry {
 
 	SPAIN("ES", "(0[1-9]|[1-4]\\d|5[0-2])\\d{3}"),
 	FRANCE("FR", "\\d{5}"),
 	UNITED_KINGDOM("GB", "([A-Z]{1,2}\\d[A-Z\\d]?) ?\\d[A-Z]{2}"),
 	UNITED_STATES("US", "\\d{5}(-\\d{4})?");
+
+	static final String NAME = "country";
 
 	private final String code;
 	private final Pattern postalCodeFormat;
@@ -34,12 +36,11 @@ public enum ShippingCountry {
 	 * surrounding whitespace.
 	 */
 	public static ShippingCountry of(String code) {
-		String normalized = Text.require(ShippingCountry.class, code, TextSize.SHORT).toUpperCase(Locale.ROOT);
+		String normalized = ValueUtils.of(NAME, code, TextSize.SHORT).value().toUpperCase(Locale.ROOT);
 		return Arrays.stream(values())
 				.filter(country -> country.code.equals(normalized))
 				.findFirst()
-				.orElseThrow(() -> new IllegalArgumentException(
-						"ShippingCountry is not supported for shipping: " + normalized));
+				.orElseThrow(() -> new UnsupportedCountryException(NAME, normalized));
 	}
 
 	/** ISO 3166-1 alpha-2 code, for example {@code ES}. */
@@ -54,7 +55,7 @@ public enum ShippingCountry {
 	 */
 	public void validatePostalCode(PostalCode postalCode) {
 		if (!postalCodeFormat.matcher(postalCode.value()).matches()) {
-			throw new IllegalArgumentException("PostalCode is not valid for " + code + ": " + postalCode);
+			throw InvalidPostalCodeException.notValidFor(postalCode, code);
 		}
 	}
 

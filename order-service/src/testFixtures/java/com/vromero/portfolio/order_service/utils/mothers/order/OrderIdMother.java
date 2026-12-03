@@ -26,14 +26,6 @@ public final class OrderIdMother {
 		return IdMother.validValue();
 	}
 
-	public static String validValueAsString() {
-		return IdMother.validValueAsString();
-	}
-
-	public static String malformedValue() {
-		return IdMother.malformedValue();
-	}
-
 	public static UUID nonVersion4Value() {
 		return IdMother.nonVersion4Value();
 	}

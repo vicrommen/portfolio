@@ -28,20 +28,12 @@ public final class OrderIdAssertions {
 		IdAssertions.assertCreatedFrom(expectedValue, actual);
 	}
 
-	public static void assertCreatedFrom(String expectedValue, OrderId actual) {
-		IdAssertions.assertCreatedFrom(expectedValue, actual);
-	}
-
 	public static void assertIsVersion4(OrderId actual) {
 		IdAssertions.assertIsVersion4(actual);
 	}
 
 	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		IdAssertions.assertRejectedAsNull(creation);
-	}
-
-	public static void assertRejectedAsMalformed(String value, ThrowingCallable creation) {
-		IdAssertions.assertRejectedAsMalformed(OrderId.class, value, creation);
+		IdAssertions.assertRejectedAsNull(OrderId.class, creation);
 	}
 
 	public static void assertRejectedAsNotVersion4(UUID value, ThrowingCallable creation) {

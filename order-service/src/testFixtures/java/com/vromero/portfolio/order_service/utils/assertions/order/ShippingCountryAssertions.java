@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
+import com.vromero.portfolio.order_service.order.domain.InvalidPostalCodeException;
 import com.vromero.portfolio.order_service.order.domain.PostalCode;
 import com.vromero.portfolio.order_service.order.domain.ShippingCountry;
+import com.vromero.portfolio.order_service.order.domain.UnsupportedCountryException;
+import com.vromero.portfolio.shared_kernel.utils.assertions.TextAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
 /**
@@ -29,16 +32,17 @@ public final class ShippingCountryAssertions {
 
 	public static void assertRejectedAsInvalidPostalCode(ShippingCountry country, PostalCode postalCode,
 			ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected("PostalCode is not valid for " + country.code() + ": " + postalCode,
-				creation);
+		ValueObjectAssertions.assertRejected(InvalidPostalCodeException.class, InvalidPostalCodeException.CODE,
+				"postalCode is not valid for " + country.code() + ": " + postalCode, creation);
 	}
 
 	public static void assertRejectedAsUnsupported(String code, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected("ShippingCountry is not supported for shipping: " + code, creation);
+		ValueObjectAssertions.assertRejected(UnsupportedCountryException.class, UnsupportedCountryException.CODE,
+				"country is not supported for shipping: " + code, creation);
 	}
 
-	public static void assertRejected(String expectedMessage, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(expectedMessage, creation);
+	public static void assertRejectedAsBlank(ThrowingCallable creation) {
+		TextAssertions.assertRejectedAsBlank(ShippingCountry.class, creation);
 	}
 
 }

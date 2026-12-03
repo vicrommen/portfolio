@@ -1,6 +1,7 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import com.vromero.portfolio.order_service.order.domain.AddressLine;
+import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.utils.mothers.TextMother;
 
 /**
@@ -28,11 +29,11 @@ public final class AddressLineMother {
 	}
 
 	public static String valueOfMaximumLength() {
-		return TextMother.ofMaximumLength(AddressLine.SIZE);
+		return TextMother.ofMaximumLength(TextSize.MEDIUM);
 	}
 
 	public static String tooLongValue() {
-		return TextMother.tooLongFor(AddressLine.SIZE);
+		return TextMother.tooLongFor(TextSize.MEDIUM);
 	}
 
 	public static String multiLineValue() {
