@@ -38,8 +38,8 @@ public final class IdAssertions {
 		assertThat(actual.value().version()).isEqualTo(4);
 	}
 
-	public static void assertRejectedAsNull(Class<? extends Id> type, ThrowingCallable creation) {
-		ValidationsAssertions.assertRejectedAsNull(type, creation);
+	public static void assertRejectedAsNull(ThrowingCallable creation) {
+		ValidationsAssertions.assertRejectedAsNull("value", creation);
 	}
 
 	public static void assertRejectedAsMalformed(Class<? extends Id> type, String value, ThrowingCallable creation) {

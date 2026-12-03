@@ -1,7 +1,11 @@
 package com.vromero.portfolio.shared_kernel.utils.assertions;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
+import com.vromero.portfolio.shared_kernel.domain.RequiredValueException;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 
 /**
@@ -13,12 +17,15 @@ public final class ValidationsAssertions {
 	private ValidationsAssertions() {
 	}
 
-	public static void assertRejectedAsNull(Class<?> type, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(type.getSimpleName() + " must not be null", creation);
+	public static void assertRejectedAsNull(String field, ThrowingCallable creation) {
+		assertRejected(field + " must not be null", creation);
 	}
 
-	public static void assertRejectedAsNull(Class<?> type, String field, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(type.getSimpleName() + " " + field + " must not be null", creation);
+	private static void assertRejected(String expectedMessage, ThrowingCallable creation) {
+		assertThatThrownBy(creation)
+				.isInstanceOfSatisfying(RequiredValueException.class,
+						exception -> assertThat(exception.code()).isEqualTo(RequiredValueException.CODE))
+				.hasMessage(expectedMessage);
 	}
 
 }
