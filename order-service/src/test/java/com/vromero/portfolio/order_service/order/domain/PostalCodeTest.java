@@ -38,7 +38,7 @@ class PostalCodeTest {
 	void rejectsBlankValue() {
 		// When a PostalCode is created from a blank string
 		// Then it is rejected as blank
-		assertRejected("PostalCode must not be blank", () -> PostalCode.of(" "));
+		assertRejected("postalCode must not be blank", () -> PostalCode.of(" "));
 	}
 
 	@Test

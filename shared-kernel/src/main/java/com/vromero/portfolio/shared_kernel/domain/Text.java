@@ -19,7 +19,7 @@ public final class Text {
 	 * than the size allows, or has line breaks when the size is single-line.
 	 */
 	public static String require(Class<?> type, String value, TextSize size) {
-		String name = type.getSimpleName();
+		String name = ValueObjectNames.of(type);
 		if (value == null || value.isBlank()) {
 			throw new IllegalArgumentException(name + " must not be blank");
 		}

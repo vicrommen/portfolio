@@ -6,12 +6,14 @@ import java.util.regex.Pattern;
 
 import com.vromero.portfolio.shared_kernel.domain.Text;
 import com.vromero.portfolio.shared_kernel.domain.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 
 /**
  * Country an order can be shipped to. It is a closed set: a country that is not supported for
  * shipping cannot be represented. Each country knows the format of its postal codes and validates
  * them.
  */
+@ValueObjectName("country")
 public enum ShippingCountry {
 
 	SPAIN("ES", "(0[1-9]|[1-4]\\d|5[0-2])\\d{3}"),

@@ -4,6 +4,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.shared_kernel.domain.Text;
 import com.vromero.portfolio.shared_kernel.domain.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.ValueObjectNames;
 
 /**
  * Reusable assertions for the text validation of {@link Text}. The expected messages are defined
@@ -15,17 +16,17 @@ public final class TextAssertions {
 	}
 
 	public static void assertRejectedAsBlank(Class<?> type, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(type.getSimpleName() + " must not be blank", creation);
+		ValueObjectAssertions.assertRejected(ValueObjectNames.of(type) + " must not be blank", creation);
 	}
 
 	public static void assertRejectedAsTooLong(Class<?> type, TextSize size, int actualLength,
 			ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(type.getSimpleName() + " must have at most " + size.maxLength()
+		ValueObjectAssertions.assertRejected(ValueObjectNames.of(type) + " must have at most " + size.maxLength()
 				+ " characters, but had " + actualLength, creation);
 	}
 
 	public static void assertRejectedAsMultiLine(Class<?> type, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(type.getSimpleName() + " must be a single line", creation);
+		ValueObjectAssertions.assertRejected(ValueObjectNames.of(type) + " must be a single line", creation);
 	}
 
 }
