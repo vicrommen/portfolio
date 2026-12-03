@@ -15,6 +15,7 @@ Error messages built from class names (for example, `ShippingCountry is not supp
 - `Value.name()` returns that name. Validations and exceptions receive the value object itself and read its name and value from it (for example, `Text.require(this)`, `Uuid.requireVersion4(this)`, `InvalidPostalCodeException.malformed(this)`), so no class is passed to obtain a name.
 - Values that are not value objects get an explicit name through `ValueUtils.of(name, value)` or `ValueUtils.of(name, value, size)` and are validated in the same way. Composite value objects name their parts with constants (for example, `Address` uses `requireNonNull(ValueUtils.of(CITY, city))`).
 - A value object without the annotation is a programming error: reading its name throws `IllegalStateException`.
+- The rule is enforced by an architecture test (`ValueObjectArchRules`, applied by a `ValueObjectArchTest` in every Java project): every concrete, top-level class in a `domain` package that extends `Value`, directly or indirectly, must be annotated with `@ValueObjectName`.
 
 ## Consequences
 
@@ -46,8 +47,10 @@ throw new BlankValueException(getClass().getSimpleName());   // "City must not b
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueUtils.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueUtils.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java): parts named with constants.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java): enum with its name as a constant.
+- [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java): enforces the annotation.
 
 ## Related ADRs
 
 - [ADR-0016: Value objects](0016-value-objects.md)
 - [ADR-0026: Domain exceptions](0026-domain-exceptions.md)
+- [ADR-0019: Architecture tests](../testing/0019-architecture-tests.md)
