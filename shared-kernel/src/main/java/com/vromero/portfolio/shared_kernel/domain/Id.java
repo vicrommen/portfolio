@@ -45,9 +45,7 @@ public abstract class Id {
 	}
 
 	private UUID validate(UUID value) {
-		if (value == null) {
-			throw new IllegalArgumentException(typeName() + " must not be null");
-		}
+		Validations.requireNonNull(getClass(), value);
 		if (value.version() != UUID_VERSION) {
 			throw new IllegalArgumentException(typeName() + " must be a version 4 UUID, but was version "
 					+ value.version() + ": " + value);

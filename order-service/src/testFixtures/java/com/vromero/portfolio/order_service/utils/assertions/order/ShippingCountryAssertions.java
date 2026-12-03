@@ -1,0 +1,44 @@
+package com.vromero.portfolio.order_service.utils.assertions.order;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+
+import com.vromero.portfolio.order_service.order.domain.PostalCode;
+import com.vromero.portfolio.order_service.order.domain.ShippingCountry;
+import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
+
+/**
+ * Reusable assertions for {@link ShippingCountry}.
+ */
+public final class ShippingCountryAssertions {
+
+	private ShippingCountryAssertions() {
+	}
+
+	public static void assertIs(ShippingCountry expected, ShippingCountry actual) {
+		assertThat(actual).isSameAs(expected);
+	}
+
+	public static void assertValidPostalCode(PostalCode postalCode, ShippingCountry actual) {
+		assertThatNoException()
+				.as("%s validates postal code %s", actual, postalCode)
+				.isThrownBy(() -> actual.validatePostalCode(postalCode));
+	}
+
+	public static void assertRejectedAsInvalidPostalCode(ShippingCountry country, PostalCode postalCode,
+			ThrowingCallable creation) {
+		ValueObjectAssertions.assertRejected("PostalCode is not valid for " + country.code() + ": " + postalCode,
+				creation);
+	}
+
+	public static void assertRejectedAsUnsupported(String code, ThrowingCallable creation) {
+		ValueObjectAssertions.assertRejected("ShippingCountry is not supported for shipping: " + code, creation);
+	}
+
+	public static void assertRejected(String expectedMessage, ThrowingCallable creation) {
+		ValueObjectAssertions.assertRejected(expectedMessage, creation);
+	}
+
+}

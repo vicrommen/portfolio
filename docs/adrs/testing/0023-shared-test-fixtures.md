@@ -11,6 +11,7 @@ Every identifier in the platform extends the shared kernel's `Id` and inherits t
 ## Decision
 
 - The `shared-kernel` module publishes test fixtures with Gradle's `java-test-fixtures` plugin (`shared-kernel/src/testFixtures`), with generic object mothers and assertions for its building blocks, following [ADR-0020](0020-object-mothers.md) and [ADR-0021](0021-custom-assertions.md) (for example, `IdMother` and `IdAssertions`).
+- Checks common to every value object (equality by value and rejection with `IllegalArgumentException`) are also shared, in `ValueObjectAssertions`, and every assertions class delegates to them. The same applies to shared validations, such as `ValidationsAssertions` for `Validations` and `TextAssertions` for `Text`.
 - Generic fixtures define, once, the inputs and the expected behaviour of the building block, including the expected rejection messages.
 - Microservices consume them from their own test fixtures (`testFixturesApi testFixtures(libs.shared.kernel)`).
 - Each microservice object still has its own mother and assertions class, as required by ADR-0020 and ADR-0021. For shared building blocks they are thin, typed wrappers that delegate to the generic fixtures (for example, `OrderIdAssertions.assertRejectedAsNull(...)` calls `IdAssertions.assertRejectedAsNull(OrderId.class, ...)`).
@@ -44,6 +45,7 @@ public static void assertRejectedAsNull(ThrowingCallable creation) {
 
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java)
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java)
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/ValueObjectAssertions.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/ValueObjectAssertions.java)
 - [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java)
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java)
 

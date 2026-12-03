@@ -1,7 +1,6 @@
 package com.vromero.portfolio.shared_kernel.utils.assertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
 
@@ -19,12 +18,11 @@ public final class IdAssertions {
 	}
 
 	public static <T extends Id> void assertEquals(T expected, T actual) {
-		assertThat(actual).isEqualTo(expected);
-		assertThat(actual).hasSameHashCodeAs(expected);
+		ValueObjectAssertions.assertEquals(expected, actual);
 	}
 
 	public static void assertNotEquals(Id unexpected, Id actual) {
-		assertThat(actual).isNotEqualTo(unexpected);
+		ValueObjectAssertions.assertNotEquals(unexpected, actual);
 	}
 
 	public static void assertCreatedFrom(UUID expectedValue, Id actual) {
@@ -41,7 +39,7 @@ public final class IdAssertions {
 	}
 
 	public static void assertRejectedAsNull(Class<? extends Id> type, ThrowingCallable creation) {
-		assertRejected(creation, type.getSimpleName() + " must not be null");
+		ValidationsAssertions.assertRejectedAsNull(type, creation);
 	}
 
 	public static void assertRejectedAsMalformed(Class<? extends Id> type, String value, ThrowingCallable creation) {
@@ -54,9 +52,7 @@ public final class IdAssertions {
 	}
 
 	private static void assertRejected(ThrowingCallable creation, String expectedMessage) {
-		assertThatThrownBy(creation)
-				.isInstanceOf(IllegalArgumentException.class)
-				.hasMessage(expectedMessage);
+		ValueObjectAssertions.assertRejected(expectedMessage, creation);
 	}
 
 }
