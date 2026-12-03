@@ -21,6 +21,14 @@ public final class ValueObjectArchRules {
 
 	private static final String DOMAIN = "com.vromero.portfolio.shared_kernel.domain.";
 	private static final String VALUE = DOMAIN + "Value";
+	private static final String VALUE_OBJECT_NAME = DOMAIN + "ValueObjectName";
+
+	/** Concrete, top-level classes that extend {@code Value}, directly or indirectly. */
+	private static final DescribedPredicate<JavaClass> VALUE_OBJECTS = DescribedPredicate.describe(
+			"value objects",
+			javaClass -> javaClass.isTopLevelClass()
+					&& !javaClass.getModifiers().contains(JavaModifier.ABSTRACT)
+					&& javaClass.isAssignableTo(VALUE));
 
 	/** Concrete, top-level classes that extend {@code Value<String>}, directly or indirectly. */
 	private static final DescribedPredicate<JavaClass> STRING_VALUE_OBJECTS = DescribedPredicate.describe(
@@ -37,6 +45,13 @@ public final class ValueObjectArchRules {
 			.orShould().beAssignableTo(DOMAIN + "LongText")
 			.allowEmptyShould(true)
 			.because("every string value object declares a standard text size (ADR-0025)");
+
+	@ArchTest
+	public static final ArchRule valueObjectsDeclareTheirPublicName = classes()
+			.that().resideInAPackage("..domain..").and(VALUE_OBJECTS)
+			.should().beAnnotatedWith(VALUE_OBJECT_NAME)
+			.allowEmptyShould(true)
+			.because("error messages use the public name of each value object, never its class name (ADR-0027)");
 
 	private ValueObjectArchRules() {
 	}

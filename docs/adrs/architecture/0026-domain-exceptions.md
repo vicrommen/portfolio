@@ -26,7 +26,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 
 - Exceptions for generic rules live in the shared kernel; exceptions for rules of a single domain live in that domain (for example, `InvalidPostalCodeException` in `order/domain`).
 - When one kind of error has several cases, the exception provides a static factory method per case (for example, `InvalidPostalCodeException.malformed(...)` and `notValidFor(...)`).
-- The domain never throws `IllegalArgumentException` or other generic runtime exceptions.
+- The domain never throws `IllegalArgumentException` or other generic runtime exceptions to reject data. Generic exceptions are only allowed for programming errors, which no caller should handle (for example, `ValueObjectNames` throws `IllegalStateException` when a value object lacks `@ValueObjectName`).
 - Error codes are part of the public contract: once published, they never change.
 
 ## Consequences
