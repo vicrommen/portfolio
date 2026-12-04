@@ -14,15 +14,17 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 - Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`.
 - There is one subclass per kind of error. Each one defines its code in a `CODE` constant and builds its own message, so no `throw` repeats them:
 
-  | Exception                     | Module        | Code                        |
-  |-------------------------------|---------------|-----------------------------|
-  | `RequiredValueException`      | shared kernel | `value.required`            |
-  | `BlankValueException`         | shared kernel | `value.blank`               |
-  | `TooLongValueException`       | shared kernel | `value.too-long`            |
-  | `MultiLineValueException`     | shared kernel | `value.multi-line`          |
-  | `InvalidUuidException`        | shared kernel | `value.invalid-uuid`        |
-  | `InvalidPostalCodeException`  | order-service | `value.invalid-postal-code` |
-  | `UnsupportedCountryException` | order-service | `value.unsupported-country` |
+  | Exception                       | Module        | Code                           |
+  |---------------------------------|---------------|--------------------------------|
+  | `RequiredValueException`        | shared kernel | `value.required`               |
+  | `BlankValueException`           | shared kernel | `value.blank`                  |
+  | `TooLongValueException`         | shared kernel | `value.too-long`               |
+  | `MultiLineValueException`       | shared kernel | `value.multi-line`             |
+  | `InvalidUuidException`          | shared kernel | `value.invalid-uuid`           |
+  | `FutureValueException`          | shared kernel | `value.future`                 |
+  | `InvalidPostalCodeException`    | order-service | `value.invalid-postal-code`    |
+  | `UnsupportedCountryException`   | order-service | `value.unsupported-country`    |
+  | `UpdatedBeforeCreatedException` | order-service | `value.updated-before-created` |
 
 - Exceptions for generic rules live in the shared kernel; exceptions for rules of a single domain live in that domain (for example, `InvalidPostalCodeException` in `order/domain`).
 - When one kind of error has several cases, the exception provides a static factory method per case (for example, `InvalidPostalCodeException.malformed(...)` and `notValidFor(...)`).

@@ -1,0 +1,70 @@
+package com.vromero.portfolio.order_service.order.domain;
+
+import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertCreatedFrom;
+import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertEquals;
+import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertRejectedAsFuture;
+import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertRejectedAsNull;
+
+import java.time.Clock;
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+
+import com.vromero.portfolio.order_service.utils.mothers.order.CreatedAtMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
+
+class CreatedAtTest {
+
+	private final Clock clock = InstantMother.fixedClock();
+
+	@Test
+	void isTheCurrentMomentOfTheClock() {
+		// When a CreatedAt is taken now
+		CreatedAt createdAt = CreatedAt.now(clock);
+
+		// Then it holds the current moment of the clock
+		assertCreatedFrom(InstantMother.now(), createdAt);
+	}
+
+	@Test
+	void createsFromPastMoment() {
+		// Given a moment before now
+		Instant value = InstantMother.past();
+
+		// When a CreatedAt is created from it
+		CreatedAt createdAt = CreatedAt.of(value, clock);
+
+		// Then it holds that moment
+		assertCreatedFrom(value, createdAt);
+	}
+
+	@Test
+	void isEqualWhenValuesAreEqual() {
+		// Given an existing CreatedAt
+		CreatedAt createdAt = CreatedAtMother.random();
+
+		// When another CreatedAt is created with the same moment
+		CreatedAt sameValue = CreatedAtMother.at(createdAt.value());
+
+		// Then both are equal
+		assertEquals(createdAt, sameValue);
+	}
+
+	@Test
+	void rejectsNullMoment() {
+		// When a CreatedAt is created from a null moment
+		// Then it is rejected as null
+		assertRejectedAsNull(() -> CreatedAt.of(null, clock));
+	}
+
+	@Test
+	void rejectsFutureMoment() {
+		// Given a moment after now
+		Instant value = InstantMother.future();
+
+		// When a CreatedAt is created from it
+		// Then it is rejected as in the future
+		assertRejectedAsFuture(value, () -> CreatedAt.of(value, clock));
+	}
+
+}
