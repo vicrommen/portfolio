@@ -63,7 +63,6 @@ if (city == null || city.isBlank()) { throw ... }   // repeated in every caller
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderId.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderId.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java): composite value object made of `AddressLine`, `City`, `Region`, `PostalCode` and `ShippingCountry`.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java): closed set of values as an `enum`, which owns and validates the postal code format of each country.
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/City.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/City.java): simple text value object, extends `ShortText`.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/PostalCode.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/PostalCode.java): text value object with its own normalization and format rule.
 
 ## Related ADRs

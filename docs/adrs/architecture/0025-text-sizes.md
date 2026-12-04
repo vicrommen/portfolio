@@ -69,9 +69,7 @@ public final class City {
 ## Real world examples
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/TextSize.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/TextSize.java)
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java)
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ShortText.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ShortText.java)
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/City.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/City.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/PostalCode.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/PostalCode.java): size plus its own format rule.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java): enforces the rule.
 
