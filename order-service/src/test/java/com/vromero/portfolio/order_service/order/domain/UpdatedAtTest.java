@@ -1,0 +1,95 @@
+package com.vromero.portfolio.order_service.order.domain;
+
+import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertCreatedFrom;
+import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertEquals;
+import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertRejectedAsBeforeCreation;
+import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertRejectedAsFuture;
+import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertRejectedAsNull;
+import static org.assertj.core.api.Assertions.assertThatNoException;
+
+import java.time.Clock;
+import java.time.Instant;
+
+import org.junit.jupiter.api.Test;
+
+import com.vromero.portfolio.order_service.utils.mothers.order.CreatedAtMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.UpdatedAtMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
+
+class UpdatedAtTest {
+
+	private final Clock clock = InstantMother.fixedClock();
+
+	@Test
+	void isTheCurrentMomentOfTheClock() {
+		// When a UpdatedAt is taken now
+		UpdatedAt updatedAt = UpdatedAt.now(clock);
+
+		// Then it holds the current moment of the clock
+		assertCreatedFrom(InstantMother.now(), updatedAt);
+	}
+
+	@Test
+	void createsFromPastMoment() {
+		// Given a moment before now
+		Instant value = InstantMother.past();
+
+		// When a UpdatedAt is created from it
+		UpdatedAt updatedAt = UpdatedAt.of(value, clock);
+
+		// Then it holds that moment
+		assertCreatedFrom(value, updatedAt);
+	}
+
+	@Test
+	void isEqualWhenValuesAreEqual() {
+		// Given an existing UpdatedAt
+		UpdatedAt updatedAt = UpdatedAtMother.random();
+
+		// When another UpdatedAt is created with the same moment
+		UpdatedAt sameValue = UpdatedAtMother.at(updatedAt.value());
+
+		// Then both are equal
+		assertEquals(updatedAt, sameValue);
+	}
+
+	@Test
+	void rejectsNullMoment() {
+		// When a UpdatedAt is created from a null moment
+		// Then it is rejected as null
+		assertRejectedAsNull(() -> UpdatedAt.of(null, clock));
+	}
+
+	@Test
+	void rejectsFutureMoment() {
+		// Given a moment after now
+		Instant value = InstantMother.future();
+
+		// When a UpdatedAt is created from it
+		// Then it is rejected as in the future
+		assertRejectedAsFuture(value, () -> UpdatedAt.of(value, clock));
+	}
+
+	@Test
+	void acceptsUpdateAtTheMomentOfCreation() {
+		// Given an order created and updated at the same moment
+		CreatedAt createdAt = CreatedAtMother.at(InstantMother.past());
+		UpdatedAt updatedAt = UpdatedAtMother.at(InstantMother.past());
+
+		// When the update is validated against the creation
+		// Then it is accepted
+		assertThatNoException().isThrownBy(() -> updatedAt.validateNotBefore(createdAt));
+	}
+
+	@Test
+	void rejectsUpdateBeforeCreation() {
+		// Given an order updated before it was created
+		CreatedAt createdAt = CreatedAtMother.at(InstantMother.now());
+		UpdatedAt updatedAt = UpdatedAtMother.at(InstantMother.past());
+
+		// When the update is validated against the creation
+		// Then it is rejected as before the creation
+		assertRejectedAsBeforeCreation(updatedAt, createdAt, () -> updatedAt.validateNotBefore(createdAt));
+	}
+
+}
