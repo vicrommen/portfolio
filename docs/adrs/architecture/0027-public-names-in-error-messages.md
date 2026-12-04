@@ -44,7 +44,6 @@ throw new BlankValueException(getClass().getSimpleName());   // "City must not b
 ## Real world examples
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueObjectName.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueObjectName.java)
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueUtils.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/ValueUtils.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Address.java): parts named with constants.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/ShippingCountry.java): enum with its name as a constant.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java): enforces the annotation.

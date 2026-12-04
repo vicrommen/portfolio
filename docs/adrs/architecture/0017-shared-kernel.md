@@ -61,8 +61,6 @@ shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Value.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Value.java): base class of single-value value objects.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Validations.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Validations.java): shared validations for mandatory values, used by value objects and aggregates.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Text.java): shared text validations used by value objects.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java): shared UUID validations used by identifiers.
 - [shared-kernel/](../../../shared-kernel)
 - [order-service/settings.gradle](../../../order-service/settings.gradle)
 

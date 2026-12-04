@@ -47,10 +47,10 @@ Read these ADRs; they define the rules this skill applies:
 - Write everything in English.
 - Do not use emojis anywhere.
 - One decision per ADR; never bundle several decisions into one file.
-- Record conventions, patterns and technology choices, not individual classes. If a class (for example, a value object) just applies an existing convention, add it to that ADR's Real world examples instead of creating a new ADR.
+- Record conventions, patterns and technology choices, not individual classes. If a class (for example, a value object) just applies an existing convention, do not create a new ADR; add it to that ADR's Real world examples only if it shows a way of applying the decision that the current examples do not.
 - Keep ADRs concise and narrowly scoped to a single feature or aspect. If a topic has several related aspects (for example, table naming, nullability and varchar lengths), create one ADR per aspect and link them in Related ADRs instead of writing one broad ADR.
 - When improving an existing ADR that covers several aspects, propose splitting it.
 - State the decision as clear, actionable rules, not as a discussion.
 - Include concrete good and bad examples, with code blocks when applicable.
-- In Real world examples, link only to files that exist in the repository; use `None yet.` otherwise.
+- In Real world examples, link only to files that exist in the repository; use `None yet.` otherwise. List 2 to 4 representative files, each showing a different way of applying the decision, not every file that follows it (ADR-0001).
 - Do not duplicate a root decision inside a microservice folder.
