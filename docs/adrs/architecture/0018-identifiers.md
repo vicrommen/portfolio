@@ -14,6 +14,7 @@ Every aggregate needs a unique identifier. If each microservice defines its iden
 - `Id` wraps a version 4 (random) UUID. Its `validate()` rejects null values (`Validations.requireNonNull`) and UUIDs of any other version (`Uuid.requireVersion4`, which throws `InvalidUuidException`), reading the name and value from the identifier itself.
 - Two identifiers are equal only if they are of the same concrete type and have the same value.
 - Concrete identifiers are `final` classes, named `<Aggregate>Id` and annotated with their public name (for example, `@ValueObjectName("orderId")`), with a private constructor and these factory methods: `generate()` for new ids and `of(UUID)` to rebuild existing ones.
+- Identifiers of entities managed by another system (for example, the customer, whose id comes from the identity provider) only have `of(UUID)`, never `generate()`.
 - Identifiers are only created from a `UUID`, never from text. Converting text to a UUID (for example, a path parameter of a REST request) is the responsibility of the caller.
 
 ## Consequences
