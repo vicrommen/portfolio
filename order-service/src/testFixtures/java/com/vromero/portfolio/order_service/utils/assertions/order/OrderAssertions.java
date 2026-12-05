@@ -10,11 +10,14 @@ import com.vromero.portfolio.order_service.order.domain.Address;
 import com.vromero.portfolio.order_service.order.domain.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.domain.OrderEvent;
 import com.vromero.portfolio.order_service.order.domain.OrderLines;
+import com.vromero.portfolio.order_service.order.domain.OrderPlaced;
 import com.vromero.portfolio.order_service.order.domain.OrderStatus;
 import com.vromero.portfolio.order_service.order.domain.OrderTotalMismatchException;
 import com.vromero.portfolio.order_service.order.domain.Total;
 import com.vromero.portfolio.order_service.order.domain.UpdatedAt;
+import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
@@ -41,6 +44,20 @@ public final class OrderAssertions {
 		assertThat(actual.cancellationReason()).isNull();
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 		assertThat(actual.updatedAt().value()).isEqualTo(now);
+	}
+
+	/** The result is a change whose event records that the order was placed, with its data. */
+	public static void assertPlacedEvent(Result<Order, OrderEvent> actual) {
+		Order order = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(OrderPlaced.class);
+		OrderPlaced event = (OrderPlaced) actual.event().orElseThrow();
+		assertThat(event.orderId()).isEqualTo(order.id());
+		assertThat(event.customerId()).isEqualTo(order.customerId());
+		assertThat(event.lines()).isEqualTo(order.lines());
+		assertThat(event.total()).isEqualTo(order.total());
+		assertThat(event.shippingAddress()).isEqualTo(order.shippingAddress());
+		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
 	}
 
 	/** Both orders are equal, since they have the same identity. */

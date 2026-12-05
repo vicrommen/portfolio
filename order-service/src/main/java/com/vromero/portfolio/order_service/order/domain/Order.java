@@ -6,12 +6,13 @@ import java.time.Clock;
 import java.util.Objects;
 
 import com.vromero.portfolio.shared_kernel.domain.Aggregate;
+import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 /**
  * Order placed by a customer: the root of the order aggregate.
  * <p>
- * Immutable: every change returns a new instance. New orders are placed with {@link #create}; the
+ * Immutable: every change returns a new instance. New orders are placed with {@link #place}; the
  * canonical constructor only rebuilds an existing order (for example, from persistence). Both
  * validate it, so an invalid order cannot exist.
  * <p>
@@ -54,15 +55,19 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	/**
 	 * Places a new order: pending, with a newly generated id, the total of its lines and no
 	 * cancellation reason. It is created and updated at the current moment of the clock, read once so
-	 * that both moments are the same.
+	 * that both moments are the same. Emits {@link OrderPlaced}.
+	 * <p>
+	 * Unlike the other operations, it is not idempotent: every call generates a new order.
 	 */
-	public static Order create(CustomerId customerId, OrderLines lines, Address shippingAddress, Clock clock) {
+	public static Result<Order, OrderEvent> place(CustomerId customerId, OrderLines lines, Address shippingAddress,
+			Clock clock) {
 		requireNonNull(ValueUtils.of(LINES, lines));
 		Objects.requireNonNull(clock, "clock must not be null");
 		CreatedAt createdAt = CreatedAt.now(clock);
 		UpdatedAt updatedAt = UpdatedAt.of(createdAt.value(), clock);
-		return new Order(OrderId.generate(), customerId, OrderStatus.PENDING, lines, lines.total(), shippingAddress,
-				null, createdAt, updatedAt);
+		Order order = new Order(OrderId.generate(), customerId, OrderStatus.PENDING, lines, lines.total(),
+				shippingAddress, null, createdAt, updatedAt);
+		return Result.changed(order, OrderPlaced.of(order));
 	}
 
 	private static void requireTotalOfLines(Total total, OrderLines lines) {
