@@ -1,6 +1,119 @@
 # Domain-Driven Design
 
-How the business model is expressed in code: value objects that protect their own rules, and domain errors that callers can react to.
+How the business model is expressed in code: aggregates that only change through their business operations and record each change as an event, value objects that protect their own rules, and domain errors that callers can react to.
+
+## Aggregates
+
+### Overview
+
+An aggregate is the consistency boundary of the model: its invariants hold after every change. The `Order` aggregate is an immutable record whose public methods are the business operations of an order (place, confirm, reject, change the shipping address, request the cancellation and cancel). Each operation returns the new order and the event that records the change, and is safe to repeat.
+
+### Where it is used
+
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): the order aggregate and its operations.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain): `Aggregate`, which marks aggregate roots, and `Result`, the outcome of an operation.
+- [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java](../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java): architecture rule that keeps changes inside the aggregate.
+
+### How it is used
+
+- The aggregate is a `record` whose canonical constructor validates every invariant (for example, the total of the order is the total of its lines), so an invalid order cannot exist. New orders are created with `Order.place`, which generates the id.
+- Every change returns a new instance, built with the withers that [RecordBuilder](https://github.com/Randgalt/record-builder) generates at compile time. RecordBuilder is the only exception to the framework-free domain: nothing of it reaches the runtime. An architecture test fails the build if any class other than the aggregate uses its builder or withers, so the operations are the only way to change an order.
+- Operations return `Result<Order, OrderEvent>`: the new order and the event that records the change, so a caller cannot use the new state without seeing that there is an event to publish.
+- Operations are idempotent: when the order is already in the requested state, they return it unchanged, without an event, so retries and duplicate messages neither fail nor emit duplicate events.
+- An operation that the status of the order does not allow throws `OrderStatusNotAllowedException`, which carries that status, so a caller (for example, a saga) can tell the cases apart.
+- The domain never reads the system time: operations receive a `java.time.Clock`, and tests use a fixed one, so they assert exact moments.
+
+### How to verify
+
+1. Run the aggregate unit tests:
+
+   ```bash
+   cd order-service
+   ./gradlew test --tests '*.order.domain.OrderTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/test/index.html` lists the tests of every operation, including the repeated requests and the statuses that reject them.
+
+2. Place, confirm and try to cancel an order in `jshell`:
+
+   ```bash
+   ./gradlew jar
+   (cd ../shared-kernel && ./gradlew jar)
+   jshell --class-path build/libs/order-service-0.0.1-SNAPSHOT-plain.jar:../shared-kernel/build/libs/shared-kernel-0.0.1-SNAPSHOT.jar
+   ```
+
+   ```java
+   import com.vromero.portfolio.order_service.order.domain.*;
+   import java.math.BigDecimal;
+   import java.time.Clock;
+   import java.util.*;
+   var clock = Clock.systemUTC();
+   var book = OrderLine.of(ProductId.of(UUID.randomUUID()), ProductName.of("Book"), Price.of(new BigDecimal("12.50"), Currency.getInstance("EUR")), Quantity.of(2));
+   var address = Address.of(AddressLine.of("Calle de Alcala 42"), null, City.of("Madrid"), null, PostalCode.of("28014"), ShippingCountry.SPAIN);
+   var placed = Order.place(CustomerId.of(UUID.randomUUID()), OrderLines.of(List.of(book)), address, clock);
+   System.out.println(placed.value().status() + " | " + placed.value().total() + " | " + placed.event().orElseThrow().getClass().getSimpleName());
+   var confirmed = placed.value().confirm(clock);
+   System.out.println(confirmed.value().status() + " | " + confirmed.event().orElseThrow().getClass().getSimpleName() + " | " + placed.value().status());
+   var again = confirmed.value().confirm(clock);
+   System.out.println(again.changed() + " | " + (again.value() == confirmed.value()));
+   try { confirmed.value().cancel(clock); } catch (OrderStatusNotAllowedException e) { System.out.println(e.code() + " | " + e.status() + " | " + e.getMessage()); }
+   ```
+
+   Expected:
+
+   ```text
+   PENDING | 25.00 EUR | OrderPlaced
+   CONFIRMED | OrderConfirmed | PENDING
+   false | true
+   order.status-not-allowed | CONFIRMED | order cannot be cancelled in status CONFIRMED
+   ```
+
+   The placed order keeps its status after the confirmation, confirming it again returns the same instance without an event, and an order can only be cancelled after its cancellation was requested.
+
+3. Change an order from outside the aggregate with its withers, and run the architecture tests:
+
+   ```bash
+   cat > src/main/java/com/vromero/portfolio/order_service/order/domain/TemporaryConfirmation.java <<'JAVA'
+   package com.vromero.portfolio.order_service.order.domain;
+   class TemporaryConfirmation {
+       Order confirm(Order order) { return order.withStatus(OrderStatus.CONFIRMED); }
+   }
+   JAVA
+
+   ./gradlew architectureTest
+   rm src/main/java/com/vromero/portfolio/order_service/order/domain/TemporaryConfirmation.java
+   ```
+
+   Expected: `AggregateArchTest` fails on `aggregateBuildersAreOnlyUsedByTheirAggregate`, naming the call in `TemporaryConfirmation`.
+
+## Domain events
+
+### Overview
+
+Every change of an aggregate is recorded as a domain event, which other parts of the system will react to (for example, a saga that reserves the stock of a placed order).
+
+### Where it is used
+
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderEvent.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderEvent.java): the events of the order: `OrderPlaced`, `ShippingAddressChanged`, `OrderConfirmed`, `OrderRejected`, `OrderCancellationRequested` and `OrderCancelled`.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainEvent.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainEvent.java): the interface every event implements.
+
+### How it is used
+
+- Each aggregate has a `sealed` event interface, so a `switch` over its events is exhaustive and the compiler flags any event that is not handled.
+- Each event is a record named in the past tense after the business fact, made of value objects. The event that creates an order carries the data its consumers need; the others carry only the new values.
+- Events are created only by the aggregate, from its new state, and their moment is the moment the aggregate was updated.
+- Domain events are never published as they are: infrastructure will map them to integration events with their own schema.
+
+### How to verify
+
+1. In the same `jshell` session as above, print the events:
+
+   ```java
+   System.out.println(placed.event().orElseThrow());
+   System.out.println(confirmed.event().orElseThrow());
+   ```
+
+   Expected: an `OrderPlaced[...]` with the order id, customer, lines, total, shipping address and moment, and an `OrderConfirmed[...]` with only the order id and the moment, which is the `updatedAt` of the confirmed order.
 
 ## Value objects
 
@@ -10,8 +123,8 @@ Every value with a rule, however simple, is a value object that validates itself
 
 ### Where it is used
 
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain): the order domain value objects: `OrderId`, `Address`, `AddressLine`, `City`, `Region`, `PostalCode` and `ShippingCountry`.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain): the shared base classes (`Value`, `TextValue`, `ShortText`, `MediumText`, `LongText`, `Id`) and validations (`Validations`, `Text`, `Uuid`).
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain): the order domain value objects, for example `OrderId`, `CustomerId`, `OrderLines`, `OrderLine`, `Price`, `Quantity`, `Total`, `Address`, `PostalCode`, `ShippingCountry`, `CancellationReason` and `CreatedAt`.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain): the shared base classes (`Value`, `TextValue`, `ShortText`, `MediumText`, `LongText`, `Id`, `Money`) and validations (`Validations`, `Text`, `Uuid`, `Numbers`, `Lists`, `Instants`).
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java](../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java): architecture rule for text value objects.
 
 ### How it is used
@@ -20,6 +133,7 @@ Every value with a rule, however simple, is a value object that validates itself
 - Text value objects extend `ShortText`, `MediumText` or `LongText`, so their maximum length is a platform-wide standard visible in their declaration. An architecture test fails the build if a text value object does not extend one of them.
 - Identifiers extend `Id`, a version 4 UUID; two identifiers of different types are never equal.
 - Composite value objects, such as `Address`, combine value objects and tell their parts to validate the rules that involve several of them (*Tell, Don't Ask*): `country.validatePostalCode(postalCode)`.
+- Amounts of money extend `Money`, an amount and a currency that is never rounded: an amount with more decimals than its currency allows is rejected. Subclasses such as `Price` and `Total` add their own rules, and totals of different currencies cannot be added.
 - Closed sets of values, such as the countries orders are shipped to, are enums.
 - Generic building blocks live in the shared kernel, so every microservice validates the same way.
 
@@ -72,7 +186,7 @@ Every value with a rule, however simple, is a value object that validates itself
 
 ### Overview
 
-Rejected values throw domain exceptions with a stable error code, never generic exceptions. Messages use the public name of each value object, never a class name, so they do not expose the internal structure of the code.
+Rejected values and operations that break a business rule throw domain exceptions with a stable error code, never generic exceptions. Messages use the public name of each value object, never a class name, so they do not expose the internal structure of the code.
 
 ### Where it is used
 
@@ -82,7 +196,7 @@ Rejected values throw domain exceptions with a stable error code, never generic 
 
 ### How it is used
 
-- Every domain exception extends `DomainException`, which carries an error code (for example, `value.too-long`). Rejected values throw a subclass of `InvalidValueException`, one per kind of error, which defines its code and message once.
+- Every domain exception extends `DomainException`, which carries an error code (for example, `value.too-long`). Rejected values throw a subclass of `InvalidValueException`, and operations that the state of an aggregate does not allow throw a subclass of `BusinessRuleViolationException` (for example, `OrderStatusNotAllowedException`). There is one subclass per kind of error, which defines its code and message once.
 - Each value object declares its public name with `@ValueObjectName("city")`. Validations and exceptions read the name from the value object itself.
 - Tests check the exception type, code and message of every rejection.
 
@@ -115,3 +229,8 @@ Rejected values throw domain exceptions with a stable error code, never generic 
 - [ADR-0025: Text sizes](../adrs/architecture/0025-text-sizes.md)
 - [ADR-0026: Domain exceptions](../adrs/architecture/0026-domain-exceptions.md)
 - [ADR-0027: Public names in error messages](../adrs/architecture/0027-public-names-in-error-messages.md)
+- [ADR-0028: Immutable aggregates](../adrs/architecture/0028-immutable-aggregates.md)
+- [ADR-0029: Operation results](../adrs/architecture/0029-operation-results.md)
+- [ADR-0030: Domain events](../adrs/architecture/0030-domain-events.md)
+- [ADR-0031: Idempotent operations](../adrs/architecture/0031-idempotent-operations.md)
+- [ADR-0032: Time in the domain](../adrs/architecture/0032-time-in-the-domain.md)
