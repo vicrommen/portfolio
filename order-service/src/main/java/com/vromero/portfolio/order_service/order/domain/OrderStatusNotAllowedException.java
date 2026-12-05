@@ -27,4 +27,9 @@ public class OrderStatusNotAllowedException extends BusinessRuleViolationExcepti
 		return new OrderStatusNotAllowedException("cancellation cannot be requested in status " + status);
 	}
 
+	/** The order cannot be cancelled in its status: its cancellation has not been requested. */
+	public static OrderStatusNotAllowedException toCancel(OrderStatus status) {
+		return new OrderStatusNotAllowedException("order cannot be cancelled in status " + status);
+	}
+
 }
