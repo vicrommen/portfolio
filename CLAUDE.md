@@ -63,6 +63,7 @@ Technical decisions are recorded as ADRs.
 - [0028 - Immutable aggregates](docs/adrs/architecture/0028-immutable-aggregates.md)
 - [0029 - Operation results](docs/adrs/architecture/0029-operation-results.md)
 - [0030 - Domain events](docs/adrs/architecture/0030-domain-events.md)
+- [0031 - Idempotent operations](docs/adrs/architecture/0031-idempotent-operations.md)
 
 #### infrastructure
 
