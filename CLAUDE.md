@@ -64,6 +64,7 @@ Technical decisions are recorded as ADRs.
 - [0029 - Operation results](docs/adrs/architecture/0029-operation-results.md)
 - [0030 - Domain events](docs/adrs/architecture/0030-domain-events.md)
 - [0031 - Idempotent operations](docs/adrs/architecture/0031-idempotent-operations.md)
+- [0032 - Time in the domain](docs/adrs/architecture/0032-time-in-the-domain.md)
 
 #### infrastructure
 
