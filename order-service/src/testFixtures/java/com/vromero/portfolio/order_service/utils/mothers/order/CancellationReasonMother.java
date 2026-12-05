@@ -40,4 +40,9 @@ public final class CancellationReasonMother {
 		return TextMother.multiLine();
 	}
 
+	/** A reason other than the one of {@link #random()}. */
+	public static CancellationReason other() {
+		return CancellationReason.of("I found it cheaper");
+	}
+
 }

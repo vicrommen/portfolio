@@ -1,12 +1,16 @@
 package com.vromero.portfolio.order_service.order.domain;
 
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertCancellationRequested;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertCancellationRequestedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoCancellationReason;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasShippingAddress;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasStatus;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertNotSameOrder;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlaced;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlacedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToChangeShippingAddress;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToRequestCancellation;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsTotalMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertSameOrder;
@@ -109,6 +113,15 @@ class OrderTest {
 		// When an order is rebuilt with a cancellation reason
 		// Then it is accepted
 		OrderMother.withCancellationReason(OrderMother.random(), CancellationReasonMother.random());
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "CANCELLATION_REQUESTED", "CANCELLED" })
+	void rejectsCancellationWithoutReason(OrderStatus status) {
+		// When an order whose cancellation was requested is rebuilt without cancellation reason
+		// Then it is rejected
+		assertRejectedAsMissing("cancellationReason",
+				() -> OrderMother.withStatusAndCancellationReason(OrderMother.random(), status, null));
 	}
 
 	@Test
@@ -298,6 +311,92 @@ class OrderTest {
 		// When its shipping address is changed to none
 		// Then it is rejected
 		assertRejectedAsMissing("shippingAddress", () -> order.changeShippingAddress(null, clock));
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "PENDING", "CONFIRMED" })
+	void requestCancellationLeavesTheOrderWaitingToBeCancelled(OrderStatus status) {
+		// Given an active order and a reason
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
+		CancellationReason reason = CancellationReasonMother.random();
+
+		// When its cancellation is requested
+		Result<Order, OrderEvent> result = order.requestCancellation(reason, clock);
+
+		// Then its cancellation is requested with that reason, it is updated now and keeps everything else
+		assertCancellationRequested(order, reason, InstantMother.now(), result);
+	}
+
+	@Test
+	void requestCancellationEmitsOrderCancellationRequested() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When its cancellation is requested
+		Result<Order, OrderEvent> result = order.requestCancellation(CancellationReasonMother.random(), clock);
+
+		// Then the change is recorded by an OrderCancellationRequested event with the reason
+		assertCancellationRequestedEvent(result);
+	}
+
+	@Test
+	void requestCancellationDoesNotModifyTheOriginalOrder() {
+		// Given a pending order
+		Order order = OrderMother.random();
+
+		// When its cancellation is requested
+		order.requestCancellation(CancellationReasonMother.random(), clock);
+
+		// Then the original order is still pending
+		assertHasStatus(OrderStatus.PENDING, order);
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "CANCELLATION_REQUESTED", "CANCELLED" })
+	void requestCancellationWithTheSameReasonChangesNothing(OrderStatus status) {
+		// Given an order whose cancellation was already requested, and maybe completed
+		Order order = OrderMother.withStatusAndCancellationReason(OrderMother.random(), status,
+				CancellationReasonMother.random());
+
+		// When its cancellation is requested again with the same reason
+		Result<Order, OrderEvent> result = order.requestCancellation(CancellationReasonMother.random(), clock);
+
+		// Then the same order is returned, without an event
+		assertUnchanged(order, result);
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "CANCELLATION_REQUESTED", "CANCELLED" })
+	void requestCancellationWithAnotherReasonIsRejected(OrderStatus status) {
+		// Given an order whose cancellation was already requested, and maybe completed
+		Order order = OrderMother.withStatusAndCancellationReason(OrderMother.random(), status,
+				CancellationReasonMother.random());
+
+		// When its cancellation is requested again with another reason
+		// Then it is rejected because of its status
+		assertRejectedAsStatusNotAllowedToRequestCancellation(status,
+				() -> order.requestCancellation(CancellationReasonMother.other(), clock));
+	}
+
+	@Test
+	void requestCancellationRejectsRejectedOrders() {
+		// Given a rejected order
+		Order order = OrderMother.withStatus(OrderMother.random(), OrderStatus.REJECTED);
+
+		// When its cancellation is requested
+		// Then it is rejected because of its status
+		assertRejectedAsStatusNotAllowedToRequestCancellation(OrderStatus.REJECTED,
+				() -> order.requestCancellation(CancellationReasonMother.random(), clock));
+	}
+
+	@Test
+	void requestCancellationRejectsMissingReason() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When its cancellation is requested without reason
+		// Then it is rejected
+		assertRejectedAsMissing("cancellationReason", () -> order.requestCancellation(null, clock));
 	}
 
 }
