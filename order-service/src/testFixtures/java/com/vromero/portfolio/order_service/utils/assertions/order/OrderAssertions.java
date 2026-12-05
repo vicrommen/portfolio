@@ -1,6 +1,7 @@
 package com.vromero.portfolio.order_service.utils.assertions.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 
@@ -13,6 +14,8 @@ import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderEvent;
 import com.vromero.portfolio.order_service.order.domain.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.OrderPlaced;
+import com.vromero.portfolio.order_service.order.domain.OrderStatusNotAllowedException;
+import com.vromero.portfolio.order_service.order.domain.ShippingAddressChanged;
 import com.vromero.portfolio.order_service.order.domain.OrderStatus;
 import com.vromero.portfolio.order_service.order.domain.OrderTotalMismatchException;
 import com.vromero.portfolio.order_service.order.domain.Total;
@@ -58,6 +61,58 @@ public final class OrderAssertions {
 		assertThat(event.total()).isEqualTo(order.total());
 		assertThat(event.shippingAddress()).isEqualTo(order.shippingAddress());
 		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
+	}
+
+	/**
+	 * The result holds the order with the new shipping address, updated at the given moment, and
+	 * every other part as in the original order.
+	 */
+	public static void assertShippingAddressChanged(Order original, Address newShippingAddress, Instant now,
+			Result<Order, OrderEvent> actual) {
+		Order changed = actual.value();
+		assertThat(changed.shippingAddress()).isEqualTo(newShippingAddress);
+		assertThat(changed.updatedAt().value()).isEqualTo(now);
+		assertThat(changed.id()).isEqualTo(original.id());
+		assertThat(changed.customerId()).isEqualTo(original.customerId());
+		assertThat(changed.status()).isEqualTo(original.status());
+		assertThat(changed.lines()).isEqualTo(original.lines());
+		assertThat(changed.total()).isEqualTo(original.total());
+		assertThat(changed.cancellationReason()).isEqualTo(original.cancellationReason());
+		assertThat(changed.createdAt()).isEqualTo(original.createdAt());
+	}
+
+	/** The result is a change whose event records the new shipping address of the order. */
+	public static void assertShippingAddressChangedEvent(Result<Order, OrderEvent> actual) {
+		Order order = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(ShippingAddressChanged.class);
+		ShippingAddressChanged event = (ShippingAddressChanged) actual.event().orElseThrow();
+		assertThat(event.orderId()).isEqualTo(order.id());
+		assertThat(event.shippingAddress()).isEqualTo(order.shippingAddress());
+		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
+	}
+
+	/** The operation changed nothing: the result holds the same instance and no event. */
+	public static void assertUnchanged(Order original, Result<Order, OrderEvent> actual) {
+		assertThat(actual.value()).isSameAs(original);
+		assertThat(actual.event()).isEmpty();
+		assertThat(actual.changed()).isFalse();
+	}
+
+	public static void assertHasShippingAddress(Address expected, Order actual) {
+		assertThat(actual.shippingAddress()).isEqualTo(expected);
+	}
+
+	public static void assertRejectedAsStatusNotAllowedToChangeShippingAddress(OrderStatus status,
+			ThrowingCallable operation) {
+		assertRejectedAsStatusNotAllowed("shippingAddress cannot be changed in status " + status, operation);
+	}
+
+	private static void assertRejectedAsStatusNotAllowed(String expectedMessage, ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOfSatisfying(OrderStatusNotAllowedException.class,
+						exception -> assertThat(exception.code()).isEqualTo(OrderStatusNotAllowedException.CODE))
+				.hasMessage(expectedMessage);
 	}
 
 	/** Both orders are equal, since they have the same identity. */
