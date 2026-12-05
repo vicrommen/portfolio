@@ -27,4 +27,8 @@ public final class PriceMother {
 		return Price.of(MoneyMother.zero(), MoneyMother.euro());
 	}
 
+	public static Price inYen(String amount) {
+		return Price.of(new BigDecimal(amount), MoneyMother.yen());
+	}
+
 }

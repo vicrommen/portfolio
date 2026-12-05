@@ -1,9 +1,12 @@
 package com.vromero.portfolio.order_service.utils.assertions.order;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
 import java.util.Currency;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
+import com.vromero.portfolio.order_service.order.domain.ConflictingOrderLinesException;
 import com.vromero.portfolio.order_service.order.domain.OrderLine;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
@@ -30,6 +33,22 @@ public final class OrderLineAssertions {
 
 	public static void assertRejectedAsMissing(String part, ThrowingCallable creation) {
 		ValidationsAssertions.assertRejectedAsNull(part, creation);
+	}
+
+	public static void assertHasQuantity(int expectedQuantity, OrderLine actual) {
+		QuantityAssertions.assertHasValue(expectedQuantity, actual.quantity());
+	}
+
+	public static void assertRejectedAsConflicting(OrderLine line, OrderLine other, ThrowingCallable merge) {
+		ValueObjectAssertions.assertRejected(ConflictingOrderLinesException.class, ConflictingOrderLinesException.CODE,
+				"lines of product " + line.productId() + " must have the same productName and unitPrice to be merged: "
+						+ line.productName() + " at " + line.unitPrice() + " and " + other.productName() + " at "
+						+ other.unitPrice(),
+				merge);
+	}
+
+	public static void assertRejectedAsOtherProduct(ThrowingCallable merge) {
+		assertThatThrownBy(merge).isInstanceOf(IllegalArgumentException.class);
 	}
 
 }
