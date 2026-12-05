@@ -15,7 +15,7 @@ import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
 
 /**
- * Aggregate rules, shared by every Java project of the platform. Apply them with
+ * Aggregate rules (ADR-0028), shared by every Java project of the platform. Apply them with
  * {@code ArchTests.in(AggregateArchRules.class)} on the production code
  * ({@link ImportOptions.ProductionCode}).
  */
@@ -30,7 +30,7 @@ public final class AggregateArchRules {
 	public static final ArchRule aggregateBuildersAreOnlyUsedByTheirAggregate = classes()
 			.should(onlyUseTheBuilderOfAnAggregateFromThatAggregate())
 			.because("an aggregate only changes through its operations, so only the aggregate itself uses the "
-					+ "builder and the withers that RecordBuilder generates for it");
+					+ "builder and the withers that RecordBuilder generates for it (ADR-0028)");
 
 	private AggregateArchRules() {
 	}

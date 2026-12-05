@@ -60,6 +60,7 @@ Technical decisions are recorded as ADRs.
 - [0025 - Text sizes](docs/adrs/architecture/0025-text-sizes.md)
 - [0026 - Domain exceptions](docs/adrs/architecture/0026-domain-exceptions.md)
 - [0027 - Public names in error messages](docs/adrs/architecture/0027-public-names-in-error-messages.md)
+- [0028 - Immutable aggregates](docs/adrs/architecture/0028-immutable-aggregates.md)
 
 #### infrastructure
 
