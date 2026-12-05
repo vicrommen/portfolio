@@ -31,6 +31,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `UnsupportedCountryException`    | order-service | `value.unsupported-country`    |
   | `UpdatedBeforeCreatedException`  | order-service | `value.updated-before-created` |
   | `ConflictingOrderLinesException` | order-service | `value.conflicting-lines`      |
+  | `OrderTotalMismatchException`    | order-service | `value.total-mismatch`         |
 
 - Exceptions for generic rules live in the shared kernel; exceptions for rules of a single domain live in that domain (for example, `InvalidPostalCodeException` in `order/domain`).
 - When one kind of error has several cases, the exception provides a static factory method per case (for example, `InvalidPostalCodeException.malformed(...)` and `notValidFor(...)`).

@@ -1,0 +1,67 @@
+package com.vromero.portfolio.order_service.order.domain;
+
+import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonNull;
+
+import com.vromero.portfolio.shared_kernel.domain.Aggregate;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+
+/**
+ * Order placed by a customer: the root of the order aggregate.
+ * <p>
+ * Immutable: every change returns a new instance. The canonical constructor rebuilds an existing
+ * order (for example, from persistence) and validates it, so an invalid order cannot exist.
+ * <p>
+ * Invariants:
+ * <ul>
+ * <li>Every part is mandatory except the cancellation reason ({@code null} when absent).</li>
+ * <li>The total is always the total of the lines. It is stored so that orders can be filtered by
+ * it, and checked against the lines.</li>
+ * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
+ * </ul>
+ * Orders are equal by identity: two instances with the same id are the same order, whatever their
+ * state.
+ */
+public record Order(OrderId id, CustomerId customerId, OrderStatus status, OrderLines lines, Total total,
+		Address shippingAddress, CancellationReason cancellationReason, CreatedAt createdAt, UpdatedAt updatedAt)
+		implements Aggregate<OrderId> {
+
+	private static final String ID = "id";
+	private static final String CUSTOMER_ID = "customerId";
+	private static final String STATUS = "status";
+	private static final String LINES = "lines";
+	private static final String TOTAL = "total";
+	private static final String SHIPPING_ADDRESS = "shippingAddress";
+	private static final String CREATED_AT = "createdAt";
+	private static final String UPDATED_AT = "updatedAt";
+
+	public Order {
+		requireNonNull(ValueUtils.of(ID, id));
+		requireNonNull(ValueUtils.of(CUSTOMER_ID, customerId));
+		requireNonNull(ValueUtils.of(STATUS, status));
+		requireNonNull(ValueUtils.of(LINES, lines));
+		requireNonNull(ValueUtils.of(TOTAL, total));
+		requireNonNull(ValueUtils.of(SHIPPING_ADDRESS, shippingAddress));
+		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
+		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
+		requireTotalOfLines(total, lines);
+		updatedAt.validateNotBefore(createdAt);
+	}
+
+	private static void requireTotalOfLines(Total total, OrderLines lines) {
+		Total expected = lines.total();
+		if (!total.equals(expected)) {
+			throw new OrderTotalMismatchException(expected, total);
+		}
+	}
+
+	@Override
+	public boolean equals(Object other) {
+		return this == other || (other instanceof Order order && id.equals(order.id));
+	}
+
+	@Override
+	public int hashCode() {
+		return id.hashCode();
+	}
+
+}
