@@ -99,3 +99,4 @@ class ConfirmOrderService {
 - [ADR-0017: Shared kernel](0017-shared-kernel.md)
 - [ADR-0018: Identifiers](0018-identifiers.md)
 - [ADR-0019: Architecture tests](../testing/0019-architecture-tests.md)
+- [ADR-0029: Operation results](0029-operation-results.md)

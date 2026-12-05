@@ -61,6 +61,7 @@ Technical decisions are recorded as ADRs.
 - [0026 - Domain exceptions](docs/adrs/architecture/0026-domain-exceptions.md)
 - [0027 - Public names in error messages](docs/adrs/architecture/0027-public-names-in-error-messages.md)
 - [0028 - Immutable aggregates](docs/adrs/architecture/0028-immutable-aggregates.md)
+- [0029 - Operation results](docs/adrs/architecture/0029-operation-results.md)
 
 #### infrastructure
 
