@@ -3,11 +3,15 @@ package com.vromero.portfolio.order_service.order.domain;
 import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonNull;
 
 import java.time.Clock;
+import java.util.EnumSet;
 import java.util.Objects;
+import java.util.Set;
 
 import com.vromero.portfolio.shared_kernel.domain.Aggregate;
 import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+
+import io.soabase.recordbuilder.core.RecordBuilder;
 
 /**
  * Order placed by a customer: the root of the order aggregate.
@@ -26,9 +30,10 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
  * Orders are equal by identity: two instances with the same id are the same order, whatever their
  * state.
  */
+@RecordBuilder
 public record Order(OrderId id, CustomerId customerId, OrderStatus status, OrderLines lines, Total total,
 		Address shippingAddress, CancellationReason cancellationReason, CreatedAt createdAt, UpdatedAt updatedAt)
-		implements Aggregate<OrderId> {
+		implements Aggregate<OrderId>, OrderBuilder.With {
 
 	private static final String ID = "id";
 	private static final String CUSTOMER_ID = "customerId";
@@ -38,6 +43,10 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	private static final String SHIPPING_ADDRESS = "shippingAddress";
 	private static final String CREATED_AT = "createdAt";
 	private static final String UPDATED_AT = "updatedAt";
+
+	/** Statuses in which the order has not been shipped yet, so its shipping address can change. */
+	private static final Set<OrderStatus> SHIPPING_ADDRESS_CHANGEABLE = EnumSet.of(OrderStatus.PENDING,
+			OrderStatus.CONFIRMED);
 
 	public Order {
 		requireNonNull(ValueUtils.of(ID, id));
@@ -68,6 +77,30 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		Order order = new Order(OrderId.generate(), customerId, OrderStatus.PENDING, lines, lines.total(),
 				shippingAddress, null, createdAt, updatedAt);
 		return Result.changed(order, OrderPlaced.of(order));
+	}
+
+	/**
+	 * Changes the shipping address and updates the order at the current moment of the clock. Emits
+	 * {@link ShippingAddressChanged}.
+	 * <p>
+	 * Idempotent: if the order already has that address, it is returned unchanged, without an event,
+	 * whatever its status. So a request that is processed again after the order moved to another
+	 * status does not fail.
+	 *
+	 * @throws OrderStatusNotAllowedException if the address differs and the order is neither pending
+	 * nor confirmed
+	 */
+	public Result<Order, OrderEvent> changeShippingAddress(Address newShippingAddress, Clock clock) {
+		requireNonNull(ValueUtils.of(SHIPPING_ADDRESS, newShippingAddress));
+		Objects.requireNonNull(clock, "clock must not be null");
+		if (shippingAddress.equals(newShippingAddress)) {
+			return Result.unchanged(this);
+		}
+		if (!SHIPPING_ADDRESS_CHANGEABLE.contains(status)) {
+			throw OrderStatusNotAllowedException.toChangeShippingAddress(status);
+		}
+		Order changed = with(order -> order.shippingAddress(newShippingAddress).updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(changed, ShippingAddressChanged.of(changed));
 	}
 
 	private static void requireTotalOfLines(Total total, OrderLines lines) {

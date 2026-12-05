@@ -12,26 +12,29 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 
 - Every exception thrown by the domain extends `DomainException` (shared kernel), an unchecked exception that carries a stable, machine-readable error code (`code()`) in addition to its message.
 - Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`.
+- Operations that break a business rule, although their values are valid (for example, an operation that the current status of an aggregate does not allow), throw a subclass of `BusinessRuleViolationException`, which extends `DomainException`.
 - There is one subclass per kind of error. Each one defines its code in a `CODE` constant and builds its own message, so no `throw` repeats them:
 
-  | Exception                        | Module        | Code                           |
-  |----------------------------------|---------------|--------------------------------|
-  | `RequiredValueException`         | shared kernel | `value.required`               |
-  | `BlankValueException`            | shared kernel | `value.blank`                  |
-  | `TooLongValueException`          | shared kernel | `value.too-long`               |
-  | `MultiLineValueException`        | shared kernel | `value.multi-line`             |
-  | `InvalidUuidException`           | shared kernel | `value.invalid-uuid`           |
-  | `FutureValueException`           | shared kernel | `value.future`                 |
-  | `NegativeValueException`         | shared kernel | `value.negative`               |
-  | `ValueTooSmallException`         | shared kernel | `value.too-small`              |
-  | `TooManyDecimalsException`       | shared kernel | `value.too-many-decimals`      |
-  | `EmptyValueException`            | shared kernel | `value.empty`                  |
-  | `CurrencyMismatchException`      | shared kernel | `value.currency-mismatch`      |
-  | `InvalidPostalCodeException`     | order-service | `value.invalid-postal-code`    |
-  | `UnsupportedCountryException`    | order-service | `value.unsupported-country`    |
-  | `UpdatedBeforeCreatedException`  | order-service | `value.updated-before-created` |
-  | `ConflictingOrderLinesException` | order-service | `value.conflicting-lines`      |
-  | `OrderTotalMismatchException`    | order-service | `value.total-mismatch`         |
+  | Exception                        | Module        | Code                                            |
+  |----------------------------------|---------------|-------------------------------------------------|
+  | `RequiredValueException`         | shared kernel | `value.required`                                |
+  | `BlankValueException`            | shared kernel | `value.blank`                                   |
+  | `TooLongValueException`          | shared kernel | `value.too-long`                                |
+  | `MultiLineValueException`        | shared kernel | `value.multi-line`                              |
+  | `InvalidUuidException`           | shared kernel | `value.invalid-uuid`                            |
+  | `FutureValueException`           | shared kernel | `value.future`                                  |
+  | `NegativeValueException`         | shared kernel | `value.negative`                                |
+  | `ValueTooSmallException`         | shared kernel | `value.too-small`                               |
+  | `TooManyDecimalsException`       | shared kernel | `value.too-many-decimals`                       |
+  | `EmptyValueException`            | shared kernel | `value.empty`                                   |
+  | `CurrencyMismatchException`      | shared kernel | `value.currency-mismatch`                       |
+  | `BusinessRuleViolationException` | shared kernel | (none: base class, codes are set by subclasses) |
+  | `InvalidPostalCodeException`     | order-service | `value.invalid-postal-code`                     |
+  | `UnsupportedCountryException`    | order-service | `value.unsupported-country`                     |
+  | `UpdatedBeforeCreatedException`  | order-service | `value.updated-before-created`                  |
+  | `ConflictingOrderLinesException` | order-service | `value.conflicting-lines`                       |
+  | `OrderTotalMismatchException`    | order-service | `value.total-mismatch`                          |
+  | `OrderStatusNotAllowedException` | order-service | `order.status-not-allowed`                      |
 
 - Exceptions for generic rules live in the shared kernel; exceptions for rules of a single domain live in that domain (for example, `InvalidPostalCodeException` in `order/domain`).
 - When one kind of error has several cases, the exception provides a static factory method per case (for example, `InvalidPostalCodeException.malformed(...)` and `notValidFor(...)`).

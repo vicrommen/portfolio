@@ -1,17 +1,24 @@
 package com.vromero.portfolio.order_service.order.domain;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoCancellationReason;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasShippingAddress;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertNotSameOrder;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlaced;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlacedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsMissing;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToChangeShippingAddress;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsTotalMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertSameOrder;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertShippingAddressChanged;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertShippingAddressChangedEvent;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertUnchanged;
 
 import java.time.Clock;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CancellationReasonMother;
@@ -217,6 +224,80 @@ class OrderTest {
 		// When an order is rebuilt without update moment
 		// Then it is rejected
 		assertRejectedAsMissing("updatedAt", () -> OrderMother.withUpdatedAt(OrderMother.random(), null));
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "PENDING", "CONFIRMED" })
+	void changeShippingAddressChangesItBeforeShipping(OrderStatus status) {
+		// Given an order that has not been shipped yet and another address
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
+		Address newAddress = AddressMother.inFrance();
+
+		// When its shipping address is changed
+		Result<Order, OrderEvent> result = order.changeShippingAddress(newAddress, clock);
+
+		// Then the order has the new address, is updated now and keeps everything else
+		assertShippingAddressChanged(order, newAddress, InstantMother.now(), result);
+	}
+
+	@Test
+	void changeShippingAddressEmitsShippingAddressChanged() {
+		// Given an order and another address
+		Order order = OrderMother.random();
+
+		// When its shipping address is changed
+		Result<Order, OrderEvent> result = order.changeShippingAddress(AddressMother.inFrance(), clock);
+
+		// Then the change is recorded by a ShippingAddressChanged event with the new address
+		assertShippingAddressChangedEvent(result);
+	}
+
+	@Test
+	void changeShippingAddressDoesNotModifyTheOriginalOrder() {
+		// Given an order
+		Order order = OrderMother.random();
+		Address originalAddress = order.shippingAddress();
+
+		// When its shipping address is changed
+		order.changeShippingAddress(AddressMother.inFrance(), clock);
+
+		// Then the original order keeps its address
+		assertHasShippingAddress(originalAddress, order);
+	}
+
+	@ParameterizedTest
+	@EnumSource(OrderStatus.class)
+	void changeShippingAddressToTheSameAddressChangesNothingWhateverTheStatus(OrderStatus status) {
+		// Given an order in any status
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
+
+		// When its shipping address is changed to the one it already has
+		Result<Order, OrderEvent> result = order.changeShippingAddress(order.shippingAddress(), clock);
+
+		// Then the same order is returned, without an event
+		assertUnchanged(order, result);
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "REJECTED", "CANCELLATION_REQUESTED", "CANCELLED" })
+	void changeShippingAddressRejectsOrdersThatWillNotBeShipped(OrderStatus status) {
+		// Given an order that will not be shipped
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
+
+		// When its shipping address is changed to another one
+		// Then it is rejected because of its status
+		assertRejectedAsStatusNotAllowedToChangeShippingAddress(status,
+				() -> order.changeShippingAddress(AddressMother.inFrance(), clock));
+	}
+
+	@Test
+	void changeShippingAddressRejectsMissingAddress() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When its shipping address is changed to none
+		// Then it is rejected
+		assertRejectedAsMissing("shippingAddress", () -> order.changeShippingAddress(null, clock));
 	}
 
 }

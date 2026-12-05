@@ -29,6 +29,11 @@ dependencies {
 	implementation libs.flyway.database.postgresql
 	runtimeOnly libs.postgresql
 
+	// Withers for immutable aggregates. Annotation and generated code are source-only, so the domain
+	// keeps no dependency on the library at runtime.
+	compileOnly libs.record.builder.core
+	annotationProcessor libs.record.builder.processor
+
 	// Object mothers and custom assertions, shared by every test suite (ADR-0020, ADR-0021)
 	// Built on the shared kernel's generic fixtures for identifiers (ADR-0023).
 	testFixturesApi libs.assertj.core

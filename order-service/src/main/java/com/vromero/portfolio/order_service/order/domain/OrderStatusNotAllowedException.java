@@ -1,0 +1,22 @@
+package com.vromero.portfolio.order_service.order.domain;
+
+import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
+
+/**
+ * Raised when an operation is not allowed in the current status of an order. There is a factory
+ * method per operation.
+ */
+public class OrderStatusNotAllowedException extends BusinessRuleViolationException {
+
+	public static final String CODE = "order.status-not-allowed";
+
+	private OrderStatusNotAllowedException(String message) {
+		super(CODE, message);
+	}
+
+	/** The shipping address cannot be changed in the status of the order. */
+	public static OrderStatusNotAllowedException toChangeShippingAddress(OrderStatus status) {
+		return new OrderStatusNotAllowedException("shippingAddress cannot be changed in status " + status);
+	}
+
+}
