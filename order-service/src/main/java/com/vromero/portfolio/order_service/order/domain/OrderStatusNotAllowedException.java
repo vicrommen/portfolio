@@ -4,19 +4,28 @@ import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException
 
 /**
  * Raised when an operation is not allowed in the current status of an order. There is a factory
- * method per operation.
+ * method per operation. Carries that status, so that callers can tell the cases apart without
+ * reading the message.
  */
 public class OrderStatusNotAllowedException extends BusinessRuleViolationException {
 
 	public static final String CODE = "order.status-not-allowed";
 
-	private OrderStatusNotAllowedException(String message) {
+	private final OrderStatus status;
+
+	private OrderStatusNotAllowedException(OrderStatus status, String message) {
 		super(CODE, message);
+		this.status = status;
+	}
+
+	/** The status of the order, which does not allow the operation. */
+	public OrderStatus status() {
+		return status;
 	}
 
 	/** The shipping address cannot be changed in the status of the order. */
 	public static OrderStatusNotAllowedException toChangeShippingAddress(OrderStatus status) {
-		return new OrderStatusNotAllowedException("shippingAddress cannot be changed in status " + status);
+		return new OrderStatusNotAllowedException(status, "shippingAddress cannot be changed in status " + status);
 	}
 
 	/**
@@ -24,12 +33,12 @@ public class OrderStatusNotAllowedException extends BusinessRuleViolationExcepti
 	 * or its cancellation was already requested with another reason.
 	 */
 	public static OrderStatusNotAllowedException toRequestCancellation(OrderStatus status) {
-		return new OrderStatusNotAllowedException("cancellation cannot be requested in status " + status);
+		return new OrderStatusNotAllowedException(status, "cancellation cannot be requested in status " + status);
 	}
 
 	/** The order cannot be cancelled in its status: its cancellation has not been requested. */
 	public static OrderStatusNotAllowedException toCancel(OrderStatus status) {
-		return new OrderStatusNotAllowedException("order cannot be cancelled in status " + status);
+		return new OrderStatusNotAllowedException(status, "order cannot be cancelled in status " + status);
 	}
 
 }
