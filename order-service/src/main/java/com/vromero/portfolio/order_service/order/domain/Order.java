@@ -22,8 +22,9 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * <p>
  * Invariants:
  * <ul>
- * <li>Every part is mandatory except the cancellation reason ({@code null} when absent), which is
- * mandatory once the cancellation has been requested.</li>
+ * <li>Every part is mandatory except the reasons ({@code null} when absent): the cancellation
+ * reason is mandatory once the cancellation has been requested, and the rejection reason once the
+ * order has been rejected.</li>
  * <li>The total is always the total of the lines. It is stored so that orders can be filtered by
  * it, and checked against the lines.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
@@ -33,7 +34,8 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  */
 @RecordBuilder
 public record Order(OrderId id, CustomerId customerId, OrderStatus status, OrderLines lines, Total total,
-		Address shippingAddress, CancellationReason cancellationReason, CreatedAt createdAt, UpdatedAt updatedAt)
+		Address shippingAddress, CancellationReason cancellationReason, RejectionReason rejectionReason,
+		CreatedAt createdAt, UpdatedAt updatedAt)
 		implements Aggregate<OrderId>, OrderBuilder.With {
 
 	private static final String ID = "id";
@@ -45,6 +47,7 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	private static final String CREATED_AT = "createdAt";
 	private static final String UPDATED_AT = "updatedAt";
 	private static final String CANCELLATION_REASON = "cancellationReason";
+	private static final String REJECTION_REASON = "rejectionReason";
 
 	/** Statuses in which the order has not been shipped yet, so its shipping address can change. */
 	private static final Set<OrderStatus> SHIPPING_ADDRESS_CHANGEABLE = EnumSet.of(OrderStatus.PENDING,
@@ -70,13 +73,15 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		if (CANCELLATION.contains(status)) {
 			requireNonNull(ValueUtils.of(CANCELLATION_REASON, cancellationReason));
 		}
+		if (status == OrderStatus.REJECTED) {
+			requireNonNull(ValueUtils.of(REJECTION_REASON, rejectionReason));
+		}
 		requireTotalOfLines(total, lines);
 		updatedAt.validateNotBefore(createdAt);
 	}
 
 	/**
-	 * Places a new order: pending, with a newly generated id, the total of its lines and no
-	 * cancellation reason. It is created and updated at the current moment of the clock, read once so
+	 * Places a new order: pending, with a newly generated id, the total of its lines and no reasons. It is created and updated at the current moment of the clock, read once so
 	 * that both moments are the same. Emits {@link OrderPlaced}.
 	 * <p>
 	 * Unlike the other operations, it is not idempotent: every call generates a new order.
@@ -88,7 +93,7 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		CreatedAt createdAt = CreatedAt.now(clock);
 		UpdatedAt updatedAt = UpdatedAt.of(createdAt.value(), clock);
 		Order order = new Order(OrderId.generate(), customerId, OrderStatus.PENDING, lines, lines.total(),
-				shippingAddress, null, createdAt, updatedAt);
+				shippingAddress, null, null, createdAt, updatedAt);
 		return Result.changed(order, OrderPlaced.of(order));
 	}
 
@@ -136,6 +141,32 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		}
 		Order confirmed = with(order -> order.status(OrderStatus.CONFIRMED).updatedAt(UpdatedAt.now(clock)));
 		return Result.changed(confirmed, OrderConfirmed.of(confirmed));
+	}
+
+	/**
+	 * Rejects the order with the given reason, once the steps that process it have not accepted it,
+	 * and updates it at the current moment of the clock. Emits {@link OrderRejected}.
+	 * <p>
+	 * Idempotent: if the order is already rejected with the same reason, it is returned unchanged,
+	 * without an event.
+	 *
+	 * @throws OrderStatusNotAllowedException if the order is not pending: it was confirmed, its
+	 * cancellation was requested, or it was already rejected with another reason. The exception
+	 * carries the status, so the caller can tell these cases apart.
+	 */
+	public Result<Order, OrderEvent> reject(RejectionReason reason, Clock clock) {
+		requireNonNull(ValueUtils.of(REJECTION_REASON, reason));
+		Objects.requireNonNull(clock, "clock must not be null");
+		if (status == OrderStatus.REJECTED && reason.equals(rejectionReason)) {
+			return Result.unchanged(this);
+		}
+		if (status != OrderStatus.PENDING) {
+			throw OrderStatusNotAllowedException.toReject(status);
+		}
+		Order rejected = with(order -> order.status(OrderStatus.REJECTED)
+				.rejectionReason(reason)
+				.updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(rejected, OrderRejected.of(rejected));
 	}
 
 	/**

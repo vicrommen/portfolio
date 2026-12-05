@@ -18,10 +18,12 @@ import com.vromero.portfolio.order_service.order.domain.OrderConfirmed;
 import com.vromero.portfolio.order_service.order.domain.OrderEvent;
 import com.vromero.portfolio.order_service.order.domain.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.OrderPlaced;
+import com.vromero.portfolio.order_service.order.domain.OrderRejected;
 import com.vromero.portfolio.order_service.order.domain.OrderStatusNotAllowedException;
 import com.vromero.portfolio.order_service.order.domain.ShippingAddressChanged;
 import com.vromero.portfolio.order_service.order.domain.OrderStatus;
 import com.vromero.portfolio.order_service.order.domain.OrderTotalMismatchException;
+import com.vromero.portfolio.order_service.order.domain.RejectionReason;
 import com.vromero.portfolio.order_service.order.domain.Total;
 import com.vromero.portfolio.order_service.order.domain.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.Result;
@@ -38,7 +40,7 @@ public final class OrderAssertions {
 
 	/**
 	 * The order is a newly placed one: pending, with the given parts, the total of its lines, no
-	 * cancellation reason, and created and updated at the given moment.
+	 * reasons, and created and updated at the given moment.
 	 */
 	public static void assertPlaced(CustomerId customerId, OrderLines lines, Address shippingAddress, Instant now,
 			Order actual) {
@@ -49,6 +51,7 @@ public final class OrderAssertions {
 		assertThat(actual.total()).isEqualTo(lines.total());
 		assertThat(actual.shippingAddress()).isEqualTo(shippingAddress);
 		assertThat(actual.cancellationReason()).isNull();
+		assertThat(actual.rejectionReason()).isNull();
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 		assertThat(actual.updatedAt().value()).isEqualTo(now);
 	}
@@ -82,6 +85,7 @@ public final class OrderAssertions {
 		assertThat(changed.lines()).isEqualTo(original.lines());
 		assertThat(changed.total()).isEqualTo(original.total());
 		assertThat(changed.cancellationReason()).isEqualTo(original.cancellationReason());
+		assertThat(changed.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(changed.createdAt()).isEqualTo(original.createdAt());
 	}
 
@@ -110,6 +114,7 @@ public final class OrderAssertions {
 		assertThat(confirmed.total()).isEqualTo(original.total());
 		assertThat(confirmed.shippingAddress()).isEqualTo(original.shippingAddress());
 		assertThat(confirmed.cancellationReason()).isEqualTo(original.cancellationReason());
+		assertThat(confirmed.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(confirmed.createdAt()).isEqualTo(original.createdAt());
 	}
 
@@ -120,6 +125,36 @@ public final class OrderAssertions {
 		assertThat(actual.event()).containsInstanceOf(OrderConfirmed.class);
 		OrderConfirmed event = (OrderConfirmed) actual.event().orElseThrow();
 		assertThat(event.orderId()).isEqualTo(order.id());
+		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
+	}
+
+	/**
+	 * The result holds the order rejected for the given reason, updated at the given moment, and
+	 * every other part as in the original order.
+	 */
+	public static void assertOrderRejected(Order original, RejectionReason reason, Instant now,
+			Result<Order, OrderEvent> actual) {
+		Order rejected = actual.value();
+		assertThat(rejected.status()).isEqualTo(OrderStatus.REJECTED);
+		assertThat(rejected.rejectionReason()).isEqualTo(reason);
+		assertThat(rejected.updatedAt().value()).isEqualTo(now);
+		assertThat(rejected.id()).isEqualTo(original.id());
+		assertThat(rejected.customerId()).isEqualTo(original.customerId());
+		assertThat(rejected.lines()).isEqualTo(original.lines());
+		assertThat(rejected.total()).isEqualTo(original.total());
+		assertThat(rejected.shippingAddress()).isEqualTo(original.shippingAddress());
+		assertThat(rejected.cancellationReason()).isEqualTo(original.cancellationReason());
+		assertThat(rejected.createdAt()).isEqualTo(original.createdAt());
+	}
+
+	/** The result is a change whose event records the rejection of the order and its reason. */
+	public static void assertOrderRejectedEvent(Result<Order, OrderEvent> actual) {
+		Order order = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(OrderRejected.class);
+		OrderRejected event = (OrderRejected) actual.event().orElseThrow();
+		assertThat(event.orderId()).isEqualTo(order.id());
+		assertThat(event.rejectionReason()).isEqualTo(order.rejectionReason());
 		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
 	}
 
@@ -138,6 +173,7 @@ public final class OrderAssertions {
 		assertThat(requested.lines()).isEqualTo(original.lines());
 		assertThat(requested.total()).isEqualTo(original.total());
 		assertThat(requested.shippingAddress()).isEqualTo(original.shippingAddress());
+		assertThat(requested.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(requested.createdAt()).isEqualTo(original.createdAt());
 	}
 
@@ -166,6 +202,7 @@ public final class OrderAssertions {
 		assertThat(cancelled.total()).isEqualTo(original.total());
 		assertThat(cancelled.shippingAddress()).isEqualTo(original.shippingAddress());
 		assertThat(cancelled.cancellationReason()).isEqualTo(original.cancellationReason());
+		assertThat(cancelled.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(cancelled.createdAt()).isEqualTo(original.createdAt());
 	}
 
@@ -204,6 +241,10 @@ public final class OrderAssertions {
 		assertRejectedAsStatusNotAllowed(status, "order cannot be confirmed in status " + status, operation);
 	}
 
+	public static void assertRejectedAsStatusNotAllowedToReject(OrderStatus status, ThrowingCallable operation) {
+		assertRejectedAsStatusNotAllowed(status, "order cannot be rejected in status " + status, operation);
+	}
+
 	public static void assertRejectedAsStatusNotAllowedToRequestCancellation(OrderStatus status,
 			ThrowingCallable operation) {
 		assertRejectedAsStatusNotAllowed(status, "cancellation cannot be requested in status " + status, operation);
@@ -233,6 +274,10 @@ public final class OrderAssertions {
 
 	public static void assertHasNoCancellationReason(Order actual) {
 		assertThat(actual.cancellationReason()).isNull();
+	}
+
+	public static void assertHasNoRejectionReason(Order actual) {
+		assertThat(actual.rejectionReason()).isNull();
 	}
 
 	public static void assertRejectedAsMissing(String part, ThrowingCallable creation) {

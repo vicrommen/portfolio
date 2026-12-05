@@ -34,6 +34,14 @@ public class OrderStatusNotAllowedException extends BusinessRuleViolationExcepti
 	}
 
 	/**
+	 * The order cannot be rejected in its status: it is no longer pending, or it was already rejected
+	 * with another reason.
+	 */
+	public static OrderStatusNotAllowedException toReject(OrderStatus status) {
+		return new OrderStatusNotAllowedException(status, "order cannot be rejected in status " + status);
+	}
+
+	/**
 	 * The cancellation cannot be requested in the status of the order: it is not pending nor confirmed,
 	 * or its cancellation was already requested with another reason.
 	 */

@@ -1,0 +1,20 @@
+package com.vromero.portfolio.order_service.order.domain;
+
+import com.vromero.portfolio.shared_kernel.domain.LongText;
+import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+
+/**
+ * Reason why an order was rejected (for example, a product out of stock). It may span several lines.
+ */
+@ValueObjectName("rejectionReason")
+public final class RejectionReason extends LongText {
+
+	private RejectionReason(String value) {
+		super(value);
+	}
+
+	public static RejectionReason of(String value) {
+		return new RejectionReason(value);
+	}
+
+}

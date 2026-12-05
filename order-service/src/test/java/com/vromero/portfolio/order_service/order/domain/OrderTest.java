@@ -7,15 +7,19 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAs
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertConfirmed;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertConfirmedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoCancellationReason;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoRejectionReason;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasShippingAddress;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasStatus;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertNotSameOrder;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertOrderRejected;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertOrderRejectedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlaced;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlacedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToCancel;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToChangeShippingAddress;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToConfirm;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToReject;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToRequestCancellation;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsTotalMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsUpdatedBeforeCreated;
@@ -38,6 +42,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.RejectionReasonMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.UpdatedAtMother;
 import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
@@ -128,6 +133,30 @@ class OrderTest {
 		// Then it is rejected
 		assertRejectedAsMissing("cancellationReason",
 				() -> OrderMother.withStatusAndCancellationReason(OrderMother.random(), status, null));
+	}
+
+	@Test
+	void acceptsOrderWithoutRejectionReason() {
+		// When an order is rebuilt without rejection reason
+		Order order = OrderMother.random();
+
+		// Then it has none
+		assertHasNoRejectionReason(order);
+	}
+
+	@Test
+	void acceptsOrderWithRejectionReason() {
+		// When an order is rebuilt with a rejection reason
+		// Then it is accepted
+		OrderMother.withRejectionReason(OrderMother.random(), RejectionReasonMother.random());
+	}
+
+	@Test
+	void rejectsRejectedOrderWithoutReason() {
+		// When a rejected order is rebuilt without rejection reason
+		// Then it is rejected
+		assertRejectedAsMissing("rejectionReason",
+				() -> OrderMother.withStatusAndRejectionReason(OrderMother.random(), OrderStatus.REJECTED, null));
 	}
 
 	@Test
@@ -376,6 +405,89 @@ class OrderTest {
 		// When it is confirmed
 		// Then it is rejected because of its status
 		assertRejectedAsStatusNotAllowedToConfirm(status, () -> order.confirm(clock));
+	}
+
+	@Test
+	void rejectRejectsAPendingOrder() {
+		// Given a pending order and a reason
+		Order order = OrderMother.random();
+		RejectionReason reason = RejectionReasonMother.random();
+
+		// When it is rejected
+		Result<Order, OrderEvent> result = order.reject(reason, clock);
+
+		// Then it is rejected with that reason, it is updated now and keeps everything else
+		assertOrderRejected(order, reason, InstantMother.now(), result);
+	}
+
+	@Test
+	void rejectEmitsOrderRejected() {
+		// Given a pending order
+		Order order = OrderMother.random();
+
+		// When it is rejected
+		Result<Order, OrderEvent> result = order.reject(RejectionReasonMother.random(), clock);
+
+		// Then the change is recorded by an OrderRejected event with the reason
+		assertOrderRejectedEvent(result);
+	}
+
+	@Test
+	void rejectDoesNotModifyTheOriginalOrder() {
+		// Given a pending order
+		Order order = OrderMother.random();
+
+		// When it is rejected
+		order.reject(RejectionReasonMother.random(), clock);
+
+		// Then the original order is still pending
+		assertHasStatus(OrderStatus.PENDING, order);
+	}
+
+	@Test
+	void rejectWithTheSameReasonChangesNothing() {
+		// Given an order already rejected
+		Order order = OrderMother.withStatusAndRejectionReason(OrderMother.random(), OrderStatus.REJECTED,
+				RejectionReasonMother.random());
+
+		// When it is rejected again with the same reason
+		Result<Order, OrderEvent> result = order.reject(RejectionReasonMother.random(), clock);
+
+		// Then the same order is returned, without an event
+		assertUnchanged(order, result);
+	}
+
+	@Test
+	void rejectWithAnotherReasonIsRejected() {
+		// Given an order already rejected
+		Order order = OrderMother.withStatusAndRejectionReason(OrderMother.random(), OrderStatus.REJECTED,
+				RejectionReasonMother.random());
+
+		// When it is rejected again with another reason
+		// Then it is rejected because of its status
+		assertRejectedAsStatusNotAllowedToReject(OrderStatus.REJECTED,
+				() -> order.reject(RejectionReasonMother.other(), clock));
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "CONFIRMED", "CANCELLATION_REQUESTED", "CANCELLED" })
+	void rejectRejectsOrdersThatAreNoLongerPending(OrderStatus status) {
+		// Given an order that was confirmed or whose cancellation was requested
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
+
+		// When it is rejected
+		// Then it is rejected because of its status
+		assertRejectedAsStatusNotAllowedToReject(status, () -> order.reject(RejectionReasonMother.random(), clock));
+	}
+
+	@Test
+	void rejectRejectsMissingReason() {
+		// Given a pending order
+		Order order = OrderMother.random();
+
+		// When it is rejected without reason
+		// Then it is rejected
+		assertRejectedAsMissing("rejectionReason", () -> order.reject(null, clock));
 	}
 
 	@ParameterizedTest
