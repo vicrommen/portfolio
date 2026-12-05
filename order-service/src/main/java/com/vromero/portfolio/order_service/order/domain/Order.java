@@ -143,6 +143,27 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		return Result.changed(requested, OrderCancellationRequested.of(requested));
 	}
 
+	/**
+	 * Cancels the order, once the steps that process it have undone what was done for it, and updates
+	 * it at the current moment of the clock. It keeps the reason given when the cancellation was
+	 * requested. Emits {@link OrderCancelled}.
+	 * <p>
+	 * Idempotent: if the order is already cancelled, it is returned unchanged, without an event.
+	 *
+	 * @throws OrderStatusNotAllowedException if the cancellation of the order has not been requested
+	 */
+	public Result<Order, OrderEvent> cancel(Clock clock) {
+		Objects.requireNonNull(clock, "clock must not be null");
+		if (status == OrderStatus.CANCELLED) {
+			return Result.unchanged(this);
+		}
+		if (status != OrderStatus.CANCELLATION_REQUESTED) {
+			throw OrderStatusNotAllowedException.toCancel(status);
+		}
+		Order cancelled = with(order -> order.status(OrderStatus.CANCELLED).updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(cancelled, OrderCancelled.of(cancelled));
+	}
+
 	private static void requireTotalOfLines(Total total, OrderLines lines) {
 		Total expected = lines.total();
 		if (!total.equals(expected)) {

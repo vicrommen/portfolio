@@ -6,7 +6,8 @@ import com.vromero.portfolio.shared_kernel.domain.DomainEvent;
  * Event emitted by the {@link Order} aggregate. Each event is a record with its own data; the
  * interface is sealed, so a {@code switch} over the events of an order is exhaustive.
  */
-public sealed interface OrderEvent extends DomainEvent permits OrderPlaced, ShippingAddressChanged, OrderCancellationRequested {
+public sealed interface OrderEvent extends DomainEvent permits OrderPlaced, ShippingAddressChanged, OrderCancellationRequested,
+		OrderCancelled {
 
 	/** The order the event is about. */
 	OrderId orderId();
