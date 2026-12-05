@@ -4,6 +4,8 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAs
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertCancelled;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertCancelledEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertCancellationRequestedEvent;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertConfirmed;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertConfirmedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoCancellationReason;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasShippingAddress;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasStatus;
@@ -13,6 +15,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAs
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToCancel;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToChangeShippingAddress;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToConfirm;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsStatusNotAllowedToRequestCancellation;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsTotalMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsUpdatedBeforeCreated;
@@ -314,6 +317,65 @@ class OrderTest {
 		// When its shipping address is changed to none
 		// Then it is rejected
 		assertRejectedAsMissing("shippingAddress", () -> order.changeShippingAddress(null, clock));
+	}
+
+	@Test
+	void confirmConfirmsAPendingOrder() {
+		// Given a pending order
+		Order order = OrderMother.random();
+
+		// When it is confirmed
+		Result<Order, OrderEvent> result = order.confirm(clock);
+
+		// Then it is confirmed, it is updated now and keeps everything else
+		assertConfirmed(order, InstantMother.now(), result);
+	}
+
+	@Test
+	void confirmEmitsOrderConfirmed() {
+		// Given a pending order
+		Order order = OrderMother.random();
+
+		// When it is confirmed
+		Result<Order, OrderEvent> result = order.confirm(clock);
+
+		// Then the change is recorded by an OrderConfirmed event
+		assertConfirmedEvent(result);
+	}
+
+	@Test
+	void confirmDoesNotModifyTheOriginalOrder() {
+		// Given a pending order
+		Order order = OrderMother.random();
+
+		// When it is confirmed
+		order.confirm(clock);
+
+		// Then the original order is still pending
+		assertHasStatus(OrderStatus.PENDING, order);
+	}
+
+	@Test
+	void confirmChangesNothingIfTheOrderIsAlreadyConfirmed() {
+		// Given a confirmed order
+		Order order = OrderMother.withStatus(OrderMother.random(), OrderStatus.CONFIRMED);
+
+		// When it is confirmed again
+		Result<Order, OrderEvent> result = order.confirm(clock);
+
+		// Then the same order is returned, without an event
+		assertUnchanged(order, result);
+	}
+
+	@ParameterizedTest
+	@EnumSource(names = { "REJECTED", "CANCELLATION_REQUESTED", "CANCELLED" })
+	void confirmRejectsOrdersThatAreNoLongerPending(OrderStatus status) {
+		// Given an order that was rejected or whose cancellation was requested
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
+
+		// When it is confirmed
+		// Then it is rejected because of its status
+		assertRejectedAsStatusNotAllowedToConfirm(status, () -> order.confirm(clock));
 	}
 
 	@ParameterizedTest

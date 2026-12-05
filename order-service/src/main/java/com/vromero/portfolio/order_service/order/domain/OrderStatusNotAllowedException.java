@@ -28,6 +28,11 @@ public class OrderStatusNotAllowedException extends BusinessRuleViolationExcepti
 		return new OrderStatusNotAllowedException(status, "shippingAddress cannot be changed in status " + status);
 	}
 
+	/** The order cannot be confirmed in its status: it is no longer pending. */
+	public static OrderStatusNotAllowedException toConfirm(OrderStatus status) {
+		return new OrderStatusNotAllowedException(status, "order cannot be confirmed in status " + status);
+	}
+
 	/**
 	 * The cancellation cannot be requested in the status of the order: it is not pending nor confirmed,
 	 * or its cancellation was already requested with another reason.
