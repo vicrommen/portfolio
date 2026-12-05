@@ -3,6 +3,7 @@ package com.vromero.portfolio.order_service.order.domain;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoCancellationReason;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertNotSameOrder;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlaced;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlacedEvent;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsTotalMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsUpdatedBeforeCreated;
@@ -21,6 +22,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.UpdatedAtMother;
+import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 class OrderTest {
@@ -28,51 +30,62 @@ class OrderTest {
 	private final Clock clock = InstantMother.fixedClock();
 
 	@Test
-	void createPlacesAPendingOrder() {
+	void placeCreatesAPendingOrder() {
 		// Given a customer, the lines and the shipping address
 		CustomerId customerId = CustomerIdMother.random();
 		OrderLines lines = OrderLinesMother.random();
 		Address shippingAddress = AddressMother.random();
 
-		// When the order is created
-		Order order = Order.create(customerId, lines, shippingAddress, clock);
+		// When the order is placed
+		Order order = Order.place(customerId, lines, shippingAddress, clock).value();
 
 		// Then it is pending, with those parts and their total, created and updated now
 		assertPlaced(customerId, lines, shippingAddress, InstantMother.now(), order);
 	}
 
 	@Test
-	void createGeneratesADifferentIdEachTime() {
-		// When two orders are created with the same data
-		Order first = Order.create(CustomerIdMother.random(), OrderLinesMother.random(), AddressMother.random(), clock);
-		Order second = Order.create(first.customerId(), first.lines(), first.shippingAddress(), clock);
+	void placeEmitsOrderPlacedWithTheOrderData() {
+		// When an order is placed
+		Result<Order, OrderEvent> result = Order.place(CustomerIdMother.random(), OrderLinesMother.random(),
+				AddressMother.random(), clock);
+
+		// Then the change is recorded by an OrderPlaced event with the data of the order
+		assertPlacedEvent(result);
+	}
+
+	@Test
+	void placeGeneratesADifferentIdEachTime() {
+		// When two orders are placed with the same data
+		Order first = Order.place(CustomerIdMother.random(), OrderLinesMother.random(), AddressMother.random(), clock)
+				.value();
+		Order second = Order.place(first.customerId(), first.lines(), first.shippingAddress(), clock).value();
 
 		// Then they are different orders
 		assertNotSameOrder(first, second);
 	}
 
 	@Test
-	void createRejectsMissingCustomerId() {
-		// When an order is created without customer id
+	void placeRejectsMissingCustomerId() {
+		// When an order is placed without customer id
 		// Then it is rejected
 		assertRejectedAsMissing("customerId",
-				() -> Order.create(null, OrderLinesMother.random(), AddressMother.random(), clock));
+				() -> Order.place(null, OrderLinesMother.random(), AddressMother.random(), clock));
 	}
 
 	@Test
-	void createRejectsMissingLines() {
-		// When an order is created without lines
+	void placeRejectsMissingLines() {
+		// When an order is placed without lines
 		// Then it is rejected
 		assertRejectedAsMissing("lines",
-				() -> Order.create(CustomerIdMother.random(), null, AddressMother.random(), clock));
+				() -> Order.place(CustomerIdMother.random(), null, AddressMother.random(), clock));
 	}
 
 	@Test
-	void createRejectsMissingShippingAddress() {
-		// When an order is created without shipping address
+	void placeRejectsMissingShippingAddress() {
+		// When an order is placed without shipping address
 		// Then it is rejected
 		assertRejectedAsMissing("shippingAddress",
-				() -> Order.create(CustomerIdMother.random(), OrderLinesMother.random(), null, clock));
+				() -> Order.place(CustomerIdMother.random(), OrderLinesMother.random(), null, clock));
 	}
 
 	@Test
