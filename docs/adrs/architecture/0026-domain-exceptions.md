@@ -22,6 +22,9 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `MultiLineValueException`       | shared kernel | `value.multi-line`             |
   | `InvalidUuidException`          | shared kernel | `value.invalid-uuid`           |
   | `FutureValueException`          | shared kernel | `value.future`                 |
+  | `NegativeValueException`        | shared kernel | `value.negative`               |
+  | `ValueTooSmallException`        | shared kernel | `value.too-small`              |
+  | `TooManyDecimalsException`      | shared kernel | `value.too-many-decimals`      |
   | `InvalidPostalCodeException`    | order-service | `value.invalid-postal-code`    |
   | `UnsupportedCountryException`   | order-service | `value.unsupported-country`    |
   | `UpdatedBeforeCreatedException` | order-service | `value.updated-before-created` |

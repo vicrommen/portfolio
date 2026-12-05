@@ -1,0 +1,34 @@
+package com.vromero.portfolio.shared_kernel.domain;
+
+/**
+ * Validations for numeric values and amounts, shared by every microservice. They read the name and
+ * the number from the value itself.
+ */
+public final class Numbers {
+
+	private Numbers() {
+	}
+
+	/**
+	 * Rejects the amount if it is below zero, reading its name and amount from the amount itself.
+	 *
+	 * @throws NegativeValueException if the amount is negative
+	 */
+	public static void requireNotNegative(Money money) {
+		if (money.amount().signum() < 0) {
+			throw new NegativeValueException(money.name(), money.amount());
+		}
+	}
+
+	/**
+	 * Rejects the value if its number is below the minimum.
+	 *
+	 * @throws ValueTooSmallException if the number is below the minimum
+	 */
+	public static void requireAtLeast(Value<Integer> value, int minimum) {
+		if (value.value() < minimum) {
+			throw new ValueTooSmallException(value.name(), minimum, value.value());
+		}
+	}
+
+}

@@ -11,11 +11,7 @@ Several microservices need the same domain building blocks, such as identifiers 
 ## Decision
 
 - A `shared-kernel` module in the repository root contains a thin layer of code shared by the Java microservices.
-- It only contains generic building blocks that must behave identically across the platform. Business logic specific to a domain never goes into the shared kernel. Its `domain` layer currently contains:
-  - Base classes for value objects: `Value<T>`, `TextValue` with `ShortText`, `MediumText` and `LongText`, and `Id` ([ADR-0016](0016-value-objects.md), [ADR-0018](0018-identifiers.md), [ADR-0025](0025-text-sizes.md)).
-  - Shared validations: `Validations`, `Text` and `Uuid`, plus `ValueUtils` to validate values that are not value objects.
-  - The public names of value objects: `@ValueObjectName` and `ValueObjectNames`.
-  - Domain exceptions: `DomainException`, `InvalidValueException` and one subclass per kind of rejected value.
+- It only contains generic building blocks that must behave identically across the platform (for example, base classes for value objects, shared validations and domain exceptions). Business logic specific to a domain never goes into the shared kernel. Its contents are not listed here: the module itself is the reference.
 - It follows the hexagonal layers of [ADR-0014](0014-hexagonal-architecture.md) directly under its base package: `domain/`, `application/` and `infrastructure/`, each with a `package-info.java`.
 - Its `domain` layer is framework-free, so it can be used from any microservice's domain layer.
 - It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.

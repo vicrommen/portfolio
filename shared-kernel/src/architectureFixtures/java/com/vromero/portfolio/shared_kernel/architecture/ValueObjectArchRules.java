@@ -21,14 +21,15 @@ public final class ValueObjectArchRules {
 
 	private static final String DOMAIN = "com.vromero.portfolio.shared_kernel.domain.";
 	private static final String VALUE = DOMAIN + "Value";
+	private static final String MONEY = DOMAIN + "Money";
 	private static final String VALUE_OBJECT_NAME = DOMAIN + "ValueObjectName";
 
-	/** Concrete, top-level classes that extend {@code Value}, directly or indirectly. */
+	/** Concrete, top-level classes that extend {@code Value} or {@code Money}, directly or indirectly. */
 	private static final DescribedPredicate<JavaClass> VALUE_OBJECTS = DescribedPredicate.describe(
 			"value objects",
 			javaClass -> javaClass.isTopLevelClass()
 					&& !javaClass.getModifiers().contains(JavaModifier.ABSTRACT)
-					&& javaClass.isAssignableTo(VALUE));
+					&& (javaClass.isAssignableTo(VALUE) || javaClass.isAssignableTo(MONEY)));
 
 	/** Concrete, top-level classes that extend {@code Value<String>}, directly or indirectly. */
 	private static final DescribedPredicate<JavaClass> STRING_VALUE_OBJECTS = DescribedPredicate.describe(
