@@ -117,6 +117,28 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	}
 
 	/**
+	 * Confirms the order, once the steps that process it have accepted it, and updates it at the
+	 * current moment of the clock. Emits {@link OrderConfirmed}.
+	 * <p>
+	 * Idempotent: if the order is already confirmed, it is returned unchanged, without an event.
+	 *
+	 * @throws OrderStatusNotAllowedException if the order is not pending: it was rejected, or its
+	 * cancellation was requested. The exception carries the status, so the caller can tell these
+	 * cases apart.
+	 */
+	public Result<Order, OrderEvent> confirm(Clock clock) {
+		Objects.requireNonNull(clock, "clock must not be null");
+		if (status == OrderStatus.CONFIRMED) {
+			return Result.unchanged(this);
+		}
+		if (status != OrderStatus.PENDING) {
+			throw OrderStatusNotAllowedException.toConfirm(status);
+		}
+		Order confirmed = with(order -> order.status(OrderStatus.CONFIRMED).updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(confirmed, OrderConfirmed.of(confirmed));
+	}
+
+	/**
 	 * Requests the cancellation of the order with the given reason and updates it at the current
 	 * moment of the clock. The order waits for the steps that process it to undo what was done for it
 	 * before it is cancelled. Emits {@link OrderCancellationRequested}.

@@ -14,6 +14,7 @@ import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderCancellationRequested;
 import com.vromero.portfolio.order_service.order.domain.OrderCancelled;
+import com.vromero.portfolio.order_service.order.domain.OrderConfirmed;
 import com.vromero.portfolio.order_service.order.domain.OrderEvent;
 import com.vromero.portfolio.order_service.order.domain.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.OrderPlaced;
@@ -96,6 +97,33 @@ public final class OrderAssertions {
 	}
 
 	/**
+	 * The result holds the order confirmed, updated at the given moment, and every other part as in
+	 * the original order.
+	 */
+	public static void assertConfirmed(Order original, Instant now, Result<Order, OrderEvent> actual) {
+		Order confirmed = actual.value();
+		assertThat(confirmed.status()).isEqualTo(OrderStatus.CONFIRMED);
+		assertThat(confirmed.updatedAt().value()).isEqualTo(now);
+		assertThat(confirmed.id()).isEqualTo(original.id());
+		assertThat(confirmed.customerId()).isEqualTo(original.customerId());
+		assertThat(confirmed.lines()).isEqualTo(original.lines());
+		assertThat(confirmed.total()).isEqualTo(original.total());
+		assertThat(confirmed.shippingAddress()).isEqualTo(original.shippingAddress());
+		assertThat(confirmed.cancellationReason()).isEqualTo(original.cancellationReason());
+		assertThat(confirmed.createdAt()).isEqualTo(original.createdAt());
+	}
+
+	/** The result is a change whose event records the confirmation of the order. */
+	public static void assertConfirmedEvent(Result<Order, OrderEvent> actual) {
+		Order order = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(OrderConfirmed.class);
+		OrderConfirmed event = (OrderConfirmed) actual.event().orElseThrow();
+		assertThat(event.orderId()).isEqualTo(order.id());
+		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
+	}
+
+	/**
 	 * The result holds the order with its cancellation requested for the given reason, updated at the
 	 * given moment, and every other part as in the original order.
 	 */
@@ -170,6 +198,10 @@ public final class OrderAssertions {
 	public static void assertRejectedAsStatusNotAllowedToChangeShippingAddress(OrderStatus status,
 			ThrowingCallable operation) {
 		assertRejectedAsStatusNotAllowed(status, "shippingAddress cannot be changed in status " + status, operation);
+	}
+
+	public static void assertRejectedAsStatusNotAllowedToConfirm(OrderStatus status, ThrowingCallable operation) {
+		assertRejectedAsStatusNotAllowed(status, "order cannot be confirmed in status " + status, operation);
 	}
 
 	public static void assertRejectedAsStatusNotAllowedToRequestCancellation(OrderStatus status,
