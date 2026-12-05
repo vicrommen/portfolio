@@ -169,23 +169,24 @@ public final class OrderAssertions {
 
 	public static void assertRejectedAsStatusNotAllowedToChangeShippingAddress(OrderStatus status,
 			ThrowingCallable operation) {
-		assertRejectedAsStatusNotAllowed("shippingAddress cannot be changed in status " + status, operation);
+		assertRejectedAsStatusNotAllowed(status, "shippingAddress cannot be changed in status " + status, operation);
 	}
 
 	public static void assertRejectedAsStatusNotAllowedToRequestCancellation(OrderStatus status,
 			ThrowingCallable operation) {
-		assertRejectedAsStatusNotAllowed("cancellation cannot be requested in status " + status, operation);
+		assertRejectedAsStatusNotAllowed(status, "cancellation cannot be requested in status " + status, operation);
 	}
 
 	public static void assertRejectedAsStatusNotAllowedToCancel(OrderStatus status, ThrowingCallable operation) {
-		assertRejectedAsStatusNotAllowed("order cannot be cancelled in status " + status, operation);
+		assertRejectedAsStatusNotAllowed(status, "order cannot be cancelled in status " + status, operation);
 	}
 
-	private static void assertRejectedAsStatusNotAllowed(String expectedMessage, ThrowingCallable operation) {
-		assertThatThrownBy(operation)
-				.isInstanceOfSatisfying(OrderStatusNotAllowedException.class,
-						exception -> assertThat(exception.code()).isEqualTo(OrderStatusNotAllowedException.CODE))
-				.hasMessage(expectedMessage);
+	private static void assertRejectedAsStatusNotAllowed(OrderStatus status, String expectedMessage,
+			ThrowingCallable operation) {
+		assertThatThrownBy(operation).isInstanceOfSatisfying(OrderStatusNotAllowedException.class, exception -> {
+			assertThat(exception.code()).isEqualTo(OrderStatusNotAllowedException.CODE);
+			assertThat(exception.status()).isEqualTo(status);
+		}).hasMessage(expectedMessage);
 	}
 
 	/** Both orders are equal, since they have the same identity. */
