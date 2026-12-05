@@ -2,22 +2,78 @@ package com.vromero.portfolio.order_service.order.domain;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoCancellationReason;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertNotSameOrder;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertPlaced;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsTotalMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertSameOrder;
 
+import java.time.Clock;
+
 import org.junit.jupiter.api.Test;
 
+import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CancellationReasonMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.CustomerIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.UpdatedAtMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 class OrderTest {
+
+	private final Clock clock = InstantMother.fixedClock();
+
+	@Test
+	void createPlacesAPendingOrder() {
+		// Given a customer, the lines and the shipping address
+		CustomerId customerId = CustomerIdMother.random();
+		OrderLines lines = OrderLinesMother.random();
+		Address shippingAddress = AddressMother.random();
+
+		// When the order is created
+		Order order = Order.create(customerId, lines, shippingAddress, clock);
+
+		// Then it is pending, with those parts and their total, created and updated now
+		assertPlaced(customerId, lines, shippingAddress, InstantMother.now(), order);
+	}
+
+	@Test
+	void createGeneratesADifferentIdEachTime() {
+		// When two orders are created with the same data
+		Order first = Order.create(CustomerIdMother.random(), OrderLinesMother.random(), AddressMother.random(), clock);
+		Order second = Order.create(first.customerId(), first.lines(), first.shippingAddress(), clock);
+
+		// Then they are different orders
+		assertNotSameOrder(first, second);
+	}
+
+	@Test
+	void createRejectsMissingCustomerId() {
+		// When an order is created without customer id
+		// Then it is rejected
+		assertRejectedAsMissing("customerId",
+				() -> Order.create(null, OrderLinesMother.random(), AddressMother.random(), clock));
+	}
+
+	@Test
+	void createRejectsMissingLines() {
+		// When an order is created without lines
+		// Then it is rejected
+		assertRejectedAsMissing("lines",
+				() -> Order.create(CustomerIdMother.random(), null, AddressMother.random(), clock));
+	}
+
+	@Test
+	void createRejectsMissingShippingAddress() {
+		// When an order is created without shipping address
+		// Then it is rejected
+		assertRejectedAsMissing("shippingAddress",
+				() -> Order.create(CustomerIdMother.random(), OrderLinesMother.random(), null, clock));
+	}
 
 	@Test
 	void acceptsOrderWithoutCancellationReason() {
