@@ -8,9 +8,11 @@ import java.time.Instant;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.order_service.order.domain.Address;
+import com.vromero.portfolio.order_service.order.domain.CancellationReason;
 import com.vromero.portfolio.order_service.order.domain.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.domain.OrderCancellationRequested;
 import com.vromero.portfolio.order_service.order.domain.OrderEvent;
 import com.vromero.portfolio.order_service.order.domain.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.OrderPlaced;
@@ -92,6 +94,39 @@ public final class OrderAssertions {
 		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
 	}
 
+	/**
+	 * The result holds the order with its cancellation requested for the given reason, updated at the
+	 * given moment, and every other part as in the original order.
+	 */
+	public static void assertCancellationRequested(Order original, CancellationReason reason, Instant now,
+			Result<Order, OrderEvent> actual) {
+		Order requested = actual.value();
+		assertThat(requested.status()).isEqualTo(OrderStatus.CANCELLATION_REQUESTED);
+		assertThat(requested.cancellationReason()).isEqualTo(reason);
+		assertThat(requested.updatedAt().value()).isEqualTo(now);
+		assertThat(requested.id()).isEqualTo(original.id());
+		assertThat(requested.customerId()).isEqualTo(original.customerId());
+		assertThat(requested.lines()).isEqualTo(original.lines());
+		assertThat(requested.total()).isEqualTo(original.total());
+		assertThat(requested.shippingAddress()).isEqualTo(original.shippingAddress());
+		assertThat(requested.createdAt()).isEqualTo(original.createdAt());
+	}
+
+	/** The result is a change whose event records the requested cancellation and its reason. */
+	public static void assertCancellationRequestedEvent(Result<Order, OrderEvent> actual) {
+		Order order = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(OrderCancellationRequested.class);
+		OrderCancellationRequested event = (OrderCancellationRequested) actual.event().orElseThrow();
+		assertThat(event.orderId()).isEqualTo(order.id());
+		assertThat(event.cancellationReason()).isEqualTo(order.cancellationReason());
+		assertThat(event.occurredAt()).isEqualTo(order.updatedAt().value());
+	}
+
+	public static void assertHasStatus(OrderStatus expected, Order actual) {
+		assertThat(actual.status()).isEqualTo(expected);
+	}
+
 	/** The operation changed nothing: the result holds the same instance and no event. */
 	public static void assertUnchanged(Order original, Result<Order, OrderEvent> actual) {
 		assertThat(actual.value()).isSameAs(original);
@@ -106,6 +141,11 @@ public final class OrderAssertions {
 	public static void assertRejectedAsStatusNotAllowedToChangeShippingAddress(OrderStatus status,
 			ThrowingCallable operation) {
 		assertRejectedAsStatusNotAllowed("shippingAddress cannot be changed in status " + status, operation);
+	}
+
+	public static void assertRejectedAsStatusNotAllowedToRequestCancellation(OrderStatus status,
+			ThrowingCallable operation) {
+		assertRejectedAsStatusNotAllowed("cancellation cannot be requested in status " + status, operation);
 	}
 
 	private static void assertRejectedAsStatusNotAllowed(String expectedMessage, ThrowingCallable operation) {

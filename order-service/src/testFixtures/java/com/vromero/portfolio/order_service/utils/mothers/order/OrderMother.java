@@ -40,9 +40,27 @@ public final class OrderMother {
 				order.shippingAddress(), order.cancellationReason(), order.createdAt(), order.updatedAt());
 	}
 
+	/**
+	 * The given order in another status. A status of cancellation requires a cancellation reason: if the
+	 * order has none, a random one is added.
+	 */
 	public static Order withStatus(Order order, OrderStatus status) {
+		CancellationReason reason = order.cancellationReason();
+		if (reason == null && isCancellation(status)) {
+			reason = CancellationReasonMother.random();
+		}
+		return withStatusAndCancellationReason(order, status, reason);
+	}
+
+	/** The given order in another status and with another cancellation reason, which may be missing. */
+	public static Order withStatusAndCancellationReason(Order order, OrderStatus status,
+			CancellationReason cancellationReason) {
 		return new Order(order.id(), order.customerId(), status, order.lines(), order.total(),
-				order.shippingAddress(), order.cancellationReason(), order.createdAt(), order.updatedAt());
+				order.shippingAddress(), cancellationReason, order.createdAt(), order.updatedAt());
+	}
+
+	private static boolean isCancellation(OrderStatus status) {
+		return status == OrderStatus.CANCELLATION_REQUESTED || status == OrderStatus.CANCELLED;
 	}
 
 	/** The given order with other lines and the given total, which may not match them. */

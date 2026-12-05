@@ -22,7 +22,8 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * <p>
  * Invariants:
  * <ul>
- * <li>Every part is mandatory except the cancellation reason ({@code null} when absent).</li>
+ * <li>Every part is mandatory except the cancellation reason ({@code null} when absent), which is
+ * mandatory once the cancellation has been requested.</li>
  * <li>The total is always the total of the lines. It is stored so that orders can be filtered by
  * it, and checked against the lines.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
@@ -43,10 +44,19 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	private static final String SHIPPING_ADDRESS = "shippingAddress";
 	private static final String CREATED_AT = "createdAt";
 	private static final String UPDATED_AT = "updatedAt";
+	private static final String CANCELLATION_REASON = "cancellationReason";
 
 	/** Statuses in which the order has not been shipped yet, so its shipping address can change. */
 	private static final Set<OrderStatus> SHIPPING_ADDRESS_CHANGEABLE = EnumSet.of(OrderStatus.PENDING,
 			OrderStatus.CONFIRMED);
+
+	/** Statuses in which the order is still active, so its cancellation can be requested. */
+	private static final Set<OrderStatus> CANCELLATION_REQUESTABLE = EnumSet.of(OrderStatus.PENDING,
+			OrderStatus.CONFIRMED);
+
+	/** Statuses of an order whose cancellation was requested, which always have a cancellation reason. */
+	private static final Set<OrderStatus> CANCELLATION = EnumSet.of(OrderStatus.CANCELLATION_REQUESTED,
+			OrderStatus.CANCELLED);
 
 	public Order {
 		requireNonNull(ValueUtils.of(ID, id));
@@ -57,6 +67,9 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		requireNonNull(ValueUtils.of(SHIPPING_ADDRESS, shippingAddress));
 		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
 		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
+		if (CANCELLATION.contains(status)) {
+			requireNonNull(ValueUtils.of(CANCELLATION_REASON, cancellationReason));
+		}
 		requireTotalOfLines(total, lines);
 		updatedAt.validateNotBefore(createdAt);
 	}
@@ -101,6 +114,33 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		}
 		Order changed = with(order -> order.shippingAddress(newShippingAddress).updatedAt(UpdatedAt.now(clock)));
 		return Result.changed(changed, ShippingAddressChanged.of(changed));
+	}
+
+	/**
+	 * Requests the cancellation of the order with the given reason and updates it at the current
+	 * moment of the clock. The order waits for the steps that process it to undo what was done for it
+	 * before it is cancelled. Emits {@link OrderCancellationRequested}.
+	 * <p>
+	 * Idempotent: if the cancellation was already requested with the same reason, whether it is still
+	 * requested or already completed, the order is returned unchanged, without an event. So a request
+	 * that is processed again does not fail.
+	 *
+	 * @throws OrderStatusNotAllowedException if the order is neither pending nor confirmed, or its
+	 * cancellation was already requested with another reason
+	 */
+	public Result<Order, OrderEvent> requestCancellation(CancellationReason reason, Clock clock) {
+		requireNonNull(ValueUtils.of(CANCELLATION_REASON, reason));
+		Objects.requireNonNull(clock, "clock must not be null");
+		if (CANCELLATION.contains(status) && reason.equals(cancellationReason)) {
+			return Result.unchanged(this);
+		}
+		if (!CANCELLATION_REQUESTABLE.contains(status)) {
+			throw OrderStatusNotAllowedException.toRequestCancellation(status);
+		}
+		Order requested = with(order -> order.status(OrderStatus.CANCELLATION_REQUESTED)
+				.cancellationReason(reason)
+				.updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(requested, OrderCancellationRequested.of(requested));
 	}
 
 	private static void requireTotalOfLines(Total total, OrderLines lines) {
