@@ -52,4 +52,17 @@ class QuantityTest {
 		assertRejectedAsNull(() -> Quantity.of(null));
 	}
 
+	@Test
+	void addsAnotherQuantity() {
+		// Given a quantity of 3 and another of 2
+		Quantity three = QuantityMother.of(3);
+		Quantity two = QuantityMother.of(2);
+
+		// When they are added
+		Quantity sum = three.add(two);
+
+		// Then the result is 5
+		assertHasValue(5, sum);
+	}
+
 }

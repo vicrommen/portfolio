@@ -1,5 +1,7 @@
 package com.vromero.portfolio.order_service.order.domain;
 
+import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertRejectedAsNullTotal;
+import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertRejectedAsCurrencyMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertHasAmount;
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertNotEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertRejectedAsNullQuantity;
@@ -62,6 +64,40 @@ class TotalTest {
 		// When the Total is calculated without a quantity
 		// Then it is rejected as null
 		assertRejectedAsNullQuantity(() -> Total.of(PriceMother.random(), null));
+	}
+
+	@Test
+	void addsAnotherTotal() {
+		// Given a total of 37.50 EUR and another of 2.00 EUR
+		Total first = Total.of(PriceMother.inEuros("12.50"), QuantityMother.of(3));
+		Total second = Total.of(PriceMother.inEuros("1.00"), QuantityMother.of(2));
+
+		// When they are added
+		Total sum = first.add(second);
+
+		// Then the result is 39.50 EUR
+		assertHasAmount("39.50", MoneyMother.euro(), sum);
+	}
+
+	@Test
+	void rejectsAddingATotalInAnotherCurrency() {
+		// Given a total in euros and another in yen
+		Total euros = Total.of(PriceMother.inEuros("12.50"), QuantityMother.of(1));
+		Total yen = Total.of(PriceMother.inYen("100"), QuantityMother.of(1));
+
+		// When they are added
+		// Then it is rejected, since amounts in different currencies are never mixed
+		assertRejectedAsCurrencyMismatch(MoneyMother.euro(), MoneyMother.yen(), () -> euros.add(yen));
+	}
+
+	@Test
+	void rejectsAddingANullTotal() {
+		// Given a total
+		Total total = Total.of(PriceMother.random(), QuantityMother.random());
+
+		// When null is added to it
+		// Then it is rejected as null
+		assertRejectedAsNullTotal(() -> total.add(null));
 	}
 
 }

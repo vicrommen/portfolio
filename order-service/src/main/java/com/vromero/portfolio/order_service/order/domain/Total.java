@@ -11,17 +11,19 @@ import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 /**
- * Total amount of an order line.
+ * Total amount of an order line or of several of them.
  * <p>
- * Invariant: it is always the unit price multiplied by the quantity, in the currency of the price.
- * It can only be calculated from them, never created from an amount, so a total that does not match
- * its price and quantity cannot exist. As a consequence, it is never negative.
+ * Invariant: it is always calculated, never created from an amount: the unit price multiplied by the
+ * quantity, in the currency of the price, or the sum of other totals in the same currency. So a
+ * total that does not match what it was calculated from cannot exist. As a consequence, it is never
+ * negative.
  */
-@ValueObjectName("total")
+@ValueObjectName(Total.NAME)
 public final class Total extends Money {
 
 	private static final String UNIT_PRICE = "unitPrice";
 	private static final String QUANTITY = "quantity";
+	static final String NAME = "total";
 
 	private Total(BigDecimal amount, Currency currency) {
 		super(amount, currency);
@@ -32,6 +34,18 @@ public final class Total extends Money {
 		requireNonNull(ValueUtils.of(QUANTITY, quantity));
 		BigDecimal amount = unitPrice.amount().multiply(BigDecimal.valueOf(quantity.value()));
 		return new Total(amount, unitPrice.currency());
+	}
+
+	/**
+	 * The sum of this total and the other one.
+	 *
+	 * @throws com.vromero.portfolio.shared_kernel.domain.CurrencyMismatchException if the other total
+	 * is in another currency
+	 */
+	public Total add(Total other) {
+		requireNonNull(ValueUtils.of(NAME, other));
+		requireSameCurrencyAs(other);
+		return new Total(amount().add(other.amount()), currency());
 	}
 
 	@Override

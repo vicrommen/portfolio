@@ -34,4 +34,19 @@ public final class OrderLineMother {
 		return OrderLine.of(productId, productName, unitPrice, quantity);
 	}
 
+	/** A line of the given product, with a fixed product name. */
+	public static OrderLine forProduct(ProductId productId, Price unitPrice, Quantity quantity) {
+		return of(productId, ProductNameMother.random(), unitPrice, quantity);
+	}
+
+	/** The given line with a different unit price. */
+	public static OrderLine withUnitPrice(OrderLine line, Price unitPrice) {
+		return of(line.productId(), line.productName(), unitPrice, line.quantity());
+	}
+
+	/** The given line with a different product name. */
+	public static OrderLine withProductName(OrderLine line, ProductName productName) {
+		return of(line.productId(), productName, line.unitPrice(), line.quantity());
+	}
+
 }

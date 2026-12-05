@@ -1,5 +1,8 @@
 package com.vromero.portfolio.order_service.order.domain;
 
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLineAssertions.assertRejectedAsOtherProduct;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLineAssertions.assertRejectedAsConflicting;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLineAssertions.assertHasQuantity;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLineAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLineAssertions.assertHasTotal;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLineAssertions.assertNotEquals;
@@ -84,6 +87,52 @@ class OrderLineTest {
 		// Then it is rejected
 		assertRejectedAsMissing("quantity", () -> OrderLineMother.of(ProductIdMother.random(),
 				ProductNameMother.random(), PriceMother.random(), null));
+	}
+
+	@Test
+	void mergesALineOfTheSameProductAddingTheQuantities() {
+		// Given a line with a quantity of 3 and another of the same product with a quantity of 2
+		OrderLine line = OrderLineMother.withQuantity(OrderLineMother.random(), QuantityMother.of(3));
+		OrderLine sameProduct = OrderLineMother.withQuantity(line, QuantityMother.of(2));
+
+		// When they are merged
+		OrderLine merged = line.mergeWith(sameProduct);
+
+		// Then the result has a quantity of 5
+		assertHasQuantity(5, merged);
+	}
+
+	@Test
+	void rejectsMergingALineWithAnotherUnitPrice() {
+		// Given two lines of the same product with different unit prices
+		OrderLine line = OrderLineMother.random();
+		OrderLine otherPrice = OrderLineMother.withUnitPrice(line, PriceMother.inEuros("99.99"));
+
+		// When they are merged
+		// Then it is rejected, since adding the quantities would hide the difference
+		assertRejectedAsConflicting(line, otherPrice, () -> line.mergeWith(otherPrice));
+	}
+
+	@Test
+	void rejectsMergingALineWithAnotherProductName() {
+		// Given two lines of the same product with different names
+		OrderLine line = OrderLineMother.random();
+		OrderLine otherName = OrderLineMother.withProductName(line, ProductName.of("Other name"));
+
+		// When they are merged
+		// Then it is rejected, since adding the quantities would hide the difference
+		assertRejectedAsConflicting(line, otherName, () -> line.mergeWith(otherName));
+	}
+
+	@Test
+	void rejectsMergingALineOfAnotherProduct() {
+		// Given two lines of different products
+		OrderLine line = OrderLineMother.random();
+		OrderLine otherProduct = OrderLineMother.random();
+
+		// When they are merged
+		// Then it is rejected as a programming error
+		assertRejectedAsOtherProduct(() -> line.mergeWith(otherProduct));
 	}
 
 }

@@ -45,6 +45,18 @@ public abstract class Money {
 		return currency;
 	}
 
+	/**
+	 * Rejects the other amount if it is not in the currency of this one. Operations that combine two
+	 * amounts (for example, adding them) call it, so amounts in different currencies are never mixed.
+	 *
+	 * @throws CurrencyMismatchException if the currencies differ
+	 */
+	protected final void requireSameCurrencyAs(Money other) {
+		if (!currency.equals(other.currency)) {
+			throw new CurrencyMismatchException(name(), currency, other.currency);
+		}
+	}
+
 	/** Public name of the value object, from its {@link ValueObjectName} annotation. */
 	public String name() {
 		return ValueObjectNames.of(getClass());

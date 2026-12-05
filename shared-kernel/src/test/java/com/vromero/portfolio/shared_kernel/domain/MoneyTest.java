@@ -3,10 +3,12 @@ package com.vromero.portfolio.shared_kernel.domain;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions.assertEquals;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions.assertHasAmount;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions.assertNotEquals;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions.assertRejectedAsCurrencyMismatch;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions.assertRejectedAsNullAmount;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions.assertRejectedAsNullCurrency;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions.assertRejectedAsTooManyDecimals;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions.assertRejectedAsNegative;
+import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -116,6 +118,29 @@ class MoneyTest {
 		// Then it is rejected by the rule of the subclass
 		assertRejectedAsNegative("secondAmount", new BigDecimal("-0.01"),
 				() -> new SecondAmount(amount, MoneyMother.euro()));
+	}
+
+	@Test
+	void acceptsAnotherAmountInTheSameCurrency() {
+		// Given two amounts in euros
+		FirstAmount first = new FirstAmount(MoneyMother.validAmount(), MoneyMother.euro());
+		FirstAmount second = new FirstAmount(MoneyMother.zero(), MoneyMother.euro());
+
+		// When the second one is required to be in the currency of the first one
+		// Then it is accepted
+		assertThatNoException().isThrownBy(() -> first.requireSameCurrencyAs(second));
+	}
+
+	@Test
+	void rejectsAnotherAmountInAnotherCurrency() {
+		// Given an amount in euros and another in yen
+		FirstAmount euros = new FirstAmount(MoneyMother.validAmount(), MoneyMother.euro());
+		FirstAmount yen = new FirstAmount(new BigDecimal("100"), MoneyMother.yen());
+
+		// When the amount in yen is required to be in euros
+		// Then it is rejected, named after the amount in euros
+		assertRejectedAsCurrencyMismatch("firstAmount", MoneyMother.euro(), MoneyMother.yen(),
+				() -> euros.requireSameCurrencyAs(yen));
 	}
 
 	@ValueObjectName("firstAmount")

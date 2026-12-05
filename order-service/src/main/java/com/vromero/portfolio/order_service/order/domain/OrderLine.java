@@ -26,6 +26,7 @@ public final class OrderLine {
 	private static final String PRODUCT_NAME = "productName";
 	private static final String UNIT_PRICE = "unitPrice";
 	private static final String QUANTITY = "quantity";
+	private static final String LINE = "line";
 
 	private final ProductId productId;
 	private final ProductName productName;
@@ -43,6 +44,27 @@ public final class OrderLine {
 
 	public static OrderLine of(ProductId productId, ProductName productName, Price unitPrice, Quantity quantity) {
 		return new OrderLine(productId, productName, unitPrice, quantity);
+	}
+
+	/**
+	 * Merges another line of the same product into this one: the result has the sum of both
+	 * quantities. Lines that repeat a product are merged instead of rejected.
+	 *
+	 * @throws ConflictingOrderLinesException if the other line has a different product name or unit
+	 * price, since adding the quantities would hide the difference
+	 * @throws IllegalArgumentException if the other line is of another product, which is a
+	 * programming error
+	 */
+	public OrderLine mergeWith(OrderLine other) {
+		requireNonNull(ValueUtils.of(LINE, other));
+		if (!productId.equals(other.productId)) {
+			throw new IllegalArgumentException("Only lines of the same product can be merged: " + productId
+					+ " and " + other.productId);
+		}
+		if (!productName.equals(other.productName) || !unitPrice.equals(other.unitPrice)) {
+			throw new ConflictingOrderLinesException(this, other);
+		}
+		return new OrderLine(productId, productName, unitPrice, quantity.add(other.quantity));
 	}
 
 	public ProductId productId() {

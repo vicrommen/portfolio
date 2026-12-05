@@ -7,6 +7,7 @@ import java.util.Currency;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
+import com.vromero.portfolio.shared_kernel.domain.CurrencyMismatchException;
 import com.vromero.portfolio.shared_kernel.domain.Money;
 import com.vromero.portfolio.shared_kernel.domain.TooManyDecimalsException;
 
@@ -48,6 +49,13 @@ public final class MoneyAssertions {
 				name + " must have at most " + maxDecimals + " decimals in " + currency.getCurrencyCode() + ": "
 						+ amount.toPlainString(),
 				creation);
+	}
+
+	public static void assertRejectedAsCurrencyMismatch(String name, Currency expected, Currency actual,
+			ThrowingCallable operation) {
+		ValueObjectAssertions.assertRejected(CurrencyMismatchException.class, CurrencyMismatchException.CODE,
+				name + " must be in " + expected.getCurrencyCode() + ", but was in " + actual.getCurrencyCode(),
+				operation);
 	}
 
 }

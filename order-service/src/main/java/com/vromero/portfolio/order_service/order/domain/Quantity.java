@@ -4,6 +4,7 @@ import com.vromero.portfolio.shared_kernel.domain.Numbers;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.Value;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 /**
  * Number of units of a product in an order line.
@@ -11,9 +12,10 @@ import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
  * Invariant: at least one. There is no maximum: the available stock is checked when the order is
  * processed.
  */
-@ValueObjectName("quantity")
+@ValueObjectName(Quantity.NAME)
 public final class Quantity extends Value<Integer> {
 
+	static final String NAME = "quantity";
 	private static final int MINIMUM = 1;
 
 	private Quantity(Integer value) {
@@ -22,6 +24,12 @@ public final class Quantity extends Value<Integer> {
 
 	public static Quantity of(Integer value) {
 		return new Quantity(value);
+	}
+
+	/** The sum of this quantity and the other one. */
+	public Quantity add(Quantity other) {
+		Validations.requireNonNull(ValueUtils.of(NAME, other));
+		return new Quantity(Math.addExact(value(), other.value()));
 	}
 
 	@Override

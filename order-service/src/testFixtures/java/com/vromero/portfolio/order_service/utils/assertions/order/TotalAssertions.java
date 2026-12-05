@@ -34,4 +34,13 @@ public final class TotalAssertions {
 		ValidationsAssertions.assertRejectedAsNull("quantity", creation);
 	}
 
+	public static void assertRejectedAsCurrencyMismatch(Currency expected, Currency actual,
+			ThrowingCallable operation) {
+		MoneyAssertions.assertRejectedAsCurrencyMismatch("total", expected, actual, operation);
+	}
+
+	public static void assertRejectedAsNullTotal(ThrowingCallable operation) {
+		ValidationsAssertions.assertRejectedAsNull("total", operation);
+	}
+
 }
