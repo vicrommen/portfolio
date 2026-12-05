@@ -2,14 +2,18 @@ package com.vromero.portfolio.order_service.order.domain;
 
 import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonNull;
 
+import java.time.Clock;
+import java.util.Objects;
+
 import com.vromero.portfolio.shared_kernel.domain.Aggregate;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 /**
  * Order placed by a customer: the root of the order aggregate.
  * <p>
- * Immutable: every change returns a new instance. The canonical constructor rebuilds an existing
- * order (for example, from persistence) and validates it, so an invalid order cannot exist.
+ * Immutable: every change returns a new instance. New orders are placed with {@link #create}; the
+ * canonical constructor only rebuilds an existing order (for example, from persistence). Both
+ * validate it, so an invalid order cannot exist.
  * <p>
  * Invariants:
  * <ul>
@@ -45,6 +49,20 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
 		requireTotalOfLines(total, lines);
 		updatedAt.validateNotBefore(createdAt);
+	}
+
+	/**
+	 * Places a new order: pending, with a newly generated id, the total of its lines and no
+	 * cancellation reason. It is created and updated at the current moment of the clock, read once so
+	 * that both moments are the same.
+	 */
+	public static Order create(CustomerId customerId, OrderLines lines, Address shippingAddress, Clock clock) {
+		requireNonNull(ValueUtils.of(LINES, lines));
+		Objects.requireNonNull(clock, "clock must not be null");
+		CreatedAt createdAt = CreatedAt.now(clock);
+		UpdatedAt updatedAt = UpdatedAt.of(createdAt.value(), clock);
+		return new Order(OrderId.generate(), customerId, OrderStatus.PENDING, lines, lines.total(), shippingAddress,
+				null, createdAt, updatedAt);
 	}
 
 	private static void requireTotalOfLines(Total total, OrderLines lines) {
