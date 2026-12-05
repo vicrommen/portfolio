@@ -1,0 +1,153 @@
+package com.vromero.portfolio.order_service.order.domain;
+
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertHasNoCancellationReason;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertNotSameOrder;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsMissing;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsTotalMismatch;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertRejectedAsUpdatedBeforeCreated;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertSameOrder;
+
+import org.junit.jupiter.api.Test;
+
+import com.vromero.portfolio.order_service.utils.mothers.order.CancellationReasonMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderIdMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.UpdatedAtMother;
+
+class OrderTest {
+
+	@Test
+	void acceptsOrderWithoutCancellationReason() {
+		// When an order is rebuilt without cancellation reason
+		Order order = OrderMother.random();
+
+		// Then it has none
+		assertHasNoCancellationReason(order);
+	}
+
+	@Test
+	void acceptsOrderWithCancellationReason() {
+		// When an order is rebuilt with a cancellation reason
+		// Then it is accepted
+		OrderMother.withCancellationReason(OrderMother.random(), CancellationReasonMother.random());
+	}
+
+	@Test
+	void isTheSameOrderWhenIdsAreEqualWhateverItsState() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When another one has the same id but a different status
+		Order otherState = OrderMother.withStatus(order, OrderStatus.CONFIRMED);
+
+		// Then both are the same order
+		assertSameOrder(order, otherState);
+	}
+
+	@Test
+	void isAnotherOrderWhenIdsDiffer() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When another one only differs in its id
+		Order otherId = OrderMother.withId(order, OrderIdMother.random());
+
+		// Then they are different orders
+		assertNotSameOrder(order, otherId);
+	}
+
+	@Test
+	void rejectsTotalThatIsNotTheTotalOfTheLines() {
+		// Given an order and a total that does not match its lines
+		Order order = OrderMother.random();
+		Total otherTotal = Total.of(PriceMother.inEuros("1.00"), QuantityMother.of(1));
+
+		// When the order is rebuilt with that total
+		// Then it is rejected
+		assertRejectedAsTotalMismatch(order.lines().total(), otherTotal,
+				() -> OrderMother.withTotal(order, otherTotal));
+	}
+
+	@Test
+	void acceptsTotalOfOtherLines() {
+		// Given other lines
+		OrderLines lines = OrderLinesMother.random();
+
+		// When an order is rebuilt with them and their total
+		// Then it is accepted
+		OrderMother.withLines(OrderMother.random(), lines, lines.total());
+	}
+
+	@Test
+	void rejectsUpdateBeforeCreation() {
+		// Given an order and a moment before its creation
+		Order order = OrderMother.random();
+		UpdatedAt before = UpdatedAtMother.at(order.createdAt().value().minusSeconds(1));
+
+		// When the order is rebuilt as updated at that moment
+		// Then it is rejected
+		assertRejectedAsUpdatedBeforeCreated(before, order.createdAt(),
+				() -> OrderMother.withUpdatedAt(order, before));
+	}
+
+	@Test
+	void rejectsMissingId() {
+		// When an order is rebuilt without id
+		// Then it is rejected
+		assertRejectedAsMissing("id", () -> OrderMother.withId(OrderMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingCustomerId() {
+		// When an order is rebuilt without customer id
+		// Then it is rejected
+		assertRejectedAsMissing("customerId", () -> OrderMother.withCustomerId(OrderMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingStatus() {
+		// When an order is rebuilt without status
+		// Then it is rejected
+		assertRejectedAsMissing("status", () -> OrderMother.withStatus(OrderMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingLines() {
+		// When an order is rebuilt without lines
+		// Then it is rejected
+		Order order = OrderMother.random();
+		assertRejectedAsMissing("lines", () -> OrderMother.withLines(order, null, order.total()));
+	}
+
+	@Test
+	void rejectsMissingTotal() {
+		// When an order is rebuilt without total
+		// Then it is rejected
+		assertRejectedAsMissing("total", () -> OrderMother.withTotal(OrderMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingShippingAddress() {
+		// When an order is rebuilt without shipping address
+		// Then it is rejected
+		assertRejectedAsMissing("shippingAddress", () -> OrderMother.withShippingAddress(OrderMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingCreatedAt() {
+		// When an order is rebuilt without creation moment
+		// Then it is rejected
+		assertRejectedAsMissing("createdAt", () -> OrderMother.withCreatedAt(OrderMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingUpdatedAt() {
+		// When an order is rebuilt without update moment
+		// Then it is rejected
+		assertRejectedAsMissing("updatedAt", () -> OrderMother.withUpdatedAt(OrderMother.random(), null));
+	}
+
+}

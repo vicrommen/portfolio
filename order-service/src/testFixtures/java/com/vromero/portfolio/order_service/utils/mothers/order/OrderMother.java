@@ -1,0 +1,79 @@
+package com.vromero.portfolio.order_service.utils.mothers.order;
+
+import com.vromero.portfolio.order_service.order.domain.Address;
+import com.vromero.portfolio.order_service.order.domain.CancellationReason;
+import com.vromero.portfolio.order_service.order.domain.CreatedAt;
+import com.vromero.portfolio.order_service.order.domain.CustomerId;
+import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.domain.OrderId;
+import com.vromero.portfolio.order_service.order.domain.OrderLines;
+import com.vromero.portfolio.order_service.order.domain.OrderStatus;
+import com.vromero.portfolio.order_service.order.domain.Total;
+import com.vromero.portfolio.order_service.order.domain.UpdatedAt;
+import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
+
+/**
+ * Creates {@link Order} instances for tests, rebuilt through the canonical constructor from the
+ * mothers of its parts. Each {@code withX} method returns the given order with a single part
+ * changed, for scenarios about that part.
+ */
+public final class OrderMother {
+
+	private OrderMother() {
+	}
+
+	/** A pending order with two lines, created and updated at the same moment. */
+	public static Order random() {
+		OrderLines lines = OrderLinesMother.random();
+		CreatedAt createdAt = CreatedAtMother.at(InstantMother.past());
+		return new Order(OrderIdMother.random(), CustomerIdMother.random(), OrderStatus.PENDING, lines,
+				lines.total(), AddressMother.random(), null, createdAt, UpdatedAtMother.at(InstantMother.past()));
+	}
+
+	public static Order withId(Order order, OrderId id) {
+		return new Order(id, order.customerId(), order.status(), order.lines(), order.total(),
+				order.shippingAddress(), order.cancellationReason(), order.createdAt(), order.updatedAt());
+	}
+
+	public static Order withCustomerId(Order order, CustomerId customerId) {
+		return new Order(order.id(), customerId, order.status(), order.lines(), order.total(),
+				order.shippingAddress(), order.cancellationReason(), order.createdAt(), order.updatedAt());
+	}
+
+	public static Order withStatus(Order order, OrderStatus status) {
+		return new Order(order.id(), order.customerId(), status, order.lines(), order.total(),
+				order.shippingAddress(), order.cancellationReason(), order.createdAt(), order.updatedAt());
+	}
+
+	/** The given order with other lines and the given total, which may not match them. */
+	public static Order withLines(Order order, OrderLines lines, Total total) {
+		return new Order(order.id(), order.customerId(), order.status(), lines, total, order.shippingAddress(),
+				order.cancellationReason(), order.createdAt(), order.updatedAt());
+	}
+
+	public static Order withTotal(Order order, Total total) {
+		return new Order(order.id(), order.customerId(), order.status(), order.lines(), total,
+				order.shippingAddress(), order.cancellationReason(), order.createdAt(), order.updatedAt());
+	}
+
+	public static Order withShippingAddress(Order order, Address shippingAddress) {
+		return new Order(order.id(), order.customerId(), order.status(), order.lines(), order.total(),
+				shippingAddress, order.cancellationReason(), order.createdAt(), order.updatedAt());
+	}
+
+	public static Order withCancellationReason(Order order, CancellationReason cancellationReason) {
+		return new Order(order.id(), order.customerId(), order.status(), order.lines(), order.total(),
+				order.shippingAddress(), cancellationReason, order.createdAt(), order.updatedAt());
+	}
+
+	public static Order withCreatedAt(Order order, CreatedAt createdAt) {
+		return new Order(order.id(), order.customerId(), order.status(), order.lines(), order.total(),
+				order.shippingAddress(), order.cancellationReason(), createdAt, order.updatedAt());
+	}
+
+	public static Order withUpdatedAt(Order order, UpdatedAt updatedAt) {
+		return new Order(order.id(), order.customerId(), order.status(), order.lines(), order.total(),
+				order.shippingAddress(), order.cancellationReason(), order.createdAt(), updatedAt);
+	}
+
+}
