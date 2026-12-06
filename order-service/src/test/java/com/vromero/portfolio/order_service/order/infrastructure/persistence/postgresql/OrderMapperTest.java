@@ -6,7 +6,6 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Quantit
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -21,12 +20,9 @@ import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
-import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 
 class OrderMapperTest {
-
-	private final Clock clock = InstantMother.fixedClock();
 
 	@Test
 	void rebuildsAnOrderWithEveryPart() {
@@ -34,7 +30,7 @@ class OrderMapperTest {
 		Order order = OrderMother.withShippingAddress(OrderMother.random(), AddressMother.inSpain());
 
 		// When it is mapped to an entity and back
-		Order rebuilt = OrderMapper.toDomain(OrderMapper.toEntity(order), clock);
+		Order rebuilt = OrderMapper.toDomain(OrderMapper.toEntity(order));
 
 		// Then every part is kept
 		assertSameState(order, rebuilt);
@@ -48,7 +44,7 @@ class OrderMapperTest {
 
 		// When it is mapped to an entity and back
 		OrderEntity entity = OrderMapper.toEntity(order);
-		Order rebuilt = OrderMapper.toDomain(entity, clock);
+		Order rebuilt = OrderMapper.toDomain(entity);
 
 		// Then the missing parts are stored as null and rebuilt as missing
 		assertThat(entity.getShippingLine2()).isNull();
@@ -64,7 +60,7 @@ class OrderMapperTest {
 		Order order = OrderMother.withStatus(OrderMother.random(), OrderStatus.CANCELLED);
 
 		// When it is mapped to an entity and back
-		Order rebuilt = OrderMapper.toDomain(OrderMapper.toEntity(order), clock);
+		Order rebuilt = OrderMapper.toDomain(OrderMapper.toEntity(order));
 
 		// Then the reason is kept
 		assertSameState(order, rebuilt);
@@ -76,7 +72,7 @@ class OrderMapperTest {
 		Order order = OrderMother.withStatus(OrderMother.random(), OrderStatus.REJECTED);
 
 		// When it is mapped to an entity and back
-		Order rebuilt = OrderMapper.toDomain(OrderMapper.toEntity(order), clock);
+		Order rebuilt = OrderMapper.toDomain(OrderMapper.toEntity(order));
 
 		// Then the reason is kept
 		assertSameState(order, rebuilt);
@@ -129,7 +125,7 @@ class OrderMapperTest {
 		// When it is rebuilt
 		// Then it is rejected because of the total
 		assertRejectedAsTotalMismatch(order.total(), Total.of(entity.getTotalAmount(), order.total().currency()),
-				() -> OrderMapper.toDomain(entity, clock));
+				() -> OrderMapper.toDomain(entity));
 	}
 
 	@Test
@@ -143,7 +139,7 @@ class OrderMapperTest {
 
 		// When it is rebuilt
 		// Then it is rejected because of the quantity
-		assertRejectedAsBelowMinimum(quantity, () -> OrderMapper.toDomain(entity, clock));
+		assertRejectedAsBelowMinimum(quantity, () -> OrderMapper.toDomain(entity));
 	}
 
 	private static Order withSingleLineOf(String unitPrice) {

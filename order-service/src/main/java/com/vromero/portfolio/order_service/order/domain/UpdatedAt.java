@@ -34,6 +34,14 @@ public final class UpdatedAt extends InstantValue {
 	}
 
 	/**
+	 * A moment rebuilt from persistence. It is not checked against the current moment: it was valid
+	 * when it was stored.
+	 */
+	public static UpdatedAt restore(Instant value) {
+		return new UpdatedAt(value);
+	}
+
+	/**
 	 * Rejects this moment if it is before the creation of the order. The order calls it whenever it
 	 * holds both moments, so the rule and its message are defined only here.
 	 */
