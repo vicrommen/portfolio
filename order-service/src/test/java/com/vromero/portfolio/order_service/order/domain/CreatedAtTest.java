@@ -5,6 +5,8 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Created
 import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertRejectedAsFuture;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertRejectedAsNull;
 
+import static com.vromero.portfolio.shared_kernel.utils.assertions.InstantValueAssertions.assertCreatedFromTruncated;
+
 import java.time.Clock;
 import java.time.Instant;
 
@@ -36,6 +38,18 @@ class CreatedAtTest {
 
 		// Then it holds that moment
 		assertCreatedFrom(value, createdAt);
+	}
+
+	@Test
+	void truncatesTheMomentToMicroseconds() {
+		// Given a past moment with nanoseconds
+		Instant value = InstantMother.withNanoseconds();
+
+		// When a CreatedAt is created from it
+		CreatedAt createdAt = CreatedAt.of(value, clock);
+
+		// Then it holds the moment truncated to microseconds
+		assertCreatedFromTruncated(value, createdAt);
 	}
 
 	@Test

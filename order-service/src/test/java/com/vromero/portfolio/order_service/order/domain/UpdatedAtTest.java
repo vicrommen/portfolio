@@ -7,6 +7,8 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Updated
 import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertRejectedAsNull;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 
+import static com.vromero.portfolio.shared_kernel.utils.assertions.InstantValueAssertions.assertCreatedFromTruncated;
+
 import java.time.Clock;
 import java.time.Instant;
 
@@ -39,6 +41,18 @@ class UpdatedAtTest {
 
 		// Then it holds that moment
 		assertCreatedFrom(value, updatedAt);
+	}
+
+	@Test
+	void truncatesTheMomentToMicroseconds() {
+		// Given a past moment with nanoseconds
+		Instant value = InstantMother.withNanoseconds();
+
+		// When a UpdatedAt is created from it
+		UpdatedAt updatedAt = UpdatedAt.of(value, clock);
+
+		// Then it holds the moment truncated to microseconds
+		assertCreatedFromTruncated(value, updatedAt);
 	}
 
 	@Test

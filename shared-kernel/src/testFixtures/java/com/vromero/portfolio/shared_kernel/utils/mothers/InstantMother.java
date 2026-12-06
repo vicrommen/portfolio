@@ -25,9 +25,9 @@ public final class InstantMother {
 		return NOW;
 	}
 
-	/** A moment with nanoseconds, more precise than the microseconds the domain keeps. */
+	/** A moment before now with nanoseconds, more precise than the microseconds the domain keeps. */
 	public static Instant withNanoseconds() {
-		return NOW.plusNanos(123_456_789);
+		return past().plusNanos(123_456_789);
 	}
 
 	public static Instant past() {

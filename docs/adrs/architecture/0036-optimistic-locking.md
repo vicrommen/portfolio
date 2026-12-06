@@ -69,6 +69,7 @@ Order confirmed = with(order -> order.status(OrderStatus.CONFIRMED).version(vers
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java): the version every aggregate carries.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/VersionConflictException.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/VersionConflictException.java): the conflict thrown by write repositories.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): `place` creates the initial version and every operation keeps it.
 
 ## Related ADRs
 

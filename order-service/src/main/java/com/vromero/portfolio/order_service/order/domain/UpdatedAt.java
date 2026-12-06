@@ -4,18 +4,18 @@ import java.time.Clock;
 import java.time.Instant;
 
 import com.vromero.portfolio.shared_kernel.domain.Instants;
-import com.vromero.portfolio.shared_kernel.domain.Validations;
-import com.vromero.portfolio.shared_kernel.domain.Value;
+import com.vromero.portfolio.shared_kernel.domain.InstantValue;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 
 /**
  * Moment an order was last updated.
  * <p>
- * Invariant: a non-null moment that is not in the future. The current moment is read from the
- * given {@link Clock}, so it is checked by the factory methods once the value is created.
+ * Invariant: a non-null moment, truncated to microseconds (ADR-0040), that is not in the future.
+ * The current moment is read from the given {@link Clock}, so it is checked by the factory methods
+ * once the value is created.
  */
 @ValueObjectName("updatedAt")
-public final class UpdatedAt extends Value<Instant> {
+public final class UpdatedAt extends InstantValue {
 
 	private UpdatedAt(Instant value) {
 		super(value);
@@ -31,11 +31,6 @@ public final class UpdatedAt extends Value<Instant> {
 		UpdatedAt updatedAt = new UpdatedAt(value);
 		Instants.requireNotInFuture(updatedAt, clock);
 		return updatedAt;
-	}
-
-	@Override
-	protected void validate() {
-		Validations.requireNonNull(this);
 	}
 
 	/**
