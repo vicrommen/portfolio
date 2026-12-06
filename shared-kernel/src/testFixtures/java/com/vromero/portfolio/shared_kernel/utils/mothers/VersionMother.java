@@ -12,11 +12,6 @@ public final class VersionMother {
 	private VersionMother() {
 	}
 
-	/** Version of an aggregate that has never been stored. */
-	public static Version initial() {
-		return Version.initial();
-	}
-
 	/** Version of an aggregate that has been stored and changed a few times. */
 	public static Version stored() {
 		return Version.of(STORED);

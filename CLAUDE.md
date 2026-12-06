@@ -87,6 +87,7 @@ Technical decisions are recorded as ADRs.
 - [0034 - Migration naming](docs/adrs/infrastructure/database/0034-migration-naming.md)
 - [0037 - Persistence mappers](docs/adrs/infrastructure/database/0037-persistence-mappers.md)
 - [0038 - Native queries](docs/adrs/infrastructure/database/0038-native-queries.md)
+- [0041 - Spring Data repositories](docs/adrs/infrastructure/database/0041-spring-data-repositories.md)
 
 #### testing
 

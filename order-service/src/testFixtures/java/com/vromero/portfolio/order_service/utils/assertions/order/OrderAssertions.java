@@ -29,7 +29,6 @@ import com.vromero.portfolio.order_service.order.domain.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
-import com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssertions;
 
 /**
  * Reusable assertions for {@link Order}.
@@ -40,8 +39,8 @@ public final class OrderAssertions {
 	}
 
 	/**
-	 * The order is a newly placed one: pending, at the initial version, with the given parts, the
-	 * total of its lines, no reasons, and created and updated at the given moment.
+	 * The order is a newly placed one: pending, without a version, with the given parts, the total of
+	 * its lines, no reasons, and created and updated at the given moment.
 	 */
 	public static void assertPlaced(CustomerId customerId, OrderLines lines, Address shippingAddress, Instant now,
 			Order actual) {
@@ -55,7 +54,7 @@ public final class OrderAssertions {
 		assertThat(actual.rejectionReason()).isNull();
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 		assertThat(actual.updatedAt().value()).isEqualTo(now);
-		VersionAssertions.assertIsInitial(actual.version());
+		assertThat(actual.version()).isNull();
 	}
 
 	/** The result is a change whose event records that the order was placed, with its data. */

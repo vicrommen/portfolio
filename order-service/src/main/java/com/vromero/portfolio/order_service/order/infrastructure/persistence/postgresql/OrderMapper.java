@@ -38,8 +38,8 @@ import com.vromero.portfolio.shared_kernel.domain.Version;
  * order (for example, a total that is not the total of the lines) fails instead of entering the
  * domain.
  * <p>
- * The {@link Version#initial() initial} version is mapped to {@code null}, so that the entity is
- * inserted as a new one; any other version is mapped as it is.
+ * The version is mapped as it is: an order that has never been stored has none, and neither has its
+ * entity, so it is inserted as a new one.
  */
 final class OrderMapper {
 
@@ -54,7 +54,7 @@ final class OrderMapper {
 				address.city().value(), valueOrNull(address.region()), address.postalCode().value(),
 				address.country().code(), valueOrNull(order.cancellationReason()),
 				valueOrNull(order.rejectionReason()), order.createdAt().value(), order.updatedAt().value(),
-				order.version().isInitial() ? null : order.version().value());
+				valueOrNull(order.version()));
 	}
 
 	static Order toDomain(OrderEntity entity) {
@@ -64,7 +64,7 @@ final class OrderMapper {
 				toAddress(entity), mapOrNull(entity.getCancellationReason(), CancellationReason::of),
 				mapOrNull(entity.getRejectionReason(), RejectionReason::of),
 				CreatedAt.restore(entity.getCreatedAt()), UpdatedAt.restore(entity.getUpdatedAt()),
-				Version.of(entity.getVersion()));
+				mapOrNull(entity.getVersion(), Version::of));
 	}
 
 	private static OrderLineJson toJson(OrderLine line) {

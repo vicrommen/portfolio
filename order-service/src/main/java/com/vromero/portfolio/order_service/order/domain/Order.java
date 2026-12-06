@@ -23,15 +23,15 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * <p>
  * Invariants:
  * <ul>
- * <li>Every part is mandatory except the reasons ({@code null} when absent): the cancellation
- * reason is mandatory once the cancellation has been requested, and the rejection reason once the
- * order has been rejected.</li>
+ * <li>Every part is mandatory except the reasons and the version ({@code null} when absent): the
+ * cancellation reason is mandatory once the cancellation has been requested, and the rejection
+ * reason once the order has been rejected.</li>
  * <li>The total is always the total of the lines. It is stored so that orders can be filtered by
  * it, and checked against the lines.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
- * <li>The version is mandatory. The order carries it without comparing or changing it: new orders
- * are at the initial version, every operation keeps it, and only the persistence adapters set
- * another one when they store or rebuild the order (ADR-0036).</li>
+ * <li>The version is {@code null} until the order is stored. The order carries it without comparing
+ * or changing it: new orders have none, every operation keeps it, and only the persistence adapters
+ * set another one when they store or rebuild the order (ADR-0036).</li>
  * </ul>
  * Orders are equal by identity: two instances with the same id are the same order, whatever their
  * state.
@@ -52,7 +52,6 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	private static final String UPDATED_AT = "updatedAt";
 	private static final String CANCELLATION_REASON = "cancellationReason";
 	private static final String REJECTION_REASON = "rejectionReason";
-	private static final String VERSION = "version";
 
 	/** Statuses in which the order has not been shipped yet, so its shipping address can change. */
 	private static final Set<OrderStatus> SHIPPING_ADDRESS_CHANGEABLE = EnumSet.of(OrderStatus.PENDING,
@@ -75,7 +74,6 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		requireNonNull(ValueUtils.of(SHIPPING_ADDRESS, shippingAddress));
 		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
 		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
-		requireNonNull(ValueUtils.of(VERSION, version));
 		if (CANCELLATION.contains(status)) {
 			requireNonNull(ValueUtils.of(CANCELLATION_REASON, cancellationReason));
 		}
@@ -87,7 +85,7 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	}
 
 	/**
-	 * Places a new order: pending, at the initial version, with a newly generated id, the total of its
+	 * Places a new order: pending, without a version, with a newly generated id, the total of its
 	 * lines and no reasons. It is created and updated at the current moment of the clock, read once so
 	 * that both moments are the same. Emits {@link OrderPlaced}.
 	 * <p>
@@ -100,7 +98,7 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		CreatedAt createdAt = CreatedAt.now(clock);
 		UpdatedAt updatedAt = UpdatedAt.of(createdAt.value(), clock);
 		Order order = new Order(OrderId.generate(), customerId, OrderStatus.PENDING, lines, lines.total(),
-				shippingAddress, null, null, createdAt, updatedAt, Version.initial());
+				shippingAddress, null, null, createdAt, updatedAt, null);
 		return Result.changed(order, OrderPlaced.of(order));
 	}
 

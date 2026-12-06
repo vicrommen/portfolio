@@ -13,7 +13,6 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 - Every exception thrown by the domain extends `DomainException` (shared kernel), an unchecked exception that carries a stable, machine-readable error code (`code()`) in addition to its message.
 - Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`.
 - Operations that break a business rule, although their values are valid (for example, an operation that the current status of an aggregate does not allow), throw a subclass of `BusinessRuleViolationException`, which extends `DomainException`.
-- Saving an aggregate that is no longer at its stored version (an optimistic locking conflict) throws `VersionConflictException`, which extends `DomainException`: the operation was valid on the state it was given, but that state is no longer the stored one ([ADR-0036](0036-optimistic-locking.md)). Write repositories throw it, so callers do not depend on the exceptions of the persistence technology.
 - There is one subclass per kind of error. Each one defines its code in a `CODE` constant and builds its own message, so no `throw` repeats them:
 
   | Exception                        | Module        | Code                                            |
@@ -30,7 +29,6 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `EmptyValueException`            | shared kernel | `value.empty`                                   |
   | `CurrencyMismatchException`      | shared kernel | `value.currency-mismatch`                       |
   | `BusinessRuleViolationException` | shared kernel | (none: base class, codes are set by subclasses) |
-  | `VersionConflictException`       | shared kernel | `aggregate.version-conflict`                    |
   | `InvalidPostalCodeException`     | order-service | `value.invalid-postal-code`                     |
   | `UnsupportedCountryException`    | order-service | `value.unsupported-country`                     |
   | `UpdatedBeforeCreatedException`  | order-service | `value.updated-before-created`                  |
@@ -85,4 +83,3 @@ throw new IllegalArgumentException(name + " must not be blank");
 - [ADR-0027: Public names in error messages](0027-public-names-in-error-messages.md)
 - [ADR-0017: Shared kernel](0017-shared-kernel.md)
 - [ADR-0023: Shared test fixtures](../testing/0023-shared-test-fixtures.md)
-- [ADR-0036: Optimistic locking](0036-optimistic-locking.md)

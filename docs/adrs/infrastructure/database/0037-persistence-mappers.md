@@ -10,14 +10,14 @@ Aggregates are immutable records built from value objects and free of frameworks
 
 ## Decision
 
-- Each aggregate has a persistence entity, `<Aggregate>Entity`, in the package of its adapter (`infrastructure/persistence/<technology>/`). JPA annotations appear only there. The entity is mutable, as JPA requires, has no logic and never leaves the adapter.
+- Each aggregate has a persistence entity, `<Aggregate>Entity`, in the package of its adapter (`infrastructure/persistence/<technology>/`). JPA annotations appear only there. The entity is mutable, as JPA requires, has no logic and never leaves the adapter: it is package-private, so only the classes of that package (the mapper, the adapters, the Spring Data repository of [ADR-0041](0041-spring-data-repositories.md) and their tests) can use it.
 - Each aggregate has a mapper, `<Aggregate>Mapper`, in the same package: a `final` class without state, with two static methods, `toEntity(Aggregate)` and `toDomain(Entity)`. It is written by hand, without mapping libraries.
 - `toDomain` rebuilds the aggregate with its canonical constructor and the factory methods of its value objects, so every invariant is validated when it is loaded and corrupt data fails instead of entering the domain.
-- The version of the aggregate ([ADR-0036](../../architecture/0036-optimistic-locking.md)) is a `@Version Long` in the entity. `Version.initial()` is mapped to `null`, which Spring Data treats as a new entity (`persist` instead of `merge`); any other version is mapped as is, in both directions. A primitive version is not used: Spring Data would then decide by the id, which the domain always generates, and `merge` would silently insert an aggregate that is not stored instead of failing with a conflict.
+- The version of the aggregate ([ADR-0036](../../architecture/0036-optimistic-locking.md)) is a `@Version Long` in the entity. The version is mapped as is, in both directions: an aggregate that has never been stored has no version, and its entity has `null`, which Spring Data treats as a new entity (`persist` instead of `merge`). A primitive version is not used: Spring Data would then decide by the id, which the domain always generates, and `merge` would silently insert an aggregate that is not stored instead of failing with a conflict.
 - Each mapper has a unit test, `<Aggregate>MapperTest` in `src/test` ([ADR-0022](../../testing/0022-separate-test-suites.md)), built with object mothers and custom assertions ([ADR-0020](../../testing/0020-object-mothers.md), [ADR-0021](../../testing/0021-custom-assertions.md)). It covers at least:
   - The round trip (aggregate to entity and back), compared part by part, since aggregates are equal by id.
   - Optional parts that are absent.
-  - The initial version mapped to `null`, and a stored version kept.
+  - A missing version mapped to `null`, and a stored version kept.
   - Invalid stored data that is rejected when loaded.
 
 ## Consequences
@@ -38,13 +38,12 @@ final class OrderMapper {
     }
 
     static OrderEntity toEntity(Order order) {
-        Long version = order.version().equals(Version.initial()) ? null : order.version().value();
-        return new OrderEntity(order.id().value(), /* ... */, version);
+        return new OrderEntity(order.id().value(), /* ... */, valueOrNull(order.version()));
     }
 
     static Order toDomain(OrderEntity entity) {
         return new Order(OrderId.of(entity.getId()), /* ... */,
-                CreatedAt.restore(entity.getCreatedAt()), /* ... */, Version.of(entity.getVersion()));
+                CreatedAt.restore(entity.getCreatedAt()), /* ... */, mapOrNull(entity.getVersion(), Version::of));
     }
 }
 ```
@@ -80,7 +79,7 @@ class OrderMapper {
 
 ## Real world examples
 
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapper.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapper.java): static mapper that rebuilds the order through its constructor and maps the initial version to `null`.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapper.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapper.java): static mapper that rebuilds the order through its constructor and maps the missing version of a new order to `null`.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderEntity.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderEntity.java): entity with a `Long` version and a JSON column.
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapperTest.java](../../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapperTest.java): round trip, missing optional parts, versions and invalid stored data.
 
@@ -91,4 +90,5 @@ class OrderMapper {
 - [ADR-0032: Time in the domain](../../architecture/0032-time-in-the-domain.md)
 - [ADR-0035: Repositories](../../architecture/0035-repositories.md)
 - [ADR-0036: Optimistic locking](../../architecture/0036-optimistic-locking.md)
+- [ADR-0041: Spring Data repositories](0041-spring-data-repositories.md)
 - [ADR-0022: Separate test suites](../../testing/0022-separate-test-suites.md)

@@ -19,7 +19,7 @@ class ResultTest {
 	@Test
 	void changedHoldsTheNewAggregateAndItsEvent() {
 		// Given an aggregate and the event of its change
-		SampleAggregate aggregate = new SampleAggregate(new SampleId(IdMother.validValue()), Version.initial());
+		SampleAggregate aggregate = new SampleAggregate(new SampleId(IdMother.validValue()), null);
 		SampleEvent event = new SampleEvent(InstantMother.now());
 
 		// When the result of a change is created
@@ -34,7 +34,7 @@ class ResultTest {
 	@Test
 	void unchangedHoldsTheSameAggregateWithoutEvent() {
 		// Given an aggregate already in the requested state
-		SampleAggregate aggregate = new SampleAggregate(new SampleId(IdMother.validValue()), Version.initial());
+		SampleAggregate aggregate = new SampleAggregate(new SampleId(IdMother.validValue()), null);
 
 		// When the result of an operation that changed nothing is created
 		Result<SampleAggregate, SampleEvent> result = Result.unchanged(aggregate);
@@ -48,7 +48,7 @@ class ResultTest {
 	@Test
 	void rejectsAChangeWithoutEvent() {
 		// Given an aggregate
-		SampleAggregate aggregate = new SampleAggregate(new SampleId(IdMother.validValue()), Version.initial());
+		SampleAggregate aggregate = new SampleAggregate(new SampleId(IdMother.validValue()), null);
 
 		// When the result of a change is created without its event
 		// Then it is rejected as a programming error
