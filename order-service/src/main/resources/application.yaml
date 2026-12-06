@@ -4,3 +4,12 @@ spring:
   threads:
     virtual:
       enabled: true
+  # The schema is changed only by Flyway migrations (ADR-0033); Hibernate only checks that the
+  # entities match it.
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  # Migrations older than the last applied one are rejected (ADR-0034).
+  flyway:
+    out-of-order: false

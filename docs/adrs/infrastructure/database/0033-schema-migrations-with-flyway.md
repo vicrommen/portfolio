@@ -60,7 +60,8 @@ CREATE TABLE orders (
 
 ## Real world examples
 
-None yet.
+- [order-service/src/main/resources/db/migration/V20261206_1340__create_orders.sql](../../../../order-service/src/main/resources/db/migration/V20261206_1340__create_orders.sql): the first migration of a microservice.
+- [order-service/src/main/resources/application.yaml](../../../../order-service/src/main/resources/application.yaml): `ddl-auto: validate`.
 
 ## Related ADRs
 

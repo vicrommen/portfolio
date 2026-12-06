@@ -52,7 +52,8 @@ spring:
 
 ## Real world examples
 
-None yet.
+- [order-service/src/main/resources/db/migration/V20261206_1340__create_orders.sql](../../../../order-service/src/main/resources/db/migration/V20261206_1340__create_orders.sql)
+- [order-service/src/main/resources/application.yaml](../../../../order-service/src/main/resources/application.yaml): `out-of-order: false`.
 
 ## Related ADRs
 
