@@ -64,7 +64,8 @@ Code or text that violates the decision.
 ```
 
 - Sections that do not apply (for example, Real world examples before any code exists) are kept and filled with `None yet.`
-- An accepted ADR is not rewritten to change its decision. A new ADR is created and the old one is marked `Superseded by`.
+- When a decision changes, its ADR is updated in place, including its Context, Consequences and Examples, so that it always describes the decision in force. The git history keeps how it evolved, and the commit message explains why it changed. No date of last change is written in the ADR: git already records it.
+- `Superseded by` is only used when other ADRs replace an ADR as a whole (for example, when its decisions are merged into another ADR or split into several). `Deprecated` marks a decision that is abandoned without a replacement.
 
 Where ADRs live and how they take precedence is defined in [ADR-0002](0002-adr-scope-and-precedence.md).
 
@@ -73,7 +74,8 @@ Where ADRs live and how they take precedence is defined in [ADR-0002](0002-adr-s
 - Readers and AI agents can load only the ADRs relevant to a task, reducing context and token usage.
 - Each decision is independently reviewable in pull requests.
 - The fixed structure keeps all ADRs consistent and complete.
-- The history of decisions is preserved through superseding instead of editing.
+- Each ADR always shows the decision in force; the history of decisions is kept in git.
+- Reading why a decision changed requires the git history, so commit messages that change an ADR must explain the reason.
 - Narrow ADRs are short, easy to apply and can change independently without rewriting unrelated rules.
 - Small decisions still require a full file, and a topic may be spread over several ADRs, which adds some overhead. The category folders and the Related ADRs section keep them discoverable.
 
@@ -131,6 +133,22 @@ docs/adrs/infrastructure/database/
 - Tables are named in plural snake_case...
 - Columns are NOT NULL by default...
 - Varchar columns always declare an explicit length...
+```
+
+### Good: A changed decision updated in place
+
+```text
+git log --oneline -- docs/adrs/testing/0013-shared-containers-for-integration-tests.md
+4c1e2a7 ADR-0013: reuse the container between test classes, startup time was too high
+9b03d51 ADR-0013: shared containers for integration tests
+```
+
+### Bad: A new ADR that only repeats another one with a small change
+
+```text
+docs/adrs/testing/
+    0013-shared-containers-for-integration-tests.md   # Superseded by ADR-0099
+    0099-shared-containers-reused-between-classes.md  # same decision, one rule changed
 ```
 
 ## Real world examples

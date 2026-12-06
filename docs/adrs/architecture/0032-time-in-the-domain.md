@@ -70,3 +70,4 @@ UpdatedAt updatedAt = UpdatedAt.now(clock);
 - [ADR-0014: Hexagonal architecture](0014-hexagonal-architecture.md)
 - [ADR-0016: Value objects](0016-value-objects.md)
 - [ADR-0028: Immutable aggregates](0028-immutable-aggregates.md)
+- [ADR-0040: Instant precision](0040-instant-precision.md)

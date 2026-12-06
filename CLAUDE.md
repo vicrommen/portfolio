@@ -65,6 +65,10 @@ Technical decisions are recorded as ADRs.
 - [0030 - Domain events](docs/adrs/architecture/0030-domain-events.md)
 - [0031 - Idempotent operations](docs/adrs/architecture/0031-idempotent-operations.md)
 - [0032 - Time in the domain](docs/adrs/architecture/0032-time-in-the-domain.md)
+- [0035 - Repositories](docs/adrs/architecture/0035-repositories.md)
+- [0036 - Optimistic locking](docs/adrs/architecture/0036-optimistic-locking.md)
+- [0039 - Search criteria](docs/adrs/architecture/0039-search-criteria.md)
+- [0040 - Instant precision](docs/adrs/architecture/0040-instant-precision.md)
 
 #### infrastructure
 
@@ -76,6 +80,13 @@ Technical decisions are recorded as ADRs.
 - [0009 - Root Compose development environment](docs/adrs/infrastructure/docker/0009-root-compose-development-environment.md)
 - [0010 - Pinned container image versions](docs/adrs/infrastructure/docker/0010-pinned-container-image-versions.md)
 - [0011 - Credentials in environment files](docs/adrs/infrastructure/docker/0011-credentials-in-environment-files.md)
+
+##### infrastructure/database
+
+- [0033 - Schema migrations with Flyway](docs/adrs/infrastructure/database/0033-schema-migrations-with-flyway.md)
+- [0034 - Migration naming](docs/adrs/infrastructure/database/0034-migration-naming.md)
+- [0037 - Persistence mappers](docs/adrs/infrastructure/database/0037-persistence-mappers.md)
+- [0038 - Native queries](docs/adrs/infrastructure/database/0038-native-queries.md)
 
 #### testing
 
