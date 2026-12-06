@@ -12,7 +12,7 @@ Aggregates are immutable records built from value objects and free of frameworks
 
 - Each aggregate has a persistence entity, `<Aggregate>Entity`, in the package of its adapter (`infrastructure/persistence/<technology>/`). JPA annotations appear only there. The entity is mutable, as JPA requires, has no logic and never leaves the adapter.
 - Each aggregate has a mapper, `<Aggregate>Mapper`, in the same package: a `final` class without state, with two static methods, `toEntity(Aggregate)` and `toDomain(Entity)`. It is written by hand, without mapping libraries.
-- `toDomain` rebuilds the aggregate with its canonical constructor and the factory methods of its value objects, so every invariant is validated when it is loaded and corrupt data fails instead of entering the domain. When a value object needs the current moment to be rebuilt (for example, `CreatedAt.of(value, clock)`), `toDomain` receives the `Clock` as its last parameter ([ADR-0032](../../architecture/0032-time-in-the-domain.md)), and the adapter gets it from the `Clock` bean.
+- `toDomain` rebuilds the aggregate with its canonical constructor and the factory methods of its value objects, so every invariant is validated when it is loaded and corrupt data fails instead of entering the domain.
 - The version of the aggregate ([ADR-0036](../../architecture/0036-optimistic-locking.md)) is a `@Version Long` in the entity. `Version.initial()` is mapped to `null`, which Spring Data treats as a new entity (`persist` instead of `merge`); any other version is mapped as is, in both directions. A primitive version is not used: Spring Data would then decide by the id, which the domain always generates, and `merge` would silently insert an aggregate that is not stored instead of failing with a conflict.
 - Each mapper has a unit test, `<Aggregate>MapperTest` in `src/test` ([ADR-0022](../../testing/0022-separate-test-suites.md)), built with object mothers and custom assertions ([ADR-0020](../../testing/0020-object-mothers.md), [ADR-0021](../../testing/0021-custom-assertions.md)). It covers at least:
   - The round trip (aggregate to entity and back), compared part by part, since aggregates are equal by id.
@@ -42,9 +42,9 @@ final class OrderMapper {
         return new OrderEntity(order.id().value(), /* ... */, version);
     }
 
-    static Order toDomain(OrderEntity entity, Clock clock) {
+    static Order toDomain(OrderEntity entity) {
         return new Order(OrderId.of(entity.getId()), /* ... */,
-                CreatedAt.of(entity.getCreatedAt(), clock), /* ... */, Version.of(entity.getVersion()));
+                CreatedAt.restore(entity.getCreatedAt()), /* ... */, Version.of(entity.getVersion()));
     }
 }
 ```

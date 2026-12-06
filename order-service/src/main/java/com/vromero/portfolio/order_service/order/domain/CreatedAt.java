@@ -33,4 +33,12 @@ public final class CreatedAt extends InstantValue {
 		return createdAt;
 	}
 
+	/**
+	 * A moment rebuilt from persistence. It is not checked against the current moment: it was valid
+	 * when it was stored.
+	 */
+	public static CreatedAt restore(Instant value) {
+		return new CreatedAt(value);
+	}
+
 }

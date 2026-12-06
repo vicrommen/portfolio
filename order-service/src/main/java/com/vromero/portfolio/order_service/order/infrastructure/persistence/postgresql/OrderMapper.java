@@ -1,7 +1,6 @@
 package com.vromero.portfolio.order_service.order.infrastructure.persistence.postgresql;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.util.Currency;
 import java.util.List;
 import java.util.function.Function;
@@ -58,16 +57,13 @@ final class OrderMapper {
 				order.version().isInitial() ? null : order.version().value());
 	}
 
-	/**
-	 * Rebuilds the order. The clock is needed to validate that its moments are not in the future.
-	 */
-	static Order toDomain(OrderEntity entity, Clock clock) {
+	static Order toDomain(OrderEntity entity) {
 		return new Order(OrderId.of(entity.getId()), CustomerId.of(entity.getCustomerId()),
 				OrderStatus.valueOf(entity.getStatus()), toLines(entity.getLines()),
 				Total.of(entity.getTotalAmount(), Currency.getInstance(entity.getTotalCurrency())),
 				toAddress(entity), mapOrNull(entity.getCancellationReason(), CancellationReason::of),
 				mapOrNull(entity.getRejectionReason(), RejectionReason::of),
-				CreatedAt.of(entity.getCreatedAt(), clock), UpdatedAt.of(entity.getUpdatedAt(), clock),
+				CreatedAt.restore(entity.getCreatedAt()), UpdatedAt.restore(entity.getUpdatedAt()),
 				Version.of(entity.getVersion()));
 	}
 
