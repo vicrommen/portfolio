@@ -80,7 +80,9 @@ class OrderMapper {
 
 ## Real world examples
 
-None yet.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapper.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapper.java): static mapper that rebuilds the order through its constructor and maps the initial version to `null`.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderEntity.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderEntity.java): entity with a `Long` version and a JSON column.
+- [order-service/src/test/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapperTest.java](../../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderMapperTest.java): round trip, missing optional parts, versions and invalid stored data.
 
 ## Related ADRs
 

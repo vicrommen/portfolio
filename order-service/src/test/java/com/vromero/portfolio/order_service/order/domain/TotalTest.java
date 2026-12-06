@@ -4,8 +4,11 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAs
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertRejectedAsCurrencyMismatch;
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertHasAmount;
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertNotEquals;
+import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertRejectedAsNegative;
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertRejectedAsNullQuantity;
 import static com.vromero.portfolio.order_service.utils.assertions.order.TotalAssertions.assertRejectedAsNullUnitPrice;
+
+import java.math.BigDecimal;
 
 import org.junit.jupiter.api.Test;
 
@@ -38,6 +41,28 @@ class TotalTest {
 
 		// Then it is zero
 		assertHasAmount("0.00", MoneyMother.euro(), total);
+	}
+
+	@Test
+	void rebuildsFromAnAmount() {
+		// Given an amount of 37.50 EUR
+		BigDecimal amount = new BigDecimal("37.50");
+
+		// When the Total is rebuilt from it
+		Total total = Total.of(amount, MoneyMother.euro());
+
+		// Then it holds that amount
+		assertHasAmount("37.50", MoneyMother.euro(), total);
+	}
+
+	@Test
+	void rejectsRebuildingFromANegativeAmount() {
+		// Given a negative amount
+		BigDecimal amount = MoneyMother.negativeAmount();
+
+		// When the Total is rebuilt from it
+		// Then it is rejected as negative
+		assertRejectedAsNegative(amount, () -> Total.of(amount, MoneyMother.euro()));
 	}
 
 	@Test

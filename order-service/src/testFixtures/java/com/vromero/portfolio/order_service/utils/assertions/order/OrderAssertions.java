@@ -269,6 +269,25 @@ public final class OrderAssertions {
 		}).hasMessage(expectedMessage);
 	}
 
+	/**
+	 * Both orders have every part equal, including the version. Orders are equal by id, so
+	 * {@link #assertSameOrder} does not compare their state; this does, for example, to check that an
+	 * order is rebuilt from persistence as it was stored.
+	 */
+	public static void assertSameState(Order expected, Order actual) {
+		assertThat(actual.id()).isEqualTo(expected.id());
+		assertThat(actual.customerId()).isEqualTo(expected.customerId());
+		assertThat(actual.status()).isEqualTo(expected.status());
+		assertThat(actual.lines()).isEqualTo(expected.lines());
+		assertThat(actual.total()).isEqualTo(expected.total());
+		assertThat(actual.shippingAddress()).isEqualTo(expected.shippingAddress());
+		assertThat(actual.cancellationReason()).isEqualTo(expected.cancellationReason());
+		assertThat(actual.rejectionReason()).isEqualTo(expected.rejectionReason());
+		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
+		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt());
+		assertThat(actual.version()).isEqualTo(expected.version());
+	}
+
 	/** Both orders are equal, since they have the same identity. */
 	public static void assertSameOrder(Order expected, Order actual) {
 		assertThat(actual).isEqualTo(expected);
