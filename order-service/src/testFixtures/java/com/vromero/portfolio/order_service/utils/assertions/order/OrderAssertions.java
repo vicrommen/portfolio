@@ -29,6 +29,7 @@ import com.vromero.portfolio.order_service.order.domain.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
+import com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssertions;
 
 /**
  * Reusable assertions for {@link Order}.
@@ -39,8 +40,8 @@ public final class OrderAssertions {
 	}
 
 	/**
-	 * The order is a newly placed one: pending, with the given parts, the total of its lines, no
-	 * reasons, and created and updated at the given moment.
+	 * The order is a newly placed one: pending, at the initial version, with the given parts, the
+	 * total of its lines, no reasons, and created and updated at the given moment.
 	 */
 	public static void assertPlaced(CustomerId customerId, OrderLines lines, Address shippingAddress, Instant now,
 			Order actual) {
@@ -54,6 +55,7 @@ public final class OrderAssertions {
 		assertThat(actual.rejectionReason()).isNull();
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 		assertThat(actual.updatedAt().value()).isEqualTo(now);
+		VersionAssertions.assertIsInitial(actual.version());
 	}
 
 	/** The result is a change whose event records that the order was placed, with its data. */
@@ -87,6 +89,7 @@ public final class OrderAssertions {
 		assertThat(changed.cancellationReason()).isEqualTo(original.cancellationReason());
 		assertThat(changed.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(changed.createdAt()).isEqualTo(original.createdAt());
+		assertThat(changed.version()).isEqualTo(original.version());
 	}
 
 	/** The result is a change whose event records the new shipping address of the order. */
@@ -116,6 +119,7 @@ public final class OrderAssertions {
 		assertThat(confirmed.cancellationReason()).isEqualTo(original.cancellationReason());
 		assertThat(confirmed.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(confirmed.createdAt()).isEqualTo(original.createdAt());
+		assertThat(confirmed.version()).isEqualTo(original.version());
 	}
 
 	/** The result is a change whose event records the confirmation of the order. */
@@ -145,6 +149,7 @@ public final class OrderAssertions {
 		assertThat(rejected.shippingAddress()).isEqualTo(original.shippingAddress());
 		assertThat(rejected.cancellationReason()).isEqualTo(original.cancellationReason());
 		assertThat(rejected.createdAt()).isEqualTo(original.createdAt());
+		assertThat(rejected.version()).isEqualTo(original.version());
 	}
 
 	/** The result is a change whose event records the rejection of the order and its reason. */
@@ -175,6 +180,7 @@ public final class OrderAssertions {
 		assertThat(requested.shippingAddress()).isEqualTo(original.shippingAddress());
 		assertThat(requested.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(requested.createdAt()).isEqualTo(original.createdAt());
+		assertThat(requested.version()).isEqualTo(original.version());
 	}
 
 	/** The result is a change whose event records the requested cancellation and its reason. */
@@ -204,6 +210,7 @@ public final class OrderAssertions {
 		assertThat(cancelled.cancellationReason()).isEqualTo(original.cancellationReason());
 		assertThat(cancelled.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(cancelled.createdAt()).isEqualTo(original.createdAt());
+		assertThat(cancelled.version()).isEqualTo(original.version());
 	}
 
 	/** The result is a change whose event records the cancellation and its reason. */

@@ -32,7 +32,7 @@ class InstantValueTest {
 	void isEqualToTheValueOfTheTruncatedMoment() {
 		// Given a moment with nanoseconds and the same moment truncated to microseconds
 		Instant moment = InstantMother.withNanoseconds();
-		Instant truncated = Instant.parse("2026-01-15T10:00:00.123456Z");
+		Instant truncated = Instant.parse("2026-01-14T10:00:00.123456Z");
 
 		// When a value is created from each of them
 		SampleAt precise = new SampleAt(moment);
