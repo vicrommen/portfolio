@@ -13,10 +13,10 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 /**
  * Total amount of an order line or of several of them.
  * <p>
- * Invariant: it is always calculated, never created from an amount: the unit price multiplied by the
- * quantity, in the currency of the price, or the sum of other totals in the same currency. So a
- * total that does not match what it was calculated from cannot exist. As a consequence, it is never
- * negative.
+ * Invariant: not negative. New totals are calculated: the unit price multiplied by the quantity, in
+ * the currency of the price, or the sum of other totals in the same currency. An existing total can
+ * also be rebuilt from its amount (for example, from persistence); whoever holds it checks that it
+ * matches what it was calculated from, as {@link Order} does with the total of its lines.
  */
 @ValueObjectName(Total.NAME)
 public final class Total extends Money {
@@ -34,6 +34,14 @@ public final class Total extends Money {
 		requireNonNull(ValueUtils.of(QUANTITY, quantity));
 		BigDecimal amount = unitPrice.amount().multiply(BigDecimal.valueOf(quantity.value()));
 		return new Total(amount, unitPrice.currency());
+	}
+
+	/**
+	 * An existing total, rebuilt from its amount and currency (for example, from persistence). It is
+	 * not checked against what it was calculated from: the holder of the total does it.
+	 */
+	public static Total of(BigDecimal amount, Currency currency) {
+		return new Total(amount, currency);
 	}
 
 	/**

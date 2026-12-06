@@ -1,5 +1,6 @@
 package com.vromero.portfolio.order_service.utils.assertions.order;
 
+import java.math.BigDecimal;
 import java.util.Currency;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -7,6 +8,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import com.vromero.portfolio.order_service.order.domain.Total;
 import com.vromero.portfolio.shared_kernel.domain.Money;
 import com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions;
+import com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 
 /**
@@ -24,6 +26,10 @@ public final class TotalAssertions {
 
 	public static void assertNotEquals(Money unexpected, Total actual) {
 		MoneyAssertions.assertNotEquals(unexpected, actual);
+	}
+
+	public static void assertRejectedAsNegative(BigDecimal amount, ThrowingCallable creation) {
+		NumbersAssertions.assertRejectedAsNegative("total", amount, creation);
 	}
 
 	public static void assertRejectedAsNullUnitPrice(ThrowingCallable creation) {
