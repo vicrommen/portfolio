@@ -1,0 +1,69 @@
+# ADR-0033: Schema migrations with Flyway
+
+## Status
+
+Accepted
+
+## Context
+
+The database schema of each microservice changes as the code changes, and every environment (local, tests, Compose, production) must end up with the same schema. If Hibernate generates or updates the schema from the entities, the changes are not reviewed, cannot transform existing data and may differ between environments. If applied migrations are edited, environments that already ran them keep the old version and drift apart.
+
+## Decision
+
+- The schema of every relational database is changed only through [Flyway](https://www.red-gate.com/products/flyway/) migrations, written in SQL, in `src/main/resources/db/migration` of the microservice.
+- Hibernate never creates or changes the schema: `spring.jpa.hibernate.ddl-auto` is `validate`, so the application does not start if an entity does not match the schema.
+- A migration that has been merged into `main` is never modified. Any correction is a new migration.
+- Migrations are named as defined in [ADR-0034](0034-migration-naming.md).
+
+## Consequences
+
+- Every schema change is a reviewed SQL file, applied in the same order in every environment.
+- Migrations can transform existing data, not only the structure.
+- A mismatch between entities and schema is detected at startup, including in integration tests.
+- Schema changes require writing SQL by hand, also for changes Hibernate could infer.
+- A mistake in a merged migration stays in the history and is fixed by a later one.
+
+## Examples
+
+### Good: A change to the schema in a new migration
+
+```sql
+-- V20261210_0915__add_order_notes.sql
+ALTER TABLE orders ADD COLUMN notes VARCHAR(500);
+```
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+```
+
+### Bad: Hibernate changes the schema
+
+```yaml
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: update
+```
+
+### Bad: Editing a migration that has already been merged
+
+```sql
+-- V20261206_1430__create_orders.sql, already applied in other environments
+CREATE TABLE orders (
+    id    UUID PRIMARY KEY,
+    notes VARCHAR(500) -- added afterwards: environments that ran it never get the column
+);
+```
+
+## Real world examples
+
+None yet.
+
+## Related ADRs
+
+- [ADR-0007: Database per microservice](../../architecture/0007-database-per-microservice.md)
+- [ADR-0012: Local development with Testcontainers](../0012-local-development-with-testcontainers.md)
+- [ADR-0034: Migration naming](0034-migration-naming.md)

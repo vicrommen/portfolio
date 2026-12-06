@@ -35,7 +35,7 @@ Read these ADRs; they define the rules this skill applies:
    - In a microservice, use the same category names as the root when the topic matches.
 4. Look for existing ADRs on the same topic, in the root ADR tree and in the target microservice ADR tree, starting with the matching categories:
    - If an ADR covers the topic and the decision is the same, improve it (clarity, examples, real world examples) without changing the decision.
-   - If the decision changes an accepted ADR in the same folder, create a new ADR and mark the old one as `Superseded by` the new one.
+   - If the decision changes an existing ADR, update that ADR in place (Decision, Context, Consequences and Examples), following ADR-0001. Do not create a new ADR that supersedes it; `Superseded by` is only for ADRs replaced as a whole by others.
    - If a microservice ADR contradicts a root ADR, state it explicitly in Context and link the root ADR in Related ADRs as overridden, following ADR-0002.
 5. Pick the next number: the highest number in the whole target ADR root (all categories and subcategories) plus one. Name the file `NNNN-short-kebab-case-title.md`.
 6. Write the ADR following the structure in ADR-0001 exactly, in this order: Status, Context, Decision, Consequences, Examples (Good and Bad), Real world examples, Related ADRs.
