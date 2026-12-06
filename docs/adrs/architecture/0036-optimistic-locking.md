@@ -67,7 +67,8 @@ Order confirmed = with(order -> order.status(OrderStatus.CONFIRMED).version(vers
 
 ## Real world examples
 
-None yet.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java): the version every aggregate carries.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/VersionConflictException.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/VersionConflictException.java): the conflict thrown by write repositories.
 
 ## Related ADRs
 

@@ -21,6 +21,18 @@ public final class Numbers {
 	}
 
 	/**
+	 * Rejects the value if its number is below zero, reading its name and number from the value
+	 * itself.
+	 *
+	 * @throws NegativeValueException if the number is negative
+	 */
+	public static void requireNotNegative(Value<Long> value) {
+		if (value.value() < 0) {
+			throw new NegativeValueException(value.name(), value.value());
+		}
+	}
+
+	/**
 	 * Rejects the value if its number is below the minimum.
 	 *
 	 * @throws ValueTooSmallException if the number is below the minimum
