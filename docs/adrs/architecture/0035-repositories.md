@@ -72,7 +72,8 @@ public interface OrderRepository {
 
 ## Real world examples
 
-None yet.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderRepository.java): write port, with the conflicts it reports.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderQueryRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderQueryRepository.java): read port.
 
 ## Related ADRs
 
