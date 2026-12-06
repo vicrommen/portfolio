@@ -81,4 +81,24 @@ class CreatedAtTest {
 		assertRejectedAsFuture(value, () -> CreatedAt.of(value, clock));
 	}
 
+	@Test
+	void restoresAMomentEvenIfItIsInTheFuture() {
+		// Given a stored moment that is after now
+		Instant value = InstantMother.future();
+
+		// When a CreatedAt is restored from it
+		CreatedAt restored = CreatedAt.restore(value);
+
+		// Then it holds that moment, because it was valid when it was stored
+		assertCreatedFrom(value, restored);
+	}
+
+	@Test
+	void rejectsNullMomentWhenRestoring() {
+		// Given no stored moment
+		// When a CreatedAt is restored from it
+		// Then it is rejected as null
+		assertRejectedAsNull(() -> CreatedAt.restore(null));
+	}
+
 }

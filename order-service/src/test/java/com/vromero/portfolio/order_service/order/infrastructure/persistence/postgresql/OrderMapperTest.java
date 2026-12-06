@@ -79,9 +79,9 @@ class OrderMapperTest {
 	}
 
 	@Test
-	void mapsTheInitialVersionToNull() {
-		// Given an order that has never been stored
-		Order order = OrderMother.withVersion(OrderMother.random(), VersionMother.initial());
+	void keepsTheMissingVersionOfANewOrder() {
+		// Given an order that has never been stored, so it has no version
+		Order order = OrderMother.withVersion(OrderMother.random(), null);
 
 		// When it is mapped to an entity
 		OrderEntity entity = OrderMapper.toEntity(order);

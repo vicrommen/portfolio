@@ -25,7 +25,7 @@ import jakarta.persistence.Version;
  */
 @Entity
 @Table(name = "orders")
-public class OrderEntity {
+class OrderEntity {
 
 	@Id
 	private UUID id;

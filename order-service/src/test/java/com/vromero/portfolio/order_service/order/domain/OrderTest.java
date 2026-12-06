@@ -274,12 +274,6 @@ class OrderTest {
 		assertRejectedAsMissing("updatedAt", () -> OrderMother.withUpdatedAt(OrderMother.random(), null));
 	}
 
-	@Test
-	void rejectsMissingVersion() {
-		// When an order is rebuilt without version
-		// Then it is rejected
-		assertRejectedAsMissing("version", () -> OrderMother.withVersion(OrderMother.random(), null));
-	}
 
 	@ParameterizedTest
 	@EnumSource(names = { "PENDING", "CONFIRMED" })

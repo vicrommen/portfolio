@@ -15,7 +15,7 @@ Aggregates must be stored and loaded without the domain depending on the persist
   - `<Aggregate>QueryRepository` (read side): `findById(id)`, returning `Optional<Aggregate>`, and `search(Criteria)`, returning `Page<Aggregate>` ([ADR-0039](0039-search-criteria.md)). It returns aggregates rebuilt from persistence, without events. Projections or read models are added when a use case needs them.
 - A use case that changes an aggregate loads it with the query repository, runs the operation and, only if the result is `changed` ([ADR-0029](0029-operation-results.md)), saves it with the write repository, going on with the aggregate that `save` returns.
 - Adapters live in `infrastructure/persistence/<technology>/` and are named `<Technology><Aggregate>Repository` and `<Technology><Aggregate>QueryRepository` (for example, `PostgreSqlOrderRepository`).
-- Framework repositories (for example, a Spring Data `<Aggregate>JpaRepository`) are a detail of the adapters: the application layer never uses them.
+- Framework repositories (for example, a Spring Data `<Aggregate>JpaRepository`) are a detail of the adapters: the application layer never uses them ([ADR-0041](../infrastructure/database/0041-spring-data-repositories.md)).
 - Adapters are tested with integration tests against the real database, started with Testcontainers ([ADR-0013](../testing/0013-shared-containers-for-integration-tests.md)). In-memory databases (such as H2) and mocked databases are not used.
 
 ## Consequences
@@ -74,6 +74,7 @@ public interface OrderRepository {
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderRepository.java): write port, with the conflicts it reports.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderQueryRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderQueryRepository.java): read port.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java): write adapter, which implements the write port with Spring Data JPA.
 
 ## Related ADRs
 
@@ -83,4 +84,5 @@ public interface OrderRepository {
 - [ADR-0029: Operation results](0029-operation-results.md)
 - [ADR-0036: Optimistic locking](0036-optimistic-locking.md)
 - [ADR-0039: Search criteria](0039-search-criteria.md)
+- [ADR-0041: Spring Data repositories](../infrastructure/database/0041-spring-data-repositories.md)
 - [ADR-0013: Shared containers for integration tests](../testing/0013-shared-containers-for-integration-tests.md)

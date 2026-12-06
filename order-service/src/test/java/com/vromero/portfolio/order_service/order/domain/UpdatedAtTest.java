@@ -85,6 +85,26 @@ class UpdatedAtTest {
 	}
 
 	@Test
+	void restoresAMomentEvenIfItIsInTheFuture() {
+		// Given a stored moment that is after now
+		Instant value = InstantMother.future();
+
+		// When a UpdatedAt is restored from it
+		UpdatedAt restored = UpdatedAt.restore(value);
+
+		// Then it holds that moment, because it was valid when it was stored
+		assertCreatedFrom(value, restored);
+	}
+
+	@Test
+	void rejectsNullMomentWhenRestoring() {
+		// Given no stored moment
+		// When a UpdatedAt is restored from it
+		// Then it is rejected as null
+		assertRejectedAsNull(() -> UpdatedAt.restore(null));
+	}
+
+	@Test
 	void acceptsUpdateAtTheMomentOfCreation() {
 		// Given an order created and updated at the same moment
 		CreatedAt createdAt = CreatedAtMother.at(InstantMother.past());
