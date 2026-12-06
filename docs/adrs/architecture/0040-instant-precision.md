@@ -54,7 +54,7 @@ assertThat(loaded.createdAt().value()).isCloseTo(saved.createdAt().value(), with
 
 ## Real world examples
 
-None yet.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/InstantValue.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/InstantValue.java): base class that truncates moments to microseconds.
 
 ## Related ADRs
 

@@ -34,6 +34,20 @@ class NumbersTest {
 	}
 
 	@Test
+	void acceptsZeroAsANotNegativeNumber() {
+		// When zero is required not to be negative
+		// Then it is accepted
+		assertThatNoException().isThrownBy(() -> Numbers.requireNotNegative(ValueUtils.of("sample", 0L)));
+	}
+
+	@Test
+	void rejectsANegativeNumber() {
+		// When a number below zero is required not to be negative
+		// Then it is rejected, named after the value
+		assertRejectedAsNegative("sample", -1L, () -> Numbers.requireNotNegative(ValueUtils.of("sample", -1L)));
+	}
+
+	@Test
 	void acceptsTheMinimum() {
 		// When the minimum is required to be at least the minimum
 		// Then it is accepted
