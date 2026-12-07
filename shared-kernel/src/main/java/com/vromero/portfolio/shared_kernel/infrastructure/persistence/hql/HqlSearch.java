@@ -95,7 +95,7 @@ public final class HqlSearch {
 	/** The pattern of {@code CONTAINS}: the text anywhere, with its own wildcards escaped. */
 	private static String contains(Field field, Object value) {
 		if (!(value instanceof String text)) {
-			throw new IllegalStateException("CONTAINS on " + field + " needs a converter that returns text");
+			throw new IllegalStateException("CONTAINS on " + field + " needs a parser that returns text");
 		}
 		String escaped = text.replace(String.valueOf(LIKE_ESCAPE), "" + LIKE_ESCAPE + LIKE_ESCAPE)
 				.replace("%", LIKE_ESCAPE + "%")
