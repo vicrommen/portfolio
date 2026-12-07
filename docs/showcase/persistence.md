@@ -42,7 +42,7 @@ Each microservice owns its database. The domain only knows two ports per aggrega
    ./gradlew architectureTest
    ```
 
-   Expected: `BUILD FAILED`, with a violation of the rule that Spring Data repositories are not public. Undo the change with `git checkout -- src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderJpaRepository.java`.
+   Expected: `BUILD FAILED`, with `PersistenceArchTest > ... > springDataRepositoriesAreOnlyVisibleInTheirAdapterPackage FAILED`. Undo the change with `git checkout -- src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderJpaRepository.java`.
 
 ## Schema migrations with Flyway
 
