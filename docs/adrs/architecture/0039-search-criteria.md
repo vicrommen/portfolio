@@ -22,7 +22,7 @@ Aggregates have to be listed with filters, ordered and paginated. A query method
 - The searchable fields of an aggregate are declared once, in a white list next to its adapter: `<Aggregate><Technology>FieldsWhiteList` (for example, `OrderPostgreSqlFieldsWhiteList`). For each field it declares:
   - Its public name and its path in the database.
   - The operators it supports, and whether it can be sorted by.
-  - A converter that validates each value with the value object of the field, so invalid values fail with the codes of the domain.
+  - A `ValueParser` that reads the raw text as the type the value object of the field takes (`ValueParser.uuid`, `instant`, `enumeration`) and then validates it with the value object (for example, `ValueParser.uuid(CustomerId::of)`), so invalid values fail with the codes of the domain. A text that cannot be read is named after the field (`value.invalid-uuid`, `value.invalid-instant`, `value.unknown`); a value the value object rejects fails with the codes of the value object. Value objects do not parse text themselves.
   - Whether text is compared ignoring case.
 - A filter on a field that is not in the white list, or with an operator its field does not support, is rejected with an `InvalidValueException` (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`). So is a sort on a field that is not in the white list or cannot be sorted by (`criteria.sort.field-unsupported`). These exceptions live in `domain.criteria`, next to the other `criteria.*` exceptions, although the white list throws them.
 - The adapter always adds the id, ascending, as the last sort criterion, so that items with equal sort values keep the same order and pages do not repeat or skip items.
@@ -43,15 +43,15 @@ Aggregates have to be listed with filters, ordered and paginated. A query method
 ### Good: White list next to the adapter, values validated by value objects
 
 ```java
-public final class OrderPostgreSqlFieldsWhiteList {
+final class OrderPostgreSqlFieldsWhiteList {
 
     private static final Fields INSTANCE = Fields.of(
-            Field.filterable("customerId", "o.customerId", value -> CustomerId.of(UUID.fromString(value)).value(),
-                    EQ, IN),
-            Field.filterable("createdAt", "o.createdAt", value -> Instant.parse(value), GT, GTE, LT, LTE, BETWEEN)
-                    .andSortable());
+            Field.filterable("customerId", "o.customerId", ValueParser.uuid(CustomerId::of), EQ, IN),
+            Field.filterable("status", "o.status", ValueParser.enumeration(OrderStatus.class), EQ, NE, IN, NIN),
+            Field.filterable("createdAt", "o.createdAt", ValueParser.instant(CreatedAt::restore), GT, GTE, LT, LTE,
+                    BETWEEN).andSortable());
 
-    public static Fields instance() {
+    static Fields instance() {
         return INSTANCE;
     }
 }
@@ -83,9 +83,9 @@ String hql = "select o from OrderEntity o where o." + filter.field() + " = :valu
 ## Real world examples
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Criteria.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Criteria.java): a search, with its filters, sorts and page limits.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Filter.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Filter.java): a condition with its field and values still as raw text, rejected when the operator does not accept its values.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/FilterOperator.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/FilterOperator.java): the operators and the number of values each one accepts.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Page.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Page.java): a page of results with the total number of items.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/hql/HqlSearch.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/hql/HqlSearch.java): the generic translator to HQL with bound parameters.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderPostgreSqlFieldsWhiteList.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderPostgreSqlFieldsWhiteList.java): the white list of the order, with its values validated by value objects.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepository.java): the adapter that runs the page and the total.
 
 ## Related ADRs
 

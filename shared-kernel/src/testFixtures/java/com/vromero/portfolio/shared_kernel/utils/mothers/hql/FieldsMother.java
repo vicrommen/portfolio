@@ -32,17 +32,17 @@ public final class FieldsMother {
 
 	/** Filterable by equality, not sortable. */
 	public static Field status() {
-		return Field.filterable("status", "o.status", value -> value, EQ, NE, IN, NIN);
+		return Field.filterable("status", "o.status", (name, text) -> text, EQ, NE, IN, NIN);
 	}
 
-	/** Filterable by range and sortable, its values converted to instants. */
+	/** Filterable by range and sortable, its values read as instants. */
 	public static Field createdAt() {
-		return Field.filterable("createdAt", "o.createdAt", Instant::parse, GT, GTE, LT, LTE, BETWEEN).andSortable();
+		return Field.filterable("createdAt", "o.createdAt", (name, text) -> Instant.parse(text), GT, GTE, LT, LTE, BETWEEN).andSortable();
 	}
 
 	/** Text compared ignoring case. */
 	public static Field name() {
-		return Field.filterable("name", "o.name", value -> value, EQ, CONTAINS).ignoringCase();
+		return Field.filterable("name", "o.name", (name, text) -> text, EQ, CONTAINS).ignoringCase();
 	}
 
 }

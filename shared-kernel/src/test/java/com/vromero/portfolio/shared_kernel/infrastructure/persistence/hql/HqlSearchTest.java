@@ -132,8 +132,9 @@ class HqlSearchTest {
 
 	@Test
 	void rejectsAContainsOnAFieldWhoseValuesAreNotText() {
-		// Given a white list whose field supports contains but converts its values to instants
-		Field field = Field.filterable("createdAt", "o.createdAt", Instant::parse, FilterOperator.CONTAINS);
+		// Given a white list whose field supports contains but reads its values as instants
+		Field field = Field.filterable("createdAt", "o.createdAt", (name, text) -> Instant.parse(text),
+				FilterOperator.CONTAINS);
 		HqlSearch searchWithoutText = HqlSearch.of("OrderEntity", "o", Fields.of(field));
 		Criteria criteria = criteria(List.of(Filter.of("createdAt", FilterOperator.CONTAINS, JANUARY)), List.of());
 

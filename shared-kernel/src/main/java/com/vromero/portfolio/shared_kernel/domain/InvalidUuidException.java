@@ -3,7 +3,8 @@ package com.vromero.portfolio.shared_kernel.domain;
 import java.util.UUID;
 
 /**
- * Raised when a UUID is not valid for the platform: it is not a version 4 (random) UUID.
+ * Raised when a UUID is not valid for the platform: it is not a version 4 (random) UUID, or its text
+ * is not a UUID.
  */
 public class InvalidUuidException extends InvalidValueException {
 
@@ -11,6 +12,11 @@ public class InvalidUuidException extends InvalidValueException {
 
 	private InvalidUuidException(String message) {
 		super(CODE, message);
+	}
+
+	/** The text is not a UUID. */
+	public static InvalidUuidException malformed(String name, String text) {
+		return new InvalidUuidException(name + " must be a UUID, but was " + text);
 	}
 
 	/** The UUID is not version 4. */

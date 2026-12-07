@@ -3,7 +3,6 @@ package com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql;
 import java.util.EnumSet;
 import java.util.Objects;
 import java.util.Set;
-import java.util.function.Function;
 
 import com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator;
 import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedFilterOperatorException;
@@ -11,9 +10,9 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedSortFieldE
 
 /**
  * A searchable field of an aggregate, declared in its white list (ADR-0039): its public name, its
- * HQL path, the operators it supports, the converter that validates each value with the value
- * object of the field and returns the parameter to bind, whether it can be sorted by, and whether
- * text is compared ignoring case.
+ * HQL path, the operators it supports, the {@link ValueParser} that validates each value with the
+ * value object of the field and returns the parameter to bind, whether it can be sorted by, and
+ * whether text is compared ignoring case.
  */
 public final class Field {
 
@@ -22,35 +21,35 @@ public final class Field {
 
 	private final String name;
 	private final String path;
-	private final Function<String, ?> converter;
+	private final ValueParser parser;
 	private final Set<FilterOperator> operators;
 	private final boolean sortable;
 	private final boolean ignoringCase;
 
-	private Field(String name, String path, Function<String, ?> converter, Set<FilterOperator> operators,
+	private Field(String name, String path, ValueParser parser, Set<FilterOperator> operators,
 			boolean sortable, boolean ignoringCase) {
 		this.name = Objects.requireNonNull(name);
 		this.path = Objects.requireNonNull(path);
-		this.converter = Objects.requireNonNull(converter);
+		this.parser = Objects.requireNonNull(parser);
 		this.operators = Set.copyOf(operators);
 		this.sortable = sortable;
 		this.ignoringCase = ignoringCase;
 	}
 
 	/** A field that can be filtered with the given operators, and not sorted by. */
-	public static Field filterable(String name, String path, Function<String, ?> converter, FilterOperator first,
+	public static Field filterable(String name, String path, ValueParser parser, FilterOperator first,
 			FilterOperator... rest) {
-		return new Field(name, path, converter, EnumSet.of(first, rest), false, false);
+		return new Field(name, path, parser, EnumSet.of(first, rest), false, false);
 	}
 
 	/** The same field, which can also be sorted by. */
 	public Field andSortable() {
-		return new Field(name, path, converter, operators, true, ignoringCase);
+		return new Field(name, path, parser, operators, true, ignoringCase);
 	}
 
 	/** The same field, whose text is compared ignoring case. */
 	public Field ignoringCase() {
-		return new Field(name, path, converter, operators, sortable, true);
+		return new Field(name, path, parser, operators, sortable, true);
 	}
 
 	/**
@@ -76,11 +75,11 @@ public final class Field {
 	}
 
 	/**
-	 * The parameter to bind for a raw value, validated by the converter of the field. Invalid values
-	 * fail with the exceptions of the value object of the field.
+	 * The parameter to bind for a raw value, read and validated by the parser of the field. Invalid
+	 * values fail with the exceptions of the domain.
 	 */
 	public Object convert(String value) {
-		return converter.apply(value);
+		return parser.parse(name, value);
 	}
 
 	public String name() {
