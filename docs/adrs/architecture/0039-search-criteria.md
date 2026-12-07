@@ -17,7 +17,7 @@ Aggregates have to be listed with filters, ordered and paginated. A query method
   - `Sort`: field and direction (`ASC`, `DESC`).
   - `Page<T>`: items, page, size and total number of items.
 - Every filter must be met (AND). Pages start at 0. The size is between 1 and 100, and `IN` and `NIN` take at most 100 values, so a single search cannot return or scan a whole table.
-- A criteria with an invalid shape (for example, a negative page or a wrong number of values for an operator) is rejected with subclasses of `InvalidValueException` with `criteria.*` codes ([ADR-0026](0026-domain-exceptions.md)).
+- A criteria with an invalid shape is rejected with subclasses of `InvalidValueException` ([ADR-0026](0026-domain-exceptions.md)). The rules of every value reuse the shared exceptions (for example, a missing or blank field is `value.blank`), named after the part (`criteria.filter.field`). Only the rules of the search have their own `criteria.*` codes: a negative page (`criteria.page.negative`), a size out of range (`criteria.size.out-of-range`) and a wrong number of values for an operator (`criteria.filter.values-count`).
 - Each `<Aggregate>QueryRepository` exposes `Page<Aggregate> search(Criteria)` and documents in its Javadoc the fields and operators it supports.
 - The searchable fields of an aggregate are declared once, in a white list next to its adapter: `<Aggregate><Technology>FieldsWhiteList` (for example, `OrderPostgreSqlFieldsWhiteList`). For each field it declares:
   - Its public name and its path in the database.
