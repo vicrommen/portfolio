@@ -24,9 +24,9 @@ Aggregates have to be listed with filters, ordered and paginated. A query method
   - The operators it supports, and whether it can be sorted by.
   - A converter that validates each value with the value object of the field, so invalid values fail with the codes of the domain.
   - Whether text is compared ignoring case.
-- A field or operator that is not in the white list is rejected with an `InvalidValueException` (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`).
+- A filter on a field that is not in the white list, or with an operator its field does not support, is rejected with an `InvalidValueException` (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`). So is a sort on a field that is not in the white list or cannot be sorted by (`criteria.sort.field-unsupported`). These exceptions live in `domain.criteria`, next to the other `criteria.*` exceptions, although the white list throws them.
 - The adapter always adds the id, ascending, as the last sort criterion, so that items with equal sort values keep the same order and pages do not repeat or skip items.
-- A generic translator turns a `Criteria` and a white list into a query with bound parameters. It lives in the shared kernel, `infrastructure/persistence/<technology>`, and only produces text and parameters, so it adds no third-party dependency.
+- The white list types (`Fields`, `Field`) and a generic translator, which turns a `Criteria` and a white list into a query with bound parameters, live in the shared kernel, `infrastructure/persistence/<technology>`: `hql` for HQL, the default ([ADR-0038](../infrastructure/database/0038-native-queries.md)). They only produce text and parameters, so they add no third-party dependency.
 - The paging types of Spring Data (`Pageable`, `Page`) are not used.
 - How a search is received through the REST API (query string syntax) is decided when the API exists.
 
