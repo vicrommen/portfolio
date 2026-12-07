@@ -82,7 +82,10 @@ String hql = "select o from OrderEntity o where o." + filter.field() + " = :valu
 
 ## Real world examples
 
-None yet.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Criteria.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Criteria.java): a search, with its filters, sorts and page limits.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Filter.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Filter.java): a condition with its field and values still as raw text, rejected when the operator does not accept its values.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/FilterOperator.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/FilterOperator.java): the operators and the number of values each one accepts.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Page.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/Page.java): a page of results with the total number of items.
 
 ## Related ADRs
 

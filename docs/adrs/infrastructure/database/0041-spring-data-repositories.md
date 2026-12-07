@@ -56,6 +56,7 @@ class CancelOrderUseCase {
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderJpaRepository.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderJpaRepository.java): package-private Spring Data repository of the order.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java): package-private write adapter that uses it.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepository.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepository.java): package-private read adapter that uses the same Spring Data repository.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/PersistenceArchRules.java](../../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/PersistenceArchRules.java): the rule that enforces it.
 
 ## Related ADRs
