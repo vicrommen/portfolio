@@ -49,7 +49,7 @@ class FieldsTest {
 
 		// When the white list is asked for its field
 		// Then it is rejected as unsupported, with the operators the field supports
-		assertRejectedAsUnsupportedOperator(FilterMother.field(), "[EQ, IN]", FilterOperator.CONTAINS,
+		assertRejectedAsUnsupportedOperator(FilterMother.field(), "[EQ, NE, IN, NIN]", FilterOperator.CONTAINS,
 				() -> whiteList.requireFilterable(filter));
 	}
 
