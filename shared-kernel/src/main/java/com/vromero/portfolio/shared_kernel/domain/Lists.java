@@ -12,6 +12,18 @@ public final class Lists {
 	}
 
 	/**
+	 * Returns an immutable copy of the value's list, rejecting it if the list is null or has a null
+	 * element. The list may be empty.
+	 *
+	 * @throws RequiredValueException if the list or one of its elements is null
+	 */
+	public static <T> List<T> require(Value<? extends List<T>> value) {
+		Validations.requireNonNull(value);
+		requireNoNullElements(value);
+		return List.copyOf(value.value());
+	}
+
+	/**
 	 * Rejects the value if its list has no elements.
 	 *
 	 * @throws EmptyValueException if the list is empty
