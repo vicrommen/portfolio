@@ -75,6 +75,7 @@ public interface OrderRepository {
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderRepository.java): write port, with the conflicts it reports.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderQueryRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderQueryRepository.java): read port.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java): write adapter, which implements the write port with Spring Data JPA.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepository.java): read adapter, which implements the read port.
 
 ## Related ADRs
 
