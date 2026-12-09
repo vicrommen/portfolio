@@ -12,6 +12,7 @@ The application layer defines the transactional boundaries ([ADR-0014](../0014-h
 
 - Each application service is a Spring `@Service`.
 - Its public method is `@Transactional` (`org.springframework.transaction.annotation.Transactional`), so that everything the use case reads and writes is one transaction.
+- A use case that only reads, and never stores anything (for example, `GetOrder`), declares `@Transactional(readOnly = true)`. It states that the use case writes nothing, lets the transaction be routed to a read replica, and spares Hibernate from checking the loaded entities for changes when the transaction ends.
 - Dependencies are received through the constructor and kept in `final` fields: the domain ports it uses (for example, `OrderRepository`) and the `Clock` it passes to the domain ([ADR-0032](../0032-time-in-the-domain.md)). It never uses framework repositories directly ([ADR-0035](../0035-repositories.md)).
 
 ## Consequences
@@ -19,6 +20,7 @@ The application layer defines the transactional boundaries ([ADR-0014](../0014-h
 - A use case is a single class: no extra configuration is needed to create it or to make it transactional.
 - The application layer depends on Spring, which the architecture tests allow: they only keep the domain framework-free.
 - A use case cannot be reused outside a Spring context without its annotations, which is not needed in this codebase.
+- A use case that starts storing something must drop `readOnly`, or its writes may be lost or rejected.
 
 ## Examples
 
@@ -34,7 +36,22 @@ public class PlaceOrder {
     public PlaceOrder(OrderRepository orderRepository, Clock clock) { ... }
 
     @Transactional
-    public UUID place(...) { ... }
+    public Order place(...) { ... }
+}
+```
+
+### Good: A use case that only reads, in a read-only transaction
+
+```java
+@Service
+public class GetOrder {
+
+    private final OrderQueryRepository orderQueryRepository;
+
+    public GetOrder(OrderQueryRepository orderQueryRepository) { ... }
+
+    @Transactional(readOnly = true)
+    public Order get(UUID orderId) { ... }
 }
 ```
 
@@ -47,13 +64,23 @@ public class PlaceOrder {
     @Autowired
     private OrderJpaRepository orderJpaRepository;
 
-    public UUID place(...) { ... }
+    public Order place(...) { ... }
+}
+```
+
+### Bad: A use case that only reads, in a read-write transaction
+
+```java
+@Transactional
+public Order get(UUID orderId) {
+    return orderQueryRepository.findById(OrderId.of(orderId)).orElseThrow(...);
 }
 ```
 
 ## Real world examples
 
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java)
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): a use case that writes.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/get/GetOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/get/GetOrder.java): a use case that only reads, in a read-only transaction.
 
 ## Related ADRs
 
