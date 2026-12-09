@@ -19,4 +19,10 @@ public final class LineMother {
 				line.unitPrice().currency(), line.quantity().value());
 	}
 
+	/** A line without quantity, as sent by a caller that left it out. */
+	public static Line withoutQuantity() {
+		Line line = random();
+		return new Line(line.productId(), line.productName(), line.unitPrice(), line.currency(), null);
+	}
+
 }

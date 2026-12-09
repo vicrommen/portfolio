@@ -17,7 +17,7 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
  * A line of the order to place, as scalars: the product, its unit price and currency, and the
  * quantity. It is not validated here: the domain validates every part when the order is placed.
  */
-public record Line(UUID productId, String productName, BigDecimal unitPrice, Currency currency, int quantity) {
+public record Line(UUID productId, String productName, BigDecimal unitPrice, Currency currency, Integer quantity) {
 
 	/** The lines as value objects. Missing lines are kept as {@code null}, for the domain to reject. */
 	static OrderLines toOrderLines(List<Line> lines) {
