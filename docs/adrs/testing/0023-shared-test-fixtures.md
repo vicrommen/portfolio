@@ -45,7 +45,7 @@ public static void assertRejectedAsNull(ThrowingCallable creation) {
 
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java)
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java)
-- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java)
+- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java)
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java)
 
 ## Related ADRs

@@ -64,7 +64,7 @@ Order confirmed = with(order -> order.status(OrderStatus.CONFIRMED).version(vers
 
 ## Real world examples
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java): the version every aggregate carries.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Version.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Version.java): the version every aggregate carries.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): `place` creates the order without a version and every operation keeps it.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java): write adapter that stores the order with `saveAndFlush` and returns it with its new version.
 

@@ -2,9 +2,9 @@ package com.vromero.portfolio.shared_kernel.utils.assertions.hql;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.InvalidInstantException;
-import com.vromero.portfolio.shared_kernel.domain.InvalidUuidException;
 import com.vromero.portfolio.shared_kernel.domain.UnknownValueException;
+import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
+import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.ValueParser;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 

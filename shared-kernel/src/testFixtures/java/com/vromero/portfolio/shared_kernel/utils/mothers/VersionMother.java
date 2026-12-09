@@ -1,6 +1,6 @@
 package com.vromero.portfolio.shared_kernel.utils.mothers;
 
-import com.vromero.portfolio.shared_kernel.domain.Version;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 /**
  * Creates versions and raw version values for tests, shared by the mothers of every aggregate.

@@ -3,8 +3,8 @@ package com.vromero.portfolio.order_service.order.domain.address;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import com.vromero.portfolio.shared_kernel.domain.ShortText;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.text.ShortText;
 
 /**
  * Postal code, in the format of any country.

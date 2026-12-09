@@ -4,9 +4,9 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 
 /**
  * Country an order can be shipped to. It is a closed set: a country that is not supported for

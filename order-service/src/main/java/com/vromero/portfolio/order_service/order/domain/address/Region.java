@@ -1,7 +1,7 @@
 package com.vromero.portfolio.order_service.order.domain.address;
 
-import com.vromero.portfolio.shared_kernel.domain.ShortText;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.text.ShortText;
 
 /**
  * Region of an address, such as a Spanish province or a United States state.

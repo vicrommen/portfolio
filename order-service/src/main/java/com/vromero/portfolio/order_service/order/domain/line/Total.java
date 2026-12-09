@@ -6,10 +6,10 @@ import java.math.BigDecimal;
 import java.util.Currency;
 
 import com.vromero.portfolio.order_service.order.domain.Order;
-import com.vromero.portfolio.shared_kernel.domain.Money;
-import com.vromero.portfolio.shared_kernel.domain.Numbers;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.money.Money;
+import com.vromero.portfolio.shared_kernel.domain.number.Numbers;
 
 /**
  * Total amount of an order line or of several of them.

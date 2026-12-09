@@ -96,6 +96,7 @@ order/domain/
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain): aggregate root and ports, with the `address/`, `line/`, `status/`, `timestamp/` and `event/` subpackages.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain): the same split applied to the shared kernel, one subpackage per building block ([ADR-0017](0017-shared-kernel.md)).
 
 ## Related ADRs
 

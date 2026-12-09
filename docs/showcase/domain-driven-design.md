@@ -99,7 +99,7 @@ Every change of an aggregate is recorded as a domain event, which other parts of
 ### Where it is used
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java): the events of the order: `OrderPlaced`, `ShippingAddressChanged`, `OrderConfirmed`, `OrderRejected`, `OrderCancellationRequested` and `OrderCancelled`.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainEvent.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainEvent.java): the interface every event implements.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/DomainEvent.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/DomainEvent.java): the interface every event implements.
 
 ### How it is used
 

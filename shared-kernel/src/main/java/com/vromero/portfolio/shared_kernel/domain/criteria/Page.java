@@ -3,9 +3,9 @@ package com.vromero.portfolio.shared_kernel.domain.criteria;
 import java.util.List;
 import java.util.Objects;
 
-import com.vromero.portfolio.shared_kernel.domain.Lists;
-import com.vromero.portfolio.shared_kernel.domain.Numbers;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.list.Lists;
+import com.vromero.portfolio.shared_kernel.domain.number.Numbers;
 
 /**
  * A page of the results of a search (ADR-0039): its items, its number and size, as requested by

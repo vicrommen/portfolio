@@ -14,6 +14,7 @@ Several microservices need the same domain building blocks, such as identifiers 
 - It only contains generic building blocks that must behave identically across the platform (for example, base classes for value objects, shared validations and domain exceptions). Business logic specific to a domain never goes into the shared kernel. Its contents are not listed here: the module itself is the reference.
 - It follows the hexagonal layers of [ADR-0014](0014-hexagonal-architecture.md) directly under its base package: `domain/`, `application/` and `infrastructure/`, each with a `package-info.java`.
 - Its `domain` layer is framework-free, so it can be used from any microservice's domain layer.
+- Its `domain` layer is split by building block, as [ADR-0015](0015-package-by-domain-then-layer.md) splits a domain layer by business concept: the building blocks are the business of the shared kernel. The `domain/` package keeps the base of every value object (`Value`, its public name and the shared validations) and the hierarchy of domain exceptions; each other building block (`aggregate/`, `id/`, `text/`, `number/`, `money/`, `time/`, `list/`, `criteria/`) lives in its own subpackage, together with the exceptions it raises.
 - It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.
 - Changes to the shared kernel must keep it small and stable, since they affect every microservice.
 - Its production code has no third-party dependencies, so it imposes no library or version on any microservice.
@@ -26,6 +27,7 @@ Several microservices need the same domain building blocks, such as identifiers 
 - Microservices are coupled to the shared kernel: a change in it can affect all of them, so it must stay thin.
 - Docker images must be built with the repository root as build context so they can include the shared kernel ([ADR-0008](../infrastructure/docker/0008-multi-stage-docker-images.md)).
 - Microservices written in other languages cannot use it and must apply the same rules on their own.
+- The architecture fixtures do not depend on the production code, so their rules name shared kernel classes as strings (for example, `"...shared_kernel.domain.money.Money"`). Moving one of those classes does not break the compilation: the strings must be updated in the same change, and the rule checked against a temporary violation.
 
 ## Examples
 
@@ -64,6 +66,7 @@ shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
 
 - [ADR-0023: Shared test fixtures](../testing/0023-shared-test-fixtures.md)
 - [ADR-0014: Hexagonal architecture](0014-hexagonal-architecture.md)
+- [ADR-0015: Package by domain, then by layer](0015-package-by-domain-then-layer.md)
 - [ADR-0018: Identifiers](0018-identifiers.md)
 - [ADR-0016: Value objects](0016-value-objects.md)
 - [ADR-0025: Text sizes](0025-text-sizes.md)

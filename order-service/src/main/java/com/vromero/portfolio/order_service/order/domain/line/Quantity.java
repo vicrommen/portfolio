@@ -1,10 +1,10 @@
 package com.vromero.portfolio.order_service.order.domain.line;
 
-import com.vromero.portfolio.shared_kernel.domain.Numbers;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.Value;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.number.Numbers;
 
 /**
  * Number of units of a product in an order line.

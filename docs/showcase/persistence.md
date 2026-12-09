@@ -98,7 +98,7 @@ Every aggregate carries a version. A change is only saved if the stored version 
 
 ### Where it is used
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Version.java): the version every aggregate carries.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Version.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Version.java): the version every aggregate carries.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java): write adapter.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepositoryIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepositoryIntegrationTest.java): conflict scenarios.
 

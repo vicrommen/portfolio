@@ -2,9 +2,9 @@ package com.vromero.portfolio.shared_kernel.utils.assertions;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.NegativeValueException;
-import com.vromero.portfolio.shared_kernel.domain.Numbers;
-import com.vromero.portfolio.shared_kernel.domain.ValueTooSmallException;
+import com.vromero.portfolio.shared_kernel.domain.number.NegativeValueException;
+import com.vromero.portfolio.shared_kernel.domain.number.Numbers;
+import com.vromero.portfolio.shared_kernel.domain.number.ValueTooSmallException;
 
 /**
  * Reusable assertions for the validations of {@link Numbers}. The expected messages are defined

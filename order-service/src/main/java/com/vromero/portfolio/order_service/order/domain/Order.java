@@ -23,10 +23,10 @@ import com.vromero.portfolio.order_service.order.domain.status.OrderStatusNotAll
 import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
 import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
-import com.vromero.portfolio.shared_kernel.domain.Aggregate;
-import com.vromero.portfolio.shared_kernel.domain.Result;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
-import com.vromero.portfolio.shared_kernel.domain.Version;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Aggregate;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 import io.soabase.recordbuilder.core.RecordBuilder;
 

@@ -7,9 +7,9 @@ import java.util.Currency;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.CurrencyMismatchException;
-import com.vromero.portfolio.shared_kernel.domain.Money;
-import com.vromero.portfolio.shared_kernel.domain.TooManyDecimalsException;
+import com.vromero.portfolio.shared_kernel.domain.money.CurrencyMismatchException;
+import com.vromero.portfolio.shared_kernel.domain.money.Money;
+import com.vromero.portfolio.shared_kernel.domain.money.TooManyDecimalsException;
 
 /**
  * Reusable assertions for any {@link Money} subclass. The expected rejection messages are defined

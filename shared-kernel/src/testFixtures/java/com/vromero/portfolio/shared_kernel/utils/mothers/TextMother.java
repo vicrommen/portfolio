@@ -1,6 +1,6 @@
 package com.vromero.portfolio.shared_kernel.utils.mothers;
 
-import com.vromero.portfolio.shared_kernel.domain.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 
 /**
  * Creates raw text inputs for tests of text value objects.

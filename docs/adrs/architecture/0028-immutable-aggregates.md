@@ -88,7 +88,7 @@ class ConfirmOrderService {
 
 ## Real world examples
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Aggregate.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Aggregate.java)
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Aggregate.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Aggregate.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java)
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java): enforces that only the aggregate uses its builder.
 

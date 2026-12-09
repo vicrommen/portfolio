@@ -1,5 +1,9 @@
 package com.vromero.portfolio.shared_kernel.domain;
 
+import com.vromero.portfolio.shared_kernel.domain.text.Text;
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.text.TextValue;
+
 /**
  * Utilities for {@link Value}. Kept apart from {@link Value} so that value objects do not inherit
  * these static methods.

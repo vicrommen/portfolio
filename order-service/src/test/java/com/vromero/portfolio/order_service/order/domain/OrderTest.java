@@ -52,7 +52,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.RejectionReasonMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.UpdatedAtMother;
-import com.vromero.portfolio.shared_kernel.domain.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 class OrderTest {

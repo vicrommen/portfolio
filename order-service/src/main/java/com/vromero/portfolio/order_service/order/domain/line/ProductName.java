@@ -1,7 +1,7 @@
 package com.vromero.portfolio.order_service.order.domain.line;
 
-import com.vromero.portfolio.shared_kernel.domain.ShortText;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.text.ShortText;
 
 /**
  * ProductName or town of an address.
