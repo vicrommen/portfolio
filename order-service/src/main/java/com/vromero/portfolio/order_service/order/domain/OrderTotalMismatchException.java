@@ -11,7 +11,7 @@ public class OrderTotalMismatchException extends InvalidValueException {
 	public static final String CODE = "value.total-mismatch";
 
 	public OrderTotalMismatchException(Total expected, Total actual) {
-		super(CODE, actual.name() + " must be the total of the lines, " + expected + ", but was " + actual);
+		super(CODE, actual.name(), actual.name() + " must be the total of the lines, " + expected + ", but was " + actual);
 	}
 
 }

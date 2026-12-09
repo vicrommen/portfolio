@@ -1,1 +1,2 @@
 com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfiguration
+com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiRestAutoConfiguration

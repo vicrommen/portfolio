@@ -40,7 +40,7 @@ public final class OrderLineAssertions {
 	}
 
 	public static void assertRejectedAsConflicting(OrderLine line, OrderLine other, ThrowingCallable merge) {
-		ValueObjectAssertions.assertRejected(ConflictingOrderLinesException.class, ConflictingOrderLinesException.CODE,
+		ValueObjectAssertions.assertRejected(ConflictingOrderLinesException.class, ConflictingOrderLinesException.CODE, "lines",
 				"lines of product " + line.productId() + " must have the same productName and unitPrice to be merged: "
 						+ line.productName() + " at " + line.unitPrice() + " and " + other.productName() + " at "
 						+ other.unitPrice(),

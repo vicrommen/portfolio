@@ -31,7 +31,7 @@ Read these ADRs; they define the rules this skill applies:
    - If the scope is not clear from the conversation, ask the user.
 3. Choose the category folder (and subcategory, if needed) following ADR-0003:
    - Reuse an existing category before creating a new one (`architecture/`, `infrastructure/`, `testing/`, `documentation/`, ...).
-   - Create a subcategory only when it groups several ADRs about a distinct subtopic. Do not nest deeper than two levels.
+   - Create a subcategory only when it groups several ADRs about a distinct subtopic. Nest as many levels as needed to reach a specific external dependency (technology or library), such as `infrastructure/api/rest/`, but never below it.
    - In a microservice, use the same category names as the root when the topic matches.
 4. Look for existing ADRs on the same topic, in the root ADR tree and in the target microservice ADR tree, starting with the matching categories:
    - If an ADR covers the topic and the decision is the same, improve it (clarity, examples, real world examples) without changing the decision.

@@ -32,12 +32,12 @@ public final class ShippingCountryAssertions {
 
 	public static void assertRejectedAsInvalidPostalCode(ShippingCountry country, PostalCode postalCode,
 			ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(InvalidPostalCodeException.class, InvalidPostalCodeException.CODE,
+		ValueObjectAssertions.assertRejected(InvalidPostalCodeException.class, InvalidPostalCodeException.CODE, "postalCode",
 				"postalCode is not valid for " + country.code() + ": " + postalCode, creation);
 	}
 
 	public static void assertRejectedAsUnsupported(String code, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(UnsupportedCountryException.class, UnsupportedCountryException.CODE,
+		ValueObjectAssertions.assertRejected(UnsupportedCountryException.class, UnsupportedCountryException.CODE, "country",
 				"country is not supported for shipping: " + code, creation);
 	}
 

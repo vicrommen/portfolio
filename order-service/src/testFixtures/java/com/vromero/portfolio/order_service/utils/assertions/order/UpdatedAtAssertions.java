@@ -35,7 +35,7 @@ public final class UpdatedAtAssertions {
 
 	public static void assertRejectedAsBeforeCreation(UpdatedAt updatedAt, CreatedAt createdAt,
 			ThrowingCallable validation) {
-		ValueObjectAssertions.assertRejected(UpdatedBeforeCreatedException.class, UpdatedBeforeCreatedException.CODE,
+		ValueObjectAssertions.assertRejected(UpdatedBeforeCreatedException.class, UpdatedBeforeCreatedException.CODE, "updatedAt",
 				"updatedAt must not be before createdAt: " + updatedAt.value() + " is before " + createdAt.value(),
 				validation);
 	}

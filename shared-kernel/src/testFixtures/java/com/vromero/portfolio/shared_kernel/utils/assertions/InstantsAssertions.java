@@ -17,7 +17,7 @@ public final class InstantsAssertions {
 	}
 
 	public static void assertRejectedAsFuture(String name, Instant value, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(FutureValueException.class, FutureValueException.CODE,
+		ValueObjectAssertions.assertRejected(FutureValueException.class, FutureValueException.CODE, name,
 				name + " must not be in the future: " + value, creation);
 	}
 

@@ -10,7 +10,7 @@ public class NegativePageException extends InvalidValueException {
 	public static final String CODE = "criteria.page.negative";
 
 	public NegativePageException(String name, int page) {
-		super(CODE, name + " must not be negative: " + page);
+		super(CODE, name, name + " must not be negative: " + page);
 	}
 
 }

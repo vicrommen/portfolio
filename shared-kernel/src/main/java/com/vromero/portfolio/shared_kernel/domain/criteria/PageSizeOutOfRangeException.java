@@ -10,7 +10,7 @@ public class PageSizeOutOfRangeException extends InvalidValueException {
 	public static final String CODE = "criteria.size.out-of-range";
 
 	public PageSizeOutOfRangeException(String name, int size) {
-		super(CODE, name + " must be between " + PageSize.MIN + " and " + PageSize.MAX + ", but was " + size);
+		super(CODE, name, name + " must be between " + PageSize.MIN + " and " + PageSize.MAX + ", but was " + size);
 	}
 
 }

@@ -20,7 +20,8 @@ ADRs are organized in category folders inside each ADR root (`docs/adrs/` and `<
   - `documentation/`: how decisions and documentation are written and organized.
   - `platform/`: language and runtime versions.
 - New categories may be created when an ADR does not fit any existing one. Reuse an existing category before creating a new one.
-- A category may contain subcategory folders when it groups several ADRs about a clearly distinct subtopic (for example, `infrastructure/database/`). Do not create a subfolder for a single ADR unless more are clearly expected. Avoid nesting deeper than two levels below the ADR root.
+- A category may contain subcategory folders when it groups several ADRs about a clearly distinct subtopic (for example, `infrastructure/database/`). Do not create a subfolder for a single ADR unless more are clearly expected.
+- There is no fixed nesting limit: a folder tree has as many levels as needed to classify a specific external dependency, such as a technology or a library. Each level narrows the previous one, from the area down to the dependency (for example, `infrastructure/api/rest/`, which leaves room for `infrastructure/api/grpc/`). No folder is created below the specific dependency: the ADRs about it, whatever their aspect, live together in its folder.
 - Microservice ADR roots use the same category names as the root when the topic matches, so that root and microservice ADRs on the same topic are easy to compare.
 - Numbers are unique across the whole ADR root, including all its categories and subcategories, not per folder. The next ADR takes the highest existing number in that ADR root plus one. Moving an ADR to another category does not change its number.
 
@@ -30,6 +31,8 @@ ADRs are organized in category folders inside each ADR root (`docs/adrs/` and `<
 - ADR numbers stay stable and unambiguous within each ADR root, even if an ADR is moved between categories.
 - Root and microservice ADRs on the same topic sit in parallel paths.
 - Choosing a category requires judgment, and some ADRs may fit more than one; pick the category closest to the main subject of the decision.
+- Decisions about different technologies of the same kind (for example, REST and gRPC APIs) sit in sibling folders, so a reader working with one of them does not read the decisions of the other.
+- Paths can be deeper, but never deeper than the dependency they classify.
 
 ## Examples
 
@@ -44,6 +47,9 @@ docs/adrs/
         0002-adr-scope-and-precedence.md
         0003-adr-categories-and-folder-structure.md
     infrastructure/
+        api/
+            rest/
+                0008-rest-api-conventions.md
         database/
             0005-relational-database.md
             0007-flyway-migrations.md
@@ -51,7 +57,7 @@ docs/adrs/
         0006-object-mothers.md
 ```
 
-### Bad: ADRs in the ADR root and numbering restarted per folder
+### Bad: ADRs in the ADR root, numbering restarted per folder and a folder below the dependency
 
 ```text
 docs/adrs/
@@ -59,10 +65,10 @@ docs/adrs/
     testing/
         0001-object-mothers.md
     infrastructure/
-        databases/
-            postgres/
-                migrations/
-                    0001-flyway.md
+        database/
+            flyway/
+                migrations/          # below the dependency: an aspect, not a dependency
+                    0001-migration-naming.md
 ```
 
 ## Real world examples

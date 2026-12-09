@@ -17,7 +17,7 @@ public class FutureValueException extends InvalidValueException {
 	 * @param value the rejected moment
 	 */
 	public FutureValueException(String name, Instant value) {
-		super(CODE, name + " must not be in the future: " + value);
+		super(CODE, name, name + " must not be in the future: " + value);
 	}
 
 }

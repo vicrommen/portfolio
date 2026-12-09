@@ -31,7 +31,7 @@ public final class PostalCodeAssertions {
 	}
 
 	public static void assertRejectedAsMalformed(String value, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(InvalidPostalCodeException.class, InvalidPostalCodeException.CODE,
+		ValueObjectAssertions.assertRejected(InvalidPostalCodeException.class, InvalidPostalCodeException.CODE, "postalCode",
 				"postalCode is not a valid postal code: " + value, creation);
 	}
 

@@ -11,7 +11,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 ## Decision
 
 - Every exception thrown by the domain extends `DomainException` (shared kernel), an unchecked exception that carries a stable, machine-readable error code (`code()`) in addition to its message.
-- Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`.
+- Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`. It also carries the public name of the rejected value (`field()`, [ADR-0027](0027-public-names-in-error-messages.md)), passed by each subclass, so that callers can tell which value was rejected without parsing the message (for example, the `field` of the API error responses, [ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)).
 - Operations that break a business rule, although their values are valid (for example, an operation that the current status of an aggregate does not allow), throw a subclass of `BusinessRuleViolationException`, which extends `DomainException`.
 - There is one subclass per kind of error. Each one defines its code in a `CODE` constant and builds its own message, so no `throw` repeats them:
 
@@ -57,7 +57,7 @@ public class BlankValueException extends InvalidValueException {
     public static final String CODE = "value.blank";
 
     public BlankValueException(String name) {
-        super(CODE, name + " must not be blank");
+        super(CODE, name, name + " must not be blank");
     }
 }
 
@@ -79,6 +79,7 @@ throw new IllegalArgumentException(name + " must not be blank");
 
 ## Related ADRs
 
+- [ADR-0046: API error responses](../infrastructure/api/rest/0046-api-error-responses.md)
 - [ADR-0016: Value objects](0016-value-objects.md)
 - [ADR-0027: Public names in error messages](0027-public-names-in-error-messages.md)
 - [ADR-0017: Shared kernel](0017-shared-kernel.md)

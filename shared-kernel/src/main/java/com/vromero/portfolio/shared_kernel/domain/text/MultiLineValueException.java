@@ -10,7 +10,7 @@ public class MultiLineValueException extends InvalidValueException {
 	public static final String CODE = "value.multi-line";
 
 	public MultiLineValueException(String name) {
-		super(CODE, name + " must be a single line");
+		super(CODE, name, name + " must be a single line");
 	}
 
 }

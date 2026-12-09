@@ -11,7 +11,7 @@ public class UnknownFilterFieldException extends InvalidValueException {
 	public static final String CODE = "criteria.filter.field-unknown";
 
 	public UnknownFilterFieldException(String name, String field) {
-		super(CODE, name + " must be a searchable field, but was " + field);
+		super(CODE, name, name + " must be a searchable field, but was " + field);
 	}
 
 }

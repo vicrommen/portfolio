@@ -11,7 +11,7 @@ public class UnsupportedSortFieldException extends InvalidValueException {
 	public static final String CODE = "criteria.sort.field-unsupported";
 
 	public UnsupportedSortFieldException(String name, String field) {
-		super(CODE, name + " must be a sortable field, but was " + field);
+		super(CODE, name, name + " must be a sortable field, but was " + field);
 	}
 
 }

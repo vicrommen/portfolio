@@ -17,7 +17,7 @@ public final class FilterOperatorAssertions {
 	public static void assertRejectedAsWrongNumberOfValues(String name, String expectedCount, FilterOperator operator,
 			int actualCount, ThrowingCallable creation) {
 		ValueObjectAssertions.assertRejected(WrongNumberOfFilterValuesException.class,
-				WrongNumberOfFilterValuesException.CODE,
+				WrongNumberOfFilterValuesException.CODE, name,
 				name + " of " + operator + " must have " + expectedCount + " values, but had " + actualCount, creation);
 	}
 

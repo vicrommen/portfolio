@@ -10,7 +10,7 @@ public class UnknownValueException extends InvalidValueException {
 	public static final String CODE = "value.unknown";
 
 	public UnknownValueException(String name, List<String> allowed, String text) {
-		super(CODE, name + " must be one of " + allowed + ", but was " + text);
+		super(CODE, name, name + " must be one of " + allowed + ", but was " + text);
 	}
 
 }
