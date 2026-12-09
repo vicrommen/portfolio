@@ -1,5 +1,6 @@
 package com.vromero.portfolio.order_service.order.application.place;
 
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLineAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertRejectedAsNullLine;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
@@ -43,6 +44,16 @@ class LineTest {
 		// When they are converted
 		// Then the order lines reject the missing one, at its position
 		assertRejectedAsNullLine(1, () -> Line.toOrderLines(lines));
+	}
+
+	@Test
+	void keepsAMissingQuantityForTheDomainToReject() {
+		// Given a line without quantity
+		List<Line> lines = List.of(LineMother.withoutQuantity());
+
+		// When it is converted
+		// Then the order line rejects the missing quantity
+		assertRejectedAsMissing("quantity", () -> Line.toOrderLines(lines));
 	}
 
 }
