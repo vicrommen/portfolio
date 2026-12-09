@@ -6,7 +6,6 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.order_service.order.domain.line.Quantity;
 import com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions;
-import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
 /**
@@ -25,10 +24,6 @@ public final class QuantityAssertions {
 
 	public static void assertEquals(Quantity expected, Quantity actual) {
 		ValueObjectAssertions.assertEquals(expected, actual);
-	}
-
-	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		ValidationsAssertions.assertRejectedAsNull(NAME, creation);
 	}
 
 	public static void assertRejectedAsBelowMinimum(int value, ThrowingCallable creation) {

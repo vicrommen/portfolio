@@ -3,9 +3,9 @@ package com.vromero.portfolio.order_service.order.domain.timestamp;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertCreatedFrom;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertRejectedAsFuture;
-import static com.vromero.portfolio.order_service.utils.assertions.order.CreatedAtAssertions.assertRejectedAsNull;
 
 import static com.vromero.portfolio.shared_kernel.utils.assertions.InstantValueAssertions.assertCreatedFromTruncated;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -65,10 +65,10 @@ class CreatedAtTest {
 	}
 
 	@Test
-	void rejectsNullMoment() {
-		// When a CreatedAt is created from a null moment
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> CreatedAt.of(null, clock));
+	void createsNothingFromNull() {
+		// When a CreatedAt is created from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> CreatedAt.of(null, clock));
 	}
 
 	@Test
@@ -94,11 +94,11 @@ class CreatedAtTest {
 	}
 
 	@Test
-	void rejectsNullMomentWhenRestoring() {
+	void createsNothingWhenRestoringFromNull() {
 		// Given no stored moment
-		// When a CreatedAt is restored from it
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> CreatedAt.restore(null));
+		// When a CreatedAt is restored from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> CreatedAt.restore(null));
 	}
 
 }

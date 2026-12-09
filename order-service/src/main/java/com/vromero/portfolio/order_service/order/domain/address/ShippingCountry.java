@@ -33,9 +33,13 @@ public enum ShippingCountry {
 
 	/**
 	 * Returns the shipping country with the given ISO 3166-1 alpha-2 code, ignoring case and
-	 * surrounding whitespace.
+	 * surrounding whitespace, or {@code null} if the code is missing (ADR-0016).
 	 */
 	public static ShippingCountry of(String code) {
+		return ValueUtils.ofNullable(code, ShippingCountry::fromCode);
+	}
+
+	private static ShippingCountry fromCode(String code) {
 		String normalized = ValueUtils.of(NAME, code, TextSize.SHORT).value().toUpperCase(Locale.ROOT);
 		return Arrays.stream(values())
 				.filter(country -> country.code.equals(normalized))

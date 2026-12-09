@@ -16,6 +16,7 @@ Aggregates built from primitive types (`String`, `UUID`, `BigDecimal`) spread va
 - Single-value value objects extend the shared `Value<T>` class, which holds the value and provides `value()`, `name()`, and final `equals`, `hashCode` (same concrete type and equal value) and `toString`. On construction, `Value` first calls `normalize(value)` (for example, trimming) and stores the result, and then calls `validate()`, which checks the stored value through `value()`. Both run before the subclass constructor, so they must only use constants. Text value objects extend `TextValue` ([ADR-0025](0025-text-sizes.md)) and identifiers extend `Id` ([ADR-0018](0018-identifiers.md)).
 - Composite value objects (made of several value objects, for example `Address`) are also immutable `final` classes, with their own `equals`, `hashCode` and `toString`. A composite that is a generic building block can be an abstract base class in the shared kernel, extended by `final` classes that add their own rules: `Money` (amount and currency) is extended by `Price` and `Total`, and two amounts are equal only if they are of the same concrete type. Each part protects its own invariants, and the composite only validates which parts are mandatory and the invariants that involve several parts.
 - The knowledge behind a cross-part invariant belongs to the part that owns it, and the composite tells that part to validate it (*Tell, Don't Ask*): `Address` calls `country.validatePostalCode(postalCode)`, which throws its own exception, because the postal code format is a property of the country. A composite that inspects the internals of its parts, or asks them and throws its own error, is a sign that the rule is in the wrong place.
+- Factories of single-value value objects return `null` when their value is `null`, through `ValueUtils.ofNullable(value, factory)`, which holds the check in one place (for example, `City.of(null)` and `CreatedAt.restore(null)` return `null`). A value object validates its content, not its presence: whether a value is mandatory is decided by its holder (an aggregate or a composite value object), which rejects a missing part with the part's own name (for example, `city must not be null` in `Address`). So optional values need no checks when they are converted (`Region.of(region)`). Factories of composite value objects keep validating each part, because a partial value is an error.
 - A value object that is persisted has a factory that rebuilds it from its stored values (for example, `Total.of(amount, currency)` or `CreatedAt.restore(instant)`), so persistence never needs its constructor. It validates every invariant that still holds for a stored value, and skips those that only make sense when the value is created (for example, that a moment is not in the future).
 - Closed sets of values (for example, the countries orders are shipped to) are `enum`s, so values outside the set cannot be represented, and each constant can carry its own data and behaviour.
 - Value objects live in the `domain` layer and do not depend on any framework.
@@ -30,6 +31,7 @@ Aggregates built from primitive types (`String`, `UUID`, `BigDecimal`) spread va
 - A value object only declares what is specific to it; validation, naming and equality come from its base class.
 - More small classes and mapping code at the infrastructure boundaries.
 - Composite value objects write their `equals`, `hashCode` and `toString` by hand.
+- A value object created outside a holder (for example, a single value in a test or a query) can be `null`, so it is only safe to use once a holder has accepted it.
 
 ## Examples
 
@@ -44,11 +46,28 @@ public final class City extends ShortText {
     }
 
     public static City of(String value) {
-        return new City(value);
+        return ValueUtils.ofNullable(value, City::new);
     }
 }
 
 public Address(..., City city, ...) { ... }
+```
+
+### Good: The holder decides which parts are mandatory
+
+```java
+Address.of(AddressLine.of(line1), AddressLine.of(line2), City.of(city), Region.of(region), ...);
+
+private Address(AddressLine line1, AddressLine line2, City city, Region region, ...) {
+    this.city = requireNonNull(ValueUtils.of(CITY, city));   // mandatory, named by its holder
+    this.region = region;                                     // optional
+}
+```
+
+### Bad: Null checks repeated by every caller of an optional value
+
+```java
+Region regionValue = region == null ? null : Region.of(region);
 ```
 
 ### Bad: Primitives with validation scattered across the code

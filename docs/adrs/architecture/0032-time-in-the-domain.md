@@ -16,7 +16,7 @@ The domain does not choose its own dependencies ([ADR-0014](0014-hexagonal-archi
 - Every method of the domain that needs the current moment receives a `java.time.Clock` as its last parameter (for example, `Order.place(..., clock)`, `CreatedAt.now(clock)`, `Instants.requireNotInFuture(value, clock)`).
 - When several values of one operation must share the same moment, the operation reads the clock once and reuses the moment (for example, the creation and the last update of a newly placed order).
 - Moments are `Instant` values, which have no time zone.
-- Infrastructure provides the `Clock` as a bean, `Clock.systemUTC()`, and the application layer passes it to the domain.
+- Infrastructure provides the `Clock` as a bean, `Clock.systemUTC()`, from the `spring` feature of the shared kernel ([ADR-0017](0017-shared-kernel.md)), and the application layer passes it to the domain.
 - Tests use a fixed clock (`InstantMother.fixedClock()`) and compare with its moment (`InstantMother.now()`), never with the system time.
 
 ## Consequences
@@ -63,11 +63,12 @@ UpdatedAt updatedAt = UpdatedAt.now(clock);
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/timestamp/CreatedAt.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/timestamp/CreatedAt.java): value object for the current moment and for existing moments, which are not in the future.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/time/Instants.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/time/Instants.java): validation that depends on the current moment.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): operations that receive the clock, and `place`, which reads it once.
-- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/InstantMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/InstantMother.java): fixed clock for tests.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/time/ClockAutoConfiguration.java](../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/time/ClockAutoConfiguration.java): the system clock, provided as a bean to every microservice.
 
 ## Related ADRs
 
 - [ADR-0014: Hexagonal architecture](0014-hexagonal-architecture.md)
 - [ADR-0016: Value objects](0016-value-objects.md)
+- [ADR-0017: Shared kernel](0017-shared-kernel.md)
 - [ADR-0028: Immutable aggregates](0028-immutable-aggregates.md)
 - [ADR-0040: Instant precision](0040-instant-precision.md)

@@ -5,6 +5,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Address
 import static com.vromero.portfolio.order_service.utils.assertions.order.AddressLineAssertions.assertRejectedAsBlank;
 import static com.vromero.portfolio.order_service.utils.assertions.order.AddressLineAssertions.assertRejectedAsMultiLine;
 import static com.vromero.portfolio.order_service.utils.assertions.order.AddressLineAssertions.assertRejectedAsTooLong;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -49,10 +50,10 @@ class AddressLineTest {
 	}
 
 	@Test
-	void rejectsNullValue() {
+	void createsNothingFromNull() {
 		// When a AddressLine is created from null
-		// Then it is rejected as blank
-		assertRejectedAsBlank(() -> AddressLine.of(null));
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> AddressLine.of(null));
 	}
 
 	@Test

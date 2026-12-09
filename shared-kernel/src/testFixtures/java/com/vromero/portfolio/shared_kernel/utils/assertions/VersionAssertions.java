@@ -24,13 +24,8 @@ public final class VersionAssertions {
 		assertThat(actual.value()).isEqualTo(expectedValue);
 	}
 
-	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		ValidationsAssertions.assertRejectedAsNull(NAME, creation);
-	}
-
 	public static void assertRejectedAsNegative(long value, ThrowingCallable creation) {
 		NumbersAssertions.assertRejectedAsNegative(NAME, value, creation);
 	}
-
 
 }

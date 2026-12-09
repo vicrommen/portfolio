@@ -14,7 +14,7 @@ All code, documentation, commit messages and comments are written in English.
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
   - `./gradlew check`: all of them.
   - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
-- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit and architecture suites). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019).
+- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit and architecture suites). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019), and `src/spring` the Spring Boot auto-configurations shared by the microservices, such as the clock (ADR-0017).
 
 # README and showcase pages
 

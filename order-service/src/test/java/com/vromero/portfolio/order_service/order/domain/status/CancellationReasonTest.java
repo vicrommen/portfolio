@@ -4,6 +4,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Cancell
 import static com.vromero.portfolio.order_service.utils.assertions.order.CancellationReasonAssertions.assertHasValue;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CancellationReasonAssertions.assertRejectedAsBlank;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CancellationReasonAssertions.assertRejectedAsTooLong;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -48,10 +49,10 @@ class CancellationReasonTest {
 	}
 
 	@Test
-	void rejectsNullValue() {
+	void createsNothingFromNull() {
 		// When a CancellationReason is created from null
-		// Then it is rejected as blank
-		assertRejectedAsBlank(() -> CancellationReason.of(null));
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> CancellationReason.of(null));
 	}
 
 	@Test

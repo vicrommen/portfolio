@@ -10,6 +10,7 @@ import java.util.Objects;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.Value;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.list.Lists;
 
 /**
@@ -29,8 +30,9 @@ public final class OrderLines extends Value<List<OrderLine>> {
 		super(value);
 	}
 
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
 	public static OrderLines of(List<OrderLine> value) {
-		return new OrderLines(value);
+		return ValueUtils.ofNullable(value, OrderLines::new);
 	}
 
 	/**

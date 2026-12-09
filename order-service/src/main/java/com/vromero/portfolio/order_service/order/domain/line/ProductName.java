@@ -1,6 +1,7 @@
 package com.vromero.portfolio.order_service.order.domain.line;
 
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.text.ShortText;
 
 /**
@@ -13,8 +14,9 @@ public final class ProductName extends ShortText {
 		super(value);
 	}
 
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
 	public static ProductName of(String value) {
-		return new ProductName(value);
+		return ValueUtils.ofNullable(value, ProductName::new);
 	}
 
 }

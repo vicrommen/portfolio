@@ -5,6 +5,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Product
 import static com.vromero.portfolio.order_service.utils.assertions.order.ProductNameAssertions.assertRejectedAsBlank;
 import static com.vromero.portfolio.order_service.utils.assertions.order.ProductNameAssertions.assertRejectedAsMultiLine;
 import static com.vromero.portfolio.order_service.utils.assertions.order.ProductNameAssertions.assertRejectedAsTooLong;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -49,10 +50,10 @@ class ProductNameTest {
 	}
 
 	@Test
-	void rejectsNullValue() {
+	void createsNothingFromNull() {
 		// When a ProductName is created from null
-		// Then it is rejected as blank
-		assertRejectedAsBlank(() -> ProductName.of(null));
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> ProductName.of(null));
 	}
 
 	@Test

@@ -5,6 +5,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.CityAss
 import static com.vromero.portfolio.order_service.utils.assertions.order.CityAssertions.assertRejectedAsBlank;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CityAssertions.assertRejectedAsMultiLine;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CityAssertions.assertRejectedAsTooLong;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -49,10 +50,10 @@ class CityTest {
 	}
 
 	@Test
-	void rejectsNullValue() {
+	void createsNothingFromNull() {
 		// When a City is created from null
-		// Then it is rejected as blank
-		assertRejectedAsBlank(() -> City.of(null));
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> City.of(null));
 	}
 
 	@Test

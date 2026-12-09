@@ -1,5 +1,7 @@
 package com.vromero.portfolio.shared_kernel.domain;
 
+import java.util.function.Function;
+
 import com.vromero.portfolio.shared_kernel.domain.text.Text;
 import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 import com.vromero.portfolio.shared_kernel.domain.text.TextValue;
@@ -11,6 +13,16 @@ import com.vromero.portfolio.shared_kernel.domain.text.TextValue;
 public final class ValueUtils {
 
 	private ValueUtils() {
+	}
+
+	/**
+	 * Applies a factory to a value, or returns {@code null} if the value is missing. Factories of
+	 * single-value value objects use it, so that {@code of(null)} returns {@code null}: whether a value
+	 * is mandatory is decided by its holder, which names it in its own error (ADR-0016). It is also
+	 * used to convert optional input into value objects.
+	 */
+	public static <T, R> R ofNullable(T value, Function<T, R> factory) {
+		return value == null ? null : factory.apply(value);
 	}
 
 	/**

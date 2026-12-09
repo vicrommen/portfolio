@@ -24,10 +24,6 @@ public final class CustomerIdAssertions {
 		IdAssertions.assertCreatedFrom(expectedValue, actual);
 	}
 
-	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		IdAssertions.assertRejectedAsNull("customerId", creation);
-	}
-
 	public static void assertRejectedAsNotVersion4(UUID value, ThrowingCallable creation) {
 		IdAssertions.assertRejectedAsNotVersion4("customerId", value, creation);
 	}

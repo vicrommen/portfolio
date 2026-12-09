@@ -4,6 +4,7 @@ import java.util.Locale;
 import java.util.regex.Pattern;
 
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.text.ShortText;
 
 /**
@@ -23,8 +24,9 @@ public final class PostalCode extends ShortText {
 		super(value);
 	}
 
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
 	public static PostalCode of(String value) {
-		return new PostalCode(value);
+		return ValueUtils.ofNullable(value, PostalCode::new);
 	}
 
 	@Override

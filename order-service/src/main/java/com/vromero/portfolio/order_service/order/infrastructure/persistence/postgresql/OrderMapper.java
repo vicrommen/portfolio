@@ -3,7 +3,6 @@ package com.vromero.portfolio.order_service.order.infrastructure.persistence.pos
 import java.math.BigDecimal;
 import java.util.Currency;
 import java.util.List;
-import java.util.function.Function;
 
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
@@ -27,6 +26,7 @@ import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
 import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.Value;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 import com.vromero.portfolio.shared_kernel.domain.money.Money;
 
@@ -61,10 +61,10 @@ final class OrderMapper {
 		return new Order(OrderId.of(entity.getId()), CustomerId.of(entity.getCustomerId()),
 				OrderStatus.valueOf(entity.getStatus()), toLines(entity.getLines()),
 				Total.of(entity.getTotalAmount(), Currency.getInstance(entity.getTotalCurrency())),
-				toAddress(entity), mapOrNull(entity.getCancellationReason(), CancellationReason::of),
-				mapOrNull(entity.getRejectionReason(), RejectionReason::of),
+				toAddress(entity), CancellationReason.of(entity.getCancellationReason()),
+				RejectionReason.of(entity.getRejectionReason()),
 				CreatedAt.restore(entity.getCreatedAt()), UpdatedAt.restore(entity.getUpdatedAt()),
-				mapOrNull(entity.getVersion(), Version::of));
+				Version.of(entity.getVersion()));
 	}
 
 	private static OrderLineJson toJson(OrderLine line) {
@@ -77,7 +77,7 @@ final class OrderMapper {
 	}
 
 	private static OrderLines toLines(List<OrderLineJson> lines) {
-		return OrderLines.of(mapOrNull(lines, json -> json.stream().map(OrderMapper::toLine).toList()));
+		return OrderLines.of(ValueUtils.ofNullable(lines, json -> json.stream().map(OrderMapper::toLine).toList()));
 	}
 
 	private static OrderLine toLine(OrderLineJson json) {
@@ -91,17 +91,13 @@ final class OrderMapper {
 
 	private static Address toAddress(OrderEntity entity) {
 		return Address.of(AddressLine.of(entity.getShippingLine1()),
-				mapOrNull(entity.getShippingLine2(), AddressLine::of), City.of(entity.getShippingCity()),
-				mapOrNull(entity.getShippingRegion(), Region::of), PostalCode.of(entity.getShippingPostalCode()),
+				AddressLine.of(entity.getShippingLine2()), City.of(entity.getShippingCity()),
+				Region.of(entity.getShippingRegion()), PostalCode.of(entity.getShippingPostalCode()),
 				ShippingCountry.of(entity.getShippingCountry()));
 	}
 
 	private static <T> T valueOrNull(Value<T> value) {
 		return value == null ? null : value.value();
-	}
-
-	private static <T, R> R mapOrNull(T value, Function<T, R> mapping) {
-		return value == null ? null : mapping.apply(value);
 	}
 
 }

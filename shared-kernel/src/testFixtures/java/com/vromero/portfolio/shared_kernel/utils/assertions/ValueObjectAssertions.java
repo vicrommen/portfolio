@@ -3,6 +3,8 @@ package com.vromero.portfolio.shared_kernel.utils.assertions;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.function.Supplier;
+
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
@@ -23,6 +25,14 @@ public final class ValueObjectAssertions {
 
 	public static void assertNotEquals(Object unexpected, Object actual) {
 		assertThat(actual).isNotEqualTo(unexpected);
+	}
+
+	/**
+	 * The factory returns {@code null} for a missing value: whether the value is mandatory is decided
+	 * by its holder (ADR-0016).
+	 */
+	public static void assertNothingCreatedFromNull(Supplier<?> creation) {
+		assertThat(creation.get()).isNull();
 	}
 
 	public static void assertRejected(Class<? extends InvalidValueException> expectedType, String expectedCode,

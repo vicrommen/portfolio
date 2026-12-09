@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.time.InstantValue;
 import com.vromero.portfolio.shared_kernel.domain.time.Instants;
 
@@ -26,19 +27,24 @@ public final class CreatedAt extends InstantValue {
 		return new CreatedAt(clock.instant());
 	}
 
-	/** An existing moment, rejected if it is in the future. */
+	/**
+	 * An existing moment, rejected if it is in the future, or {@code null} if it is missing
+	 * (ADR-0016).
+	 */
 	public static CreatedAt of(Instant value, Clock clock) {
-		CreatedAt createdAt = new CreatedAt(value);
-		Instants.requireNotInFuture(createdAt, clock);
-		return createdAt;
+		return ValueUtils.ofNullable(value, instant -> {
+			CreatedAt createdAt = new CreatedAt(instant);
+			Instants.requireNotInFuture(createdAt, clock);
+			return createdAt;
+		});
 	}
 
 	/**
 	 * A moment rebuilt from persistence. It is not checked against the current moment: it was valid
-	 * when it was stored.
+	 * when it was stored. Returns {@code null} if the moment is missing (ADR-0016).
 	 */
 	public static CreatedAt restore(Instant value) {
-		return new CreatedAt(value);
+		return ValueUtils.ofNullable(value, CreatedAt::new);
 	}
 
 }

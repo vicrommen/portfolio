@@ -157,6 +157,7 @@ Every value with a rule, however simple, is a value object that validates itself
 - Composite value objects, such as `Address`, combine value objects and tell their parts to validate the rules that involve several of them (*Tell, Don't Ask*): `country.validatePostalCode(postalCode)`.
 - Amounts of money extend `Money`, an amount and a currency that is never rounded: an amount with more decimals than its currency allows is rejected. Subclasses such as `Price` and `Total` add their own rules, and totals of different currencies cannot be added.
 - Closed sets of values, such as the countries orders are shipped to, are enums.
+- A value object validates its content, not its presence: `City.of(null)` returns `null`, and the holder (`Address`, `Order`) rejects a missing mandatory part with its own name. Optional parts, such as the region, need no null checks.
 - Generic building blocks live in the shared kernel, so every microservice validates the same way.
 
 ### How to verify

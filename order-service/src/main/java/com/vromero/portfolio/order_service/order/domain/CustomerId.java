@@ -3,6 +3,7 @@ package com.vromero.portfolio.order_service.order.domain;
 import java.util.UUID;
 
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.id.Id;
 
 /**
@@ -17,8 +18,9 @@ public final class CustomerId extends Id {
 		super(value);
 	}
 
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
 	public static CustomerId of(UUID value) {
-		return new CustomerId(value);
+		return ValueUtils.ofNullable(value, CustomerId::new);
 	}
 
 }
