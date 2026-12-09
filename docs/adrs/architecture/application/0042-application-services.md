@@ -12,8 +12,9 @@ The application layer holds the use cases ([ADR-0014](../0014-hexagonal-architec
 
 - Each use case is one application service: a class named after the use case, as a verb phrase in the imperative, without technical prefixes or suffixes (for example, `PlaceOrder`, not `PlaceOrderService`, `PlaceOrderUseCase` or `PlaceOrderHandler`).
 - It has a single public method, named after the verb of the use case (for example, `PlaceOrder.place(...)`), so that the call reads as the business action.
-- Each use case lives in its own folder inside the application layer, named after its verb: `application/<use-case>/` (for example, `application/place/`). Every class that belongs only to that use case (for example, the records it receives, [ADR-0043](0043-application-service-input-and-output.md)) lives in the same folder.
+- Each use case lives in its own folder inside the application layer, named after its verb: `application/<use-case>/` (for example, `application/place/`). When the verb alone is not clear, the folder takes the verb and its object without the aggregate, in lowercase and without separators, like any Java package (for example, `RequestOrderCancellation` lives in `application/requestcancellation/`). Every class that belongs only to that use case (for example, the records it receives, [ADR-0043](0043-application-service-input-and-output.md)) lives in the same folder.
 - Application services only orchestrate: they build the value objects from their input, call the aggregate, and store it through the domain ports. Business rules stay in the domain.
+- A use case that changes an aggregate loads it with the query repository ([ADR-0035](../0035-repositories.md)), runs the operation and, only if the result is `changed` ([ADR-0029](../0029-operation-results.md)), saves it with the write repository, going on with the aggregate that `save` returns.
 
 ## Consequences
 
@@ -63,6 +64,7 @@ order/application/
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): the use case, with a single public method named after its verb.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place): the folder of the use case, with the record it receives.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java): a use case whose verb has an object, in a folder named after the whole phrase.
 
 ## Related ADRs
 
@@ -71,3 +73,5 @@ order/application/
 - [ADR-0043: Application service input and output](0043-application-service-input-and-output.md)
 - [ADR-0044: Transactional application services](0044-transactional-application-services.md)
 - [ADR-0045: Application service tests](../../testing/0045-application-service-tests.md)
+- [ADR-0035: Repositories](../0035-repositories.md)
+- [ADR-0029: Operation results](../0029-operation-results.md)

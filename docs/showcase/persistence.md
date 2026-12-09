@@ -104,7 +104,7 @@ Every aggregate carries a version. A change is only saved if the stored version 
 
 ### How it is used
 
-- The version is part of the aggregate, not only of the entity: a new order has none, and every operation on it keeps the version it was read with.
+- The version is part of the aggregate, not only of the entity: a new order has none, an operation that a client requests carries the version the client read (so a change based on an outdated read is rejected, even if the use case loaded the current order), and any other operation keeps the version it was read with.
 - The entity maps it with JPA `@Version`. The adapter saves with `saveAndFlush`, so the version check runs inside `save`, and returns the order with its new version.
 - A stale version, or an order that is not stored, is rejected by Hibernate as a version conflict; a new order whose id is already stored is rejected by the primary key.
 

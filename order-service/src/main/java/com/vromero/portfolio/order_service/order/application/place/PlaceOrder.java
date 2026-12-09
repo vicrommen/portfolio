@@ -39,12 +39,12 @@ public class PlaceOrder {
 	 * Places and stores a new order. {@code line2} and {@code region} are optional ({@code null} when
 	 * absent); {@code country} is an ISO 3166-1 alpha-2 code (for example, {@code ES}).
 	 *
-	 * @return the id of the new order
+	 * @return the new order as stored, with its version
 	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if any part is missing
 	 * or invalid
 	 */
 	@Transactional
-	public UUID place(UUID customerId, List<Line> lines, String line1, String line2, String city, String region,
+	public Order place(UUID customerId, List<Line> lines, String line1, String line2, String city, String region,
 			String postalCode, String country) {
 
 		Order order = Order.place(
@@ -54,7 +54,7 @@ public class PlaceOrder {
 				clock)
 				.value();
 
-		return orderRepository.save(order).id().value();
+		return orderRepository.save(order);
 	}
 
 	private static Address toShippingAddress(String line1, String line2, String city, String region,

@@ -1,0 +1,63 @@
+package com.vromero.portfolio.order_service.order.application.requestcancellation;
+
+import java.time.Clock;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.domain.OrderId;
+import com.vromero.portfolio.order_service.order.domain.OrderNotFoundException;
+import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
+import com.vromero.portfolio.order_service.order.domain.OrderRepository;
+import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
+import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
+
+/**
+ * Use case: a customer requests the cancellation of an order.
+ * <p>
+ * Loads the order, requests its cancellation on top of the version the customer read and stores it
+ * only if it changed, in one transaction (ADR-0035). The order is stored only if that version is
+ * still the stored one (ADR-0036). The {@code OrderCancellationRequested} event is not published yet.
+ */
+@Service
+public class RequestOrderCancellation {
+
+	private final OrderQueryRepository orderQueryRepository;
+	private final OrderRepository orderRepository;
+	private final Clock clock;
+
+	public RequestOrderCancellation(OrderQueryRepository orderQueryRepository, OrderRepository orderRepository,
+			Clock clock) {
+		this.orderQueryRepository = orderQueryRepository;
+		this.orderRepository = orderRepository;
+		this.clock = clock;
+	}
+
+	/**
+	 * Requests the cancellation of the order with the given reason, based on the version of the order
+	 * that the customer read.
+	 *
+	 * @return the order as stored, with its new version, or unchanged, with its current version, if its
+	 * cancellation was already requested with the same reason
+	 * @throws OrderNotFoundException if the order does not exist
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the version or the
+	 * reason is missing or invalid
+	 * @throws com.vromero.portfolio.order_service.order.domain.status.OrderStatusNotAllowedException if
+	 * the status of the order does not allow it
+	 */
+	@Transactional
+	public Order request(UUID orderId, Long expectedVersion, String reason) {
+		OrderId id = OrderId.of(orderId);
+		Order order = orderQueryRepository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+
+		Result<Order, OrderEvent> result = order.requestCancellation(Version.of(expectedVersion),
+				CancellationReason.of(reason), clock);
+
+		return result.changed() ? orderRepository.save(result.value()) : result.value();
+	}
+
+}

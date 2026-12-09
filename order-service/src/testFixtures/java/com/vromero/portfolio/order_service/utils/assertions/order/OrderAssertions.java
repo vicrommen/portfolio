@@ -27,6 +27,7 @@ import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
 import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
@@ -164,10 +165,10 @@ public final class OrderAssertions {
 
 	/**
 	 * The result holds the order with its cancellation requested for the given reason, updated at the
-	 * given moment, and every other part as in the original order.
+	 * given moment, based on the expected version, and every other part as in the original order.
 	 */
-	public static void assertCancellationRequested(Order original, CancellationReason reason, Instant now,
-			Result<Order, OrderEvent> actual) {
+	public static void assertCancellationRequested(Order original, Version expectedVersion,
+			CancellationReason reason, Instant now, Result<Order, OrderEvent> actual) {
 		Order requested = actual.value();
 		assertThat(requested.status()).isEqualTo(OrderStatus.CANCELLATION_REQUESTED);
 		assertThat(requested.cancellationReason()).isEqualTo(reason);
@@ -179,7 +180,7 @@ public final class OrderAssertions {
 		assertThat(requested.shippingAddress()).isEqualTo(original.shippingAddress());
 		assertThat(requested.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(requested.createdAt()).isEqualTo(original.createdAt());
-		assertThat(requested.version()).isEqualTo(original.version());
+		assertThat(requested.version()).isEqualTo(expectedVersion);
 	}
 
 	/** The result is a change whose event records the requested cancellation and its reason. */
