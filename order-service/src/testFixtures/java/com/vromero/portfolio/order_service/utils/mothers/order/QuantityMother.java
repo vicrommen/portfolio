@@ -1,6 +1,6 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.Quantity;
+import com.vromero.portfolio.order_service.order.domain.line.Quantity;
 
 /**
  * Creates {@link Quantity} instances and quantity inputs for tests.

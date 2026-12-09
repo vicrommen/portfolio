@@ -1,16 +1,16 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.Address;
-import com.vromero.portfolio.order_service.order.domain.CancellationReason;
-import com.vromero.portfolio.order_service.order.domain.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
-import com.vromero.portfolio.order_service.order.domain.OrderLines;
-import com.vromero.portfolio.order_service.order.domain.OrderStatus;
-import com.vromero.portfolio.order_service.order.domain.RejectionReason;
-import com.vromero.portfolio.order_service.order.domain.Total;
-import com.vromero.portfolio.order_service.order.domain.UpdatedAt;
+import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
+import com.vromero.portfolio.order_service.order.domain.line.Total;
+import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
+import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
+import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
+import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.Version;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;

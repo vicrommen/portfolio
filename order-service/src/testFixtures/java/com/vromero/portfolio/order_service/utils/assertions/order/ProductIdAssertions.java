@@ -4,7 +4,7 @@ import java.util.UUID;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.order_service.order.domain.ProductId;
+import com.vromero.portfolio.order_service.order.domain.line.ProductId;
 import com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions;
 
 /**

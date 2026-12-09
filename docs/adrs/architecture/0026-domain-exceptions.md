@@ -75,7 +75,7 @@ throw new IllegalArgumentException(name + " must not be blank");
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainException.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainException.java)
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/InvalidValueException.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/InvalidValueException.java)
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/BlankValueException.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/BlankValueException.java)
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/InvalidPostalCodeException.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/InvalidPostalCodeException.java): one exception with a factory method per case.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/InvalidPostalCodeException.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/InvalidPostalCodeException.java): one exception with a factory method per case.
 
 ## Related ADRs
 

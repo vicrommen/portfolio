@@ -2,7 +2,7 @@ package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import java.math.BigDecimal;
 
-import com.vromero.portfolio.order_service.order.domain.Price;
+import com.vromero.portfolio.order_service.order.domain.line.Price;
 import com.vromero.portfolio.shared_kernel.utils.mothers.MoneyMother;
 
 /**

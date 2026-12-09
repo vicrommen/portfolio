@@ -5,7 +5,7 @@ import java.util.Currency;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.order_service.order.domain.Total;
+import com.vromero.portfolio.order_service.order.domain.line.Total;
 import com.vromero.portfolio.shared_kernel.domain.Money;
 import com.vromero.portfolio.shared_kernel.utils.assertions.MoneyAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions;

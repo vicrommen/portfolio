@@ -12,7 +12,7 @@ An aggregate is the consistency boundary of the model: its invariants hold after
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): the order aggregate and its operations.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain): `Aggregate`, which marks aggregate roots, and `Result`, the outcome of an operation.
-- [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java](../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java): architecture rule that keeps changes inside the aggregate.
+- [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java](../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java): architecture rules that keep changes inside the aggregate and the creation of its events in the aggregate.
 
 ### How it is used
 
@@ -44,6 +44,9 @@ An aggregate is the consistency boundary of the model: its invariants hold after
 
    ```java
    import com.vromero.portfolio.order_service.order.domain.*;
+   import com.vromero.portfolio.order_service.order.domain.address.*;
+   import com.vromero.portfolio.order_service.order.domain.line.*;
+   import com.vromero.portfolio.order_service.order.domain.status.*;
    import java.math.BigDecimal;
    import java.time.Clock;
    import java.util.*;
@@ -75,6 +78,7 @@ An aggregate is the consistency boundary of the model: its invariants hold after
    ```bash
    cat > src/main/java/com/vromero/portfolio/order_service/order/domain/TemporaryConfirmation.java <<'JAVA'
    package com.vromero.portfolio.order_service.order.domain;
+   import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
    class TemporaryConfirmation {
        Order confirm(Order order) { return order.withStatus(OrderStatus.CONFIRMED); }
    }
@@ -94,14 +98,14 @@ Every change of an aggregate is recorded as a domain event, which other parts of
 
 ### Where it is used
 
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderEvent.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderEvent.java): the events of the order: `OrderPlaced`, `ShippingAddressChanged`, `OrderConfirmed`, `OrderRejected`, `OrderCancellationRequested` and `OrderCancelled`.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java): the events of the order: `OrderPlaced`, `ShippingAddressChanged`, `OrderConfirmed`, `OrderRejected`, `OrderCancellationRequested` and `OrderCancelled`.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainEvent.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainEvent.java): the interface every event implements.
 
 ### How it is used
 
 - Each aggregate has a `sealed` event interface, so a `switch` over its events is exhaustive and the compiler flags any event that is not handled.
 - Each event is a record named in the past tense after the business fact, made of value objects. The event that creates an order carries the data its consumers need; the others carry only the new values.
-- Events are created only by the aggregate, from its new state, and their moment is the moment the aggregate was updated.
+- Events live in the `event/` subpackage of the domain layer. They are created only by the aggregate, from its new state, and their moment is the moment the aggregate was updated. Their factories are public because they live in another package, so an ArchUnit rule (`domainEventsAreOnlyCreatedByTheirAggregate`) fails the build when any other class calls a factory or a constructor of an event.
 - Domain events are never published as they are: infrastructure will map them to integration events with their own schema.
 
 ### How to verify
@@ -114,6 +118,24 @@ Every change of an aggregate is recorded as a domain event, which other parts of
    ```
 
    Expected: an `OrderPlaced[...]` with the order id, customer, lines, total, shipping address and moment, and an `OrderConfirmed[...]` with only the order id and the moment, which is the `updatedAt` of the confirmed order.
+
+2. Create an event outside its aggregate, and run the architecture tests:
+
+   ```bash
+   cat > src/main/java/com/vromero/portfolio/order_service/order/application/TemporaryEventFactory.java <<'JAVA'
+   package com.vromero.portfolio.order_service.order.application;
+   import com.vromero.portfolio.order_service.order.domain.Order;
+   import com.vromero.portfolio.order_service.order.domain.event.OrderConfirmed;
+   class TemporaryEventFactory {
+       OrderConfirmed confirmed(Order order) { return OrderConfirmed.of(order); }
+   }
+   JAVA
+
+   ./gradlew architectureTest
+   rm src/main/java/com/vromero/portfolio/order_service/order/application/TemporaryEventFactory.java
+   ```
+
+   Expected: `AggregateArchTest` fails on `domainEventsAreOnlyCreatedByTheirAggregate`, naming the call in `TemporaryEventFactory`.
 
 ## Value objects
 
@@ -156,7 +178,7 @@ Every value with a rule, however simple, is a value object that validates itself
    ```
 
    ```java
-   import com.vromero.portfolio.order_service.order.domain.*;
+   import com.vromero.portfolio.order_service.order.domain.address.*;
    City.of("  Madrid ").equals(City.of("Madrid"))
    ```
 
@@ -192,7 +214,7 @@ Rejected values and operations that break a business rule throw domain exception
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainException.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/DomainException.java) and [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/InvalidValueException.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/InvalidValueException.java): the base classes.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain): the generic exceptions (`RequiredValueException`, `BlankValueException`, `TooLongValueException`, `MultiLineValueException`, `InvalidUuidException`).
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/InvalidPostalCodeException.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/InvalidPostalCodeException.java) and [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/UnsupportedCountryException.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/UnsupportedCountryException.java): exceptions of the order domain.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/InvalidPostalCodeException.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/InvalidPostalCodeException.java) and [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/UnsupportedCountryException.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/UnsupportedCountryException.java): exceptions of the order domain.
 
 ### How it is used
 

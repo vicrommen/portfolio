@@ -4,9 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.order_service.order.domain.Address;
-import com.vromero.portfolio.order_service.order.domain.PostalCode;
-import com.vromero.portfolio.order_service.order.domain.ShippingCountry;
+import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.address.PostalCode;
+import com.vromero.portfolio.order_service.order.domain.address.ShippingCountry;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 

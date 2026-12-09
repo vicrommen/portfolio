@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.order_service.order.domain.InvalidPostalCodeException;
-import com.vromero.portfolio.order_service.order.domain.PostalCode;
+import com.vromero.portfolio.order_service.order.domain.address.InvalidPostalCodeException;
+import com.vromero.portfolio.order_service.order.domain.address.PostalCode;
 import com.vromero.portfolio.shared_kernel.utils.assertions.TextAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 

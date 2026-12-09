@@ -11,9 +11,9 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.order_service.order.domain.Order;
-import com.vromero.portfolio.order_service.order.domain.OrderLines;
-import com.vromero.portfolio.order_service.order.domain.OrderStatus;
-import com.vromero.portfolio.order_service.order.domain.Total;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
+import com.vromero.portfolio.order_service.order.domain.line.Total;
+import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLineMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;

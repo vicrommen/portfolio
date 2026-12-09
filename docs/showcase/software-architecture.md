@@ -17,7 +17,7 @@ Each microservice is organized by business domain first and, inside each domain,
 
 ### How it is used
 
-- Package by domain, then by layer: the first level under the base package is the business domain (`order/`), and the second level is the layer.
+- Package by domain, then by layer: the first level under the base package is the business domain (`order/`), and the second level is the layer. A large domain layer is split again by business concept (`domain/address/`, `domain/line/`, `domain/status/`, `domain/timestamp/`), not by kind of class, so each value object sits next to the exceptions it raises. The domain events of an aggregate live together in `domain/event/`.
 - Dependency rule: `infrastructure` -> `application` -> `domain`. An inner layer never depends on an outer one.
 - Framework-free domain: domain classes depend only on the Java standard library and on other domain code, including the shared kernel's `Id` base class.
 - ArchUnit enforces both rules on the production code in their own test suite (`./gradlew architectureTest`, also part of `./gradlew check`), without starting Spring or containers. Rules are matched by package name, so new domains are covered automatically.

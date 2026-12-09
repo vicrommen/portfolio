@@ -34,6 +34,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
+import com.vromero.portfolio.order_service.order.domain.line.Total;
+import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
+import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
+import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
+import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CancellationReasonMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CustomerIdMother;

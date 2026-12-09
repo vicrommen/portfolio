@@ -1,6 +1,6 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.ShippingCountry;
+import com.vromero.portfolio.order_service.order.domain.address.ShippingCountry;
 
 /**
  * Creates {@link ShippingCountry} values and country code inputs for tests.

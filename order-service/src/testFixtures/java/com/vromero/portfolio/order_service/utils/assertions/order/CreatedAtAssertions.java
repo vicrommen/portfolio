@@ -6,7 +6,7 @@ import java.time.Instant;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.order_service.order.domain.CreatedAt;
+import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.shared_kernel.utils.assertions.InstantsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;

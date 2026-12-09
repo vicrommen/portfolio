@@ -8,8 +8,8 @@ import java.util.List;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.order_service.order.domain.OrderLine;
-import com.vromero.portfolio.order_service.order.domain.OrderLines;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ListsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;

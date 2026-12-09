@@ -24,7 +24,7 @@ import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.domain.OrderRepository;
-import com.vromero.portfolio.order_service.order.domain.OrderStatus;
+import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CreatedAtMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CustomerIdMother;

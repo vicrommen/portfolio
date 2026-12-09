@@ -10,9 +10,9 @@ import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator
 import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator.NE;
 import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator.NIN;
 
-import com.vromero.portfolio.order_service.order.domain.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
-import com.vromero.portfolio.order_service.order.domain.OrderStatus;
+import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
+import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.Field;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.Fields;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.ValueParser;

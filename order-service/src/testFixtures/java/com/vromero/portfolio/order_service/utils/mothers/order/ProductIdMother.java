@@ -2,7 +2,7 @@ package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import java.util.UUID;
 
-import com.vromero.portfolio.order_service.order.domain.ProductId;
+import com.vromero.portfolio.order_service.order.domain.line.ProductId;
 import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
 /**
