@@ -10,7 +10,7 @@ public class ValueTooSmallException extends InvalidValueException {
 	public static final String CODE = "value.too-small";
 
 	public ValueTooSmallException(String name, Number minimum, Number value) {
-		super(CODE, name + " must be at least " + minimum + ", but was " + value);
+		super(CODE, name, name + " must be at least " + minimum + ", but was " + value);
 	}
 
 }

@@ -10,7 +10,7 @@ public class WrongNumberOfFilterValuesException extends InvalidValueException {
 	public static final String CODE = "criteria.filter.values-count";
 
 	public WrongNumberOfFilterValuesException(String name, FilterOperator operator, int actualCount) {
-		super(CODE, name + " of " + operator + " must have " + expectedCount(operator) + " values, but had "
+		super(CODE, name, name + " of " + operator + " must have " + expectedCount(operator) + " values, but had "
 				+ actualCount);
 	}
 

@@ -18,18 +18,18 @@ public final class ValueParserAssertions {
 	}
 
 	public static void assertRejectedAsMalformedUuid(String name, String text, ThrowingCallable parsing) {
-		ValueObjectAssertions.assertRejected(InvalidUuidException.class, InvalidUuidException.CODE,
+		ValueObjectAssertions.assertRejected(InvalidUuidException.class, InvalidUuidException.CODE, name,
 				name + " must be a UUID, but was " + text, parsing);
 	}
 
 	public static void assertRejectedAsMalformedInstant(String name, String text, ThrowingCallable parsing) {
-		ValueObjectAssertions.assertRejected(InvalidInstantException.class, InvalidInstantException.CODE,
+		ValueObjectAssertions.assertRejected(InvalidInstantException.class, InvalidInstantException.CODE, name,
 				name + " must be an ISO-8601 instant, such as 2026-01-01T00:00:00Z, but was " + text, parsing);
 	}
 
 	/** {@code allowed} is written as the list prints it, for example {@code [ASC, DESC]}. */
 	public static void assertRejectedAsUnknown(String name, String allowed, String text, ThrowingCallable parsing) {
-		ValueObjectAssertions.assertRejected(UnknownValueException.class, UnknownValueException.CODE,
+		ValueObjectAssertions.assertRejected(UnknownValueException.class, UnknownValueException.CODE, name,
 				name + " must be one of " + allowed + ", but was " + text, parsing);
 	}
 

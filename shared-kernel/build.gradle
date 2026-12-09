@@ -44,6 +44,13 @@ dependencies {
 
 	// Auto-configurations loaded by every microservice that requires the spring feature.
 	springImplementation libs.spring.boot.autoconfigure
+	// The error handlers translate the domain exceptions.
+	springImplementation project()
+	// REST API support (ADR-0046). Compile only: it is activated only in the microservices that
+	// already have these libraries, so the spring feature adds none of them to a microservice.
+	springCompileOnly libs.spring.webmvc
+	springCompileOnly libs.spring.tx
+	springCompileOnly libs.jackson.databind
 }
 
 testing {
@@ -51,6 +58,19 @@ testing {
 		// Unit tests: src/test, `./gradlew test`.
 		test {
 			useJUnitJupiter(libs.versions.junit)
+			dependencies {
+				// Unit tests of the spring feature, without a Spring context.
+				implementation(project()) {
+					capabilities {
+						requireFeature('spring')
+					}
+				}
+				implementation libs.spring.webmvc
+				implementation libs.spring.tx
+				implementation libs.spring.test
+				implementation libs.jackson.databind
+				implementation libs.jakarta.servlet.api
+			}
 		}
 
 		// Architecture tests: src/architectureTest, `./gradlew architectureTest`.

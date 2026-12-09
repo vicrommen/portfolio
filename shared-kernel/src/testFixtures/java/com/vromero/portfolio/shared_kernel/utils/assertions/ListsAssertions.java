@@ -15,7 +15,7 @@ public final class ListsAssertions {
 	}
 
 	public static void assertRejectedAsEmpty(String name, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(EmptyValueException.class, EmptyValueException.CODE,
+		ValueObjectAssertions.assertRejected(EmptyValueException.class, EmptyValueException.CODE, name,
 				name + " must not be empty", creation);
 	}
 

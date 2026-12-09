@@ -13,7 +13,7 @@ public class CurrencyMismatchException extends InvalidValueException {
 	public static final String CODE = "value.currency-mismatch";
 
 	public CurrencyMismatchException(String name, Currency expected, Currency actual) {
-		super(CODE, name + " must be in " + expected.getCurrencyCode() + ", but was in " + actual.getCurrencyCode());
+		super(CODE, name, name + " must be in " + expected.getCurrencyCode() + ", but was in " + actual.getCurrencyCode());
 	}
 
 }

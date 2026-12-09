@@ -14,7 +14,7 @@ public class UnsupportedFilterOperatorException extends InvalidValueException {
 
 	public UnsupportedFilterOperatorException(String name, String field, Set<FilterOperator> supported,
 			FilterOperator operator) {
-		super(CODE, name + " of " + field + " must be one of " + supported + ", but was " + operator);
+		super(CODE, name, name + " of " + field + " must be one of " + supported + ", but was " + operator);
 	}
 
 }

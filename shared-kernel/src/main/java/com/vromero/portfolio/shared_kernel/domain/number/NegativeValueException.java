@@ -10,7 +10,7 @@ public class NegativeValueException extends InvalidValueException {
 	public static final String CODE = "value.negative";
 
 	public NegativeValueException(String name, Number value) {
-		super(CODE, name + " must not be negative: " + value);
+		super(CODE, name, name + " must not be negative: " + value);
 	}
 
 }

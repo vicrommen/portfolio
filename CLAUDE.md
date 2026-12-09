@@ -27,7 +27,7 @@ Technical decisions are recorded as ADRs.
 - Root ADRs in `docs/adrs/` apply to every microservice.
 - Microservice ADRs in `<microservice>/docs/adrs/` extend the root ADRs for that microservice.
 - If a microservice ADR contradicts a root ADR, the microservice ADR takes precedence for that point only. Everything else in the root ADR still applies.
-- ADRs are grouped in category folders (`architecture/`, `infrastructure/`, `testing/`, `documentation/`, ...), which may contain subcategory folders. Numbers are unique per ADR root, not per folder.
+- ADRs are grouped in category folders (`architecture/`, `infrastructure/`, `testing/`, `documentation/`, ...), which may contain subcategory folders, nested as deep as needed to classify a specific technology or library (for example, `infrastructure/api/rest/`). Numbers are unique per ADR root, not per folder.
 - See [ADR-0001](docs/adrs/documentation/0001-adr-format.md) for the ADR format, [ADR-0002](docs/adrs/documentation/0002-adr-scope-and-precedence.md) for scope and precedence, and [ADR-0003](docs/adrs/documentation/0003-adr-categories-and-folder-structure.md) for categories and numbering.
 - Use the `create-doc` skill to record new decisions.
 
@@ -86,6 +86,11 @@ Technical decisions are recorded as ADRs.
 - [0009 - Root Compose development environment](docs/adrs/infrastructure/docker/0009-root-compose-development-environment.md)
 - [0010 - Pinned container image versions](docs/adrs/infrastructure/docker/0010-pinned-container-image-versions.md)
 - [0011 - Credentials in environment files](docs/adrs/infrastructure/docker/0011-credentials-in-environment-files.md)
+
+##### infrastructure/api/rest
+
+- [0046 - API error responses](docs/adrs/infrastructure/api/rest/0046-api-error-responses.md)
+- [0047 - REST API conventions](docs/adrs/infrastructure/api/rest/0047-rest-api-conventions.md)
 
 ##### infrastructure/database
 

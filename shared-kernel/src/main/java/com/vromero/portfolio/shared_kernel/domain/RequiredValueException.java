@@ -12,7 +12,7 @@ public class RequiredValueException extends InvalidValueException {
 	 * @param field name of the missing field (for example, {@code "city"})
 	 */
 	public RequiredValueException(String field) {
-		super(CODE, field + " must not be null");
+		super(CODE, field, field + " must not be null");
 	}
 
 }

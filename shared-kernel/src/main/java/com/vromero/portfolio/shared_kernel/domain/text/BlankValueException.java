@@ -10,7 +10,7 @@ public class BlankValueException extends InvalidValueException {
 	public static final String CODE = "value.blank";
 
 	public BlankValueException(String name) {
-		super(CODE, name + " must not be blank");
+		super(CODE, name, name + " must not be blank");
 	}
 
 }

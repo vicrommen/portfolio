@@ -18,19 +18,19 @@ public final class TextAssertions {
 	}
 
 	public static void assertRejectedAsBlank(String name, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(BlankValueException.class, BlankValueException.CODE,
+		ValueObjectAssertions.assertRejected(BlankValueException.class, BlankValueException.CODE, name,
 				name + " must not be blank", creation);
 	}
 
 	public static void assertRejectedAsTooLong(String name, TextSize size, int actualLength,
 			ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(TooLongValueException.class, TooLongValueException.CODE,
+		ValueObjectAssertions.assertRejected(TooLongValueException.class, TooLongValueException.CODE, name,
 				name + " must have at most " + size.maxLength()
 				+ " characters, but had " + actualLength, creation);
 	}
 
 	public static void assertRejectedAsMultiLine(String name, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(MultiLineValueException.class, MultiLineValueException.CODE,
+		ValueObjectAssertions.assertRejected(MultiLineValueException.class, MultiLineValueException.CODE, name,
 				name + " must be a single line", creation);
 	}
 

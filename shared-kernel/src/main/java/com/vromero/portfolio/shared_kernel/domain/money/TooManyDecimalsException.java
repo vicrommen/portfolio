@@ -13,7 +13,7 @@ public class TooManyDecimalsException extends InvalidValueException {
 	public static final String CODE = "value.too-many-decimals";
 
 	public TooManyDecimalsException(String name, int maxDecimals, Currency currency, BigDecimal value) {
-		super(CODE, name + " must have at most " + maxDecimals + " decimals in " + currency.getCurrencyCode()
+		super(CODE, name, name + " must have at most " + maxDecimals + " decimals in " + currency.getCurrencyCode()
 				+ ": " + value.toPlainString());
 	}
 

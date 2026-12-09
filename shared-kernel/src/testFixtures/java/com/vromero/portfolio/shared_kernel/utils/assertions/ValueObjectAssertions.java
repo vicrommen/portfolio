@@ -35,10 +35,17 @@ public final class ValueObjectAssertions {
 		assertThat(creation.get()).isNull();
 	}
 
+	/**
+	 * The creation is rejected with an exception of the expected type, which carries the expected code,
+	 * the public name of the rejected value ({@code field}) and the expected message.
+	 */
 	public static void assertRejected(Class<? extends InvalidValueException> expectedType, String expectedCode,
-			String expectedMessage, ThrowingCallable creation) {
+			String expectedField, String expectedMessage, ThrowingCallable creation) {
 		assertThatThrownBy(creation)
-				.isInstanceOfSatisfying(expectedType, exception -> assertThat(exception.code()).isEqualTo(expectedCode))
+				.isInstanceOfSatisfying(expectedType, exception -> {
+					assertThat(exception.code()).isEqualTo(expectedCode);
+					assertThat(exception.field()).isEqualTo(expectedField);
+				})
 				.hasMessage(expectedMessage);
 	}
 

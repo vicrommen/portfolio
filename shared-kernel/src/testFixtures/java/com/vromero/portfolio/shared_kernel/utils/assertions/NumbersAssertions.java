@@ -16,13 +16,13 @@ public final class NumbersAssertions {
 	}
 
 	public static void assertRejectedAsNegative(String name, Number value, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(NegativeValueException.class, NegativeValueException.CODE,
+		ValueObjectAssertions.assertRejected(NegativeValueException.class, NegativeValueException.CODE, name,
 				name + " must not be negative: " + value, creation);
 	}
 
 	public static void assertRejectedAsTooSmall(String name, Number minimum, Number value,
 			ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(ValueTooSmallException.class, ValueTooSmallException.CODE,
+		ValueObjectAssertions.assertRejected(ValueTooSmallException.class, ValueTooSmallException.CODE, name,
 				name + " must be at least " + minimum + ", but was " + value, creation);
 	}
 

@@ -10,7 +10,7 @@ public class InvalidInstantException extends InvalidValueException {
 	public static final String CODE = "value.invalid-instant";
 
 	public InvalidInstantException(String name, String text) {
-		super(CODE, name + " must be an ISO-8601 instant, such as 2026-01-01T00:00:00Z, but was " + text);
+		super(CODE, name, name + " must be an ISO-8601 instant, such as 2026-01-01T00:00:00Z, but was " + text);
 	}
 
 }

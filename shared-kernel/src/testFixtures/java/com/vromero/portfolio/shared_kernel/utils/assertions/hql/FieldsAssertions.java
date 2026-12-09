@@ -23,7 +23,7 @@ public final class FieldsAssertions {
 	}
 
 	public static void assertRejectedAsUnknownFilterField(String field, ThrowingCallable search) {
-		ValueObjectAssertions.assertRejected(UnknownFilterFieldException.class, UnknownFilterFieldException.CODE,
+		ValueObjectAssertions.assertRejected(UnknownFilterFieldException.class, UnknownFilterFieldException.CODE, FILTER_FIELD,
 				FILTER_FIELD + " must be a searchable field, but was " + field, search);
 	}
 
@@ -31,12 +31,12 @@ public final class FieldsAssertions {
 	public static void assertRejectedAsUnsupportedOperator(String field, String supported, FilterOperator operator,
 			ThrowingCallable search) {
 		ValueObjectAssertions.assertRejected(UnsupportedFilterOperatorException.class,
-				UnsupportedFilterOperatorException.CODE,
+				UnsupportedFilterOperatorException.CODE, FILTER_OPERATOR,
 				FILTER_OPERATOR + " of " + field + " must be one of " + supported + ", but was " + operator, search);
 	}
 
 	public static void assertRejectedAsUnsupportedSortField(String field, ThrowingCallable search) {
-		ValueObjectAssertions.assertRejected(UnsupportedSortFieldException.class, UnsupportedSortFieldException.CODE,
+		ValueObjectAssertions.assertRejected(UnsupportedSortFieldException.class, UnsupportedSortFieldException.CODE, SORT_FIELD,
 				SORT_FIELD + " must be a sortable field, but was " + field, search);
 	}
 

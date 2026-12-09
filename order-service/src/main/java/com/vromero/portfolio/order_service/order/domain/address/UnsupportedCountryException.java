@@ -10,7 +10,7 @@ public class UnsupportedCountryException extends InvalidValueException {
 	public static final String CODE = "value.unsupported-country";
 
 	public UnsupportedCountryException(String name, String code) {
-		super(CODE, name + " is not supported for shipping: " + code);
+		super(CODE, name, name + " is not supported for shipping: " + code);
 	}
 
 }

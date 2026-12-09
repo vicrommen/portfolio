@@ -45,7 +45,7 @@ public final class MoneyAssertions {
 
 	public static void assertRejectedAsTooManyDecimals(String name, int maxDecimals, Currency currency,
 			BigDecimal amount, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(TooManyDecimalsException.class, TooManyDecimalsException.CODE,
+		ValueObjectAssertions.assertRejected(TooManyDecimalsException.class, TooManyDecimalsException.CODE, name,
 				name + " must have at most " + maxDecimals + " decimals in " + currency.getCurrencyCode() + ": "
 						+ amount.toPlainString(),
 				creation);
@@ -53,7 +53,7 @@ public final class MoneyAssertions {
 
 	public static void assertRejectedAsCurrencyMismatch(String name, Currency expected, Currency actual,
 			ThrowingCallable operation) {
-		ValueObjectAssertions.assertRejected(CurrencyMismatchException.class, CurrencyMismatchException.CODE,
+		ValueObjectAssertions.assertRejected(CurrencyMismatchException.class, CurrencyMismatchException.CODE, name,
 				name + " must be in " + expected.getCurrencyCode() + ", but was in " + actual.getCurrencyCode(),
 				operation);
 	}

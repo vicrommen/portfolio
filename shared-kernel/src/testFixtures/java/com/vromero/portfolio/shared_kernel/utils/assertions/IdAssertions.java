@@ -1,7 +1,6 @@
 package com.vromero.portfolio.shared_kernel.utils.assertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.UUID;
 
@@ -41,15 +40,8 @@ public final class IdAssertions {
 	}
 
 	public static void assertRejectedAsNotVersion4(String name, UUID value, ThrowingCallable creation) {
-		assertRejected(creation, name + " must be a version 4 UUID, but was version "
-				+ value.version() + ": " + value);
-	}
-
-	private static void assertRejected(ThrowingCallable creation, String expectedMessage) {
-		assertThatThrownBy(creation)
-				.isInstanceOfSatisfying(InvalidUuidException.class,
-						exception -> assertThat(exception.code()).isEqualTo(InvalidUuidException.CODE))
-				.hasMessage(expectedMessage);
+		ValueObjectAssertions.assertRejected(InvalidUuidException.class, InvalidUuidException.CODE, name,
+				name + " must be a version 4 UUID, but was version " + value.version() + ": " + value, creation);
 	}
 
 }

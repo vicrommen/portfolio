@@ -310,7 +310,7 @@ public final class OrderAssertions {
 	}
 
 	public static void assertRejectedAsTotalMismatch(Total expected, Total actual, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(OrderTotalMismatchException.class, OrderTotalMismatchException.CODE,
+		ValueObjectAssertions.assertRejected(OrderTotalMismatchException.class, OrderTotalMismatchException.CODE, "total",
 				"total must be the total of the lines, " + expected + ", but was " + actual, creation);
 	}
 

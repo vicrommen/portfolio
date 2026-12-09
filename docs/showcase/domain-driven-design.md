@@ -219,9 +219,9 @@ Rejected values and operations that break a business rule throw domain exception
 
 ### How it is used
 
-- Every domain exception extends `DomainException`, which carries an error code (for example, `value.too-long`). Rejected values throw a subclass of `InvalidValueException`, and operations that the state of an aggregate does not allow throw a subclass of `BusinessRuleViolationException` (for example, `OrderStatusNotAllowedException`). There is one subclass per kind of error, which defines its code and message once.
+- Every domain exception extends `DomainException`, which carries an error code (for example, `value.too-long`). Rejected values throw a subclass of `InvalidValueException`, and operations that the state of an aggregate does not allow throw a subclass of `BusinessRuleViolationException` (for example, `OrderStatusNotAllowedException`). There is one subclass per kind of error, which defines its code and message once. Rejected values also carry the public name of the value (`field()`), which the REST API returns so clients can point to it ([REST API](rest-api.md)).
 - Each value object declares its public name with `@ValueObjectName("city")`. Validations and exceptions read the name from the value object itself.
-- Tests check the exception type, code and message of every rejection.
+- Tests check the exception type, code, field and message of every rejection.
 
 ### How to verify
 

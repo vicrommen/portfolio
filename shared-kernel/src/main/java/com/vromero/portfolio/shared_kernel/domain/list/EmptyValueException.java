@@ -10,7 +10,7 @@ public class EmptyValueException extends InvalidValueException {
 	public static final String CODE = "value.empty";
 
 	public EmptyValueException(String name) {
-		super(CODE, name + " must not be empty");
+		super(CODE, name, name + " must not be empty");
 	}
 
 }
