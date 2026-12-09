@@ -16,7 +16,8 @@ public final class PersistenceArchRules {
 	 * Base interface of every Spring Data repository. It is named instead of referenced, so that the
 	 * shared kernel does not depend on Spring.
 	 */
-	private static final String SPRING_DATA_REPOSITORY = "org.springframework.data.repository.Repository";
+	private static final String SPRING_DATA_REPOSITORY = ClassNames
+			.existing("org.springframework.data.repository.Repository");
 
 	@ArchTest
 	public static final ArchRule springDataRepositoriesAreOnlyVisibleInTheirAdapterPackage = classes()
