@@ -2,6 +2,8 @@ package com.vromero.portfolio.shared_kernel.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 
+import java.util.Set;
+
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaModifier;
@@ -18,6 +20,14 @@ public final class TestNamingArchRules {
 	private static final String BECAUSE = "each kind of test has its own suffix and suite (ADR-0022, ADR-0024)";
 
 	private static final String JUPITER = "org.junit.jupiter.api.";
+
+	/** Annotations that make a method a JUnit test. */
+	private static final Set<String> TEST_ANNOTATIONS = Set.of(
+			ClassNames.existing(JUPITER + "Test"),
+			ClassNames.existing(JUPITER + "RepeatedTest"),
+			ClassNames.existing(JUPITER + "TestFactory"),
+			ClassNames.existing(JUPITER + "TestTemplate"),
+			ClassNames.existing("org.junit.jupiter.params.ParameterizedTest"));
 
 	/** A concrete, top-level class that declares JUnit tests or ArchUnit rules. */
 	private static final DescribedPredicate<JavaClass> TEST_CLASSES = DescribedPredicate.describe("test classes",
@@ -70,11 +80,7 @@ public final class TestNamingArchRules {
 	}
 
 	private static boolean isTestAnnotation(String name) {
-		return name.equals(JUPITER + "Test")
-				|| name.equals(JUPITER + "RepeatedTest")
-				|| name.equals(JUPITER + "TestFactory")
-				|| name.equals(JUPITER + "TestTemplate")
-				|| name.equals("org.junit.jupiter.params.ParameterizedTest");
+		return TEST_ANNOTATIONS.contains(name);
 	}
 
 }

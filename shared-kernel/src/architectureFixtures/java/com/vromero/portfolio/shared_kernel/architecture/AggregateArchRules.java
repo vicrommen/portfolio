@@ -25,8 +25,9 @@ import com.tngtech.archunit.lang.SimpleConditionEvent;
  */
 public final class AggregateArchRules {
 
-	private static final String AGGREGATE = "com.vromero.portfolio.shared_kernel.domain.aggregate.Aggregate";
-	private static final String DOMAIN_EVENT = "com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent";
+	private static final String AGGREGATE = ClassNames.existing("com.vromero.portfolio.shared_kernel.domain.aggregate.Aggregate");
+	private static final String DOMAIN_EVENT = ClassNames
+			.existing("com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent");
 
 	/** Suffix that RecordBuilder adds to the name of the record to name its generated builder. */
 	private static final String BUILDER_SUFFIX = "Builder";

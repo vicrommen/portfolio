@@ -20,9 +20,12 @@ import com.tngtech.archunit.lang.ArchRule;
 public final class ValueObjectArchRules {
 
 	private static final String DOMAIN = "com.vromero.portfolio.shared_kernel.domain.";
-	private static final String VALUE = DOMAIN + "Value";
-	private static final String MONEY = DOMAIN + "money.Money";
-	private static final String VALUE_OBJECT_NAME = DOMAIN + "ValueObjectName";
+	private static final String VALUE = ClassNames.existing(DOMAIN + "Value");
+	private static final String MONEY = ClassNames.existing(DOMAIN + "money.Money");
+	private static final String VALUE_OBJECT_NAME = ClassNames.existing(DOMAIN + "ValueObjectName");
+	private static final String SHORT_TEXT = ClassNames.existing(DOMAIN + "text.ShortText");
+	private static final String MEDIUM_TEXT = ClassNames.existing(DOMAIN + "text.MediumText");
+	private static final String LONG_TEXT = ClassNames.existing(DOMAIN + "text.LongText");
 
 	/** Concrete, top-level classes that extend {@code Value} or {@code Money}, directly or indirectly. */
 	private static final DescribedPredicate<JavaClass> VALUE_OBJECTS = DescribedPredicate.describe(
@@ -41,9 +44,9 @@ public final class ValueObjectArchRules {
 	@ArchTest
 	public static final ArchRule stringValueObjectsHaveABoundedSize = classes()
 			.that().resideInAPackage("..domain..").and(STRING_VALUE_OBJECTS)
-			.should().beAssignableTo(DOMAIN + "text.ShortText")
-			.orShould().beAssignableTo(DOMAIN + "text.MediumText")
-			.orShould().beAssignableTo(DOMAIN + "text.LongText")
+			.should().beAssignableTo(SHORT_TEXT)
+			.orShould().beAssignableTo(MEDIUM_TEXT)
+			.orShould().beAssignableTo(LONG_TEXT)
 			.allowEmptyShould(true)
 			.because("every string value object declares a standard text size (ADR-0025)");
 

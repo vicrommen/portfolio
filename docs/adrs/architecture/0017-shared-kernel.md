@@ -28,7 +28,7 @@ Several microservices need the same domain building blocks, such as identifiers 
 - Microservices are coupled to the shared kernel: a change in it can affect all of them, so it must stay thin.
 - Docker images must be built with the repository root as build context so they can include the shared kernel ([ADR-0008](../infrastructure/docker/0008-multi-stage-docker-images.md)).
 - Microservices written in other languages cannot use it and must apply the same rules on their own.
-- The architecture fixtures do not depend on the production code, so their rules name shared kernel classes as strings (for example, `"...shared_kernel.domain.money.Money"`). Moving one of those classes does not break the compilation: the strings must be updated in the same change, and the rule checked against a temporary violation.
+- The architecture fixtures do not depend on the production code, so their rules name the classes they check as strings (for example, `"...shared_kernel.domain.money.Money"`). Moving one of those classes does not break the compilation, so every name goes through `ClassNames.existing(...)`, which checks that the class exists when the rules are loaded: a stale name fails the architecture suite, naming the class, instead of making the rule match nothing and pass.
 
 ## Examples
 
