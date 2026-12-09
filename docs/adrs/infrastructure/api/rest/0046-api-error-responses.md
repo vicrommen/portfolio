@@ -16,7 +16,7 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   |-----------|--------------------------------------------|-----------------------------------------------------------------------------------------------|
   | `code`    | Always                                     | Stable, machine-readable type of the error. Clients react to it, never to `detail`.           |
   | `errorId` | Always                                     | Identifier of this occurrence: `E-<UTC timestamp>-<8 hex digits>`, also written to the log.  |
-  | `field`   | Invalid values and values of the wrong type | Public name of the rejected value (ADR-0027), or the JSON path of the request (`lines[0].productId`). |
+  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | Public name of the rejected value (ADR-0027), the JSON path of the request (`lines[0].productId`), or the name of the header (`If-Match`). |
 
 - Controllers never build error responses: they let exceptions through, and two `@RestControllerAdvice` of the shared kernel translate them:
 
@@ -25,7 +25,7 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   | `InvalidValueException`                                           | 400            | The code of the exception, with its `field`     |
   | `NotFoundException`                                               | 404            | The code of the exception                       |
   | `BusinessRuleViolationException`                                  | 409            | The code of the exception                       |
-  | `ApiException` (errors in the use of HTTP, raised by controllers) | Its own        | Its own                                         |
+  | `ApiException` (errors in the use of HTTP, raised by controllers) | Its own        | Its own, with its `field` if it has one         |
   | Body or parameter of the wrong type                               | 400            | `request.invalid-format`, with the `field`      |
   | Body that cannot be read                                          | 400            | `request.malformed-body`                        |
   | Any other Spring MVC exception                                    | Spring's       | `request.<status>` (`request.method-not-allowed`), `server.<status>` for 5xx |
@@ -108,3 +108,4 @@ ProblemDetail handle(Exception exception) {
 - [ADR-0032: Time in the domain](../../../architecture/0032-time-in-the-domain.md)
 - [ADR-0018: Identifiers](../../../architecture/0018-identifiers.md)
 - [ADR-0047: REST API conventions](0047-rest-api-conventions.md)
+- [ADR-0048: ETags and conditional requests](0048-etags-and-conditional-requests.md)

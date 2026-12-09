@@ -1,6 +1,6 @@
 # REST API
 
-How the microservices expose their use cases over HTTP: versioned paths and one standard format for every error.
+How the microservices expose their use cases over HTTP: versioned paths, one standard format for every error, and versions as ETags.
 
 ## Error responses (RFC 9457)
 
@@ -46,7 +46,48 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 
    Expected: `BUILD SUCCESSFUL`. The report lists, among others, `answersAnInvalidValueWithBadRequestNamingTheField`, `answersAValueOfTheWrongTypeNamingItsJsonPath`, `answersAnUnexpectedExceptionWithoutExposingIt` and `answersAVersionConflictWithPreconditionFailed`.
 
+## ETags and conditional requests
+
+### Overview
+
+Every resource is answered with its version as a strong ETag (`"3"`), and every change of an existing resource must send it back in `If-Match`. So a client never overwrites a change it has not seen: an outdated version is answered with `412`, a missing `If-Match` with `428` and a malformed one with `400`, each with its error code. Reads accept `If-None-Match` and are answered with `304 Not Modified`, without a body, when the client already has the current version.
+
+```http
+GET /api/v1/orders/0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70
+HTTP/1.1 200 OK
+ETag: "3"
+
+POST /api/v1/orders/0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70/cancellation
+If-Match: "3"
+```
+
+### Where it is used
+
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETags.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETags.java): converts a version into its ETag, and reads the version of an `If-Match` header.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponses.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponses.java): the `200` and `201` responses with the ETag of the resource.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IfMatchRequiredException.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IfMatchRequiredException.java) and [InvalidIfMatchException.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/InvalidIfMatchException.java): the `428` and `400` errors of the header.
+
+### How it is used
+
+- The ETag is the version of the aggregate that optimistic locking checks, so the same number protects the database and the API: the controller passes the version of `If-Match` to the application service, the domain bases the change on it, and persistence rejects it if the order changed in between.
+- Controllers never write the header: they return `ETaggedResponses`, built from the stored aggregate.
+- The `304` comes from Spring MVC, which compares `If-None-Match` with the ETag of the response on every `GET`.
+
+### How to verify
+
+1. Run the unit tests of ETags (no Docker needed):
+
+   ```bash
+   cd shared-kernel
+   ./gradlew test --tests '*infrastructure.api.rest.ETag*'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report lists `ETagsTest` (among others, `requiresTheIfMatchHeader` and `rejectsAnIfMatchHeaderThatIsNotTheETagOfAVersion`, with a weak ETag, `*` and a list among its cases) and `ETaggedResponsesTest` (among others, `aReadOfTheSameVersionIsNotModified`).
+
 ## Related ADRs
+
+- [ADR-0048: ETags and conditional requests](../adrs/infrastructure/api/rest/0048-etags-and-conditional-requests.md)
+- [ADR-0036: Optimistic locking](../adrs/architecture/0036-optimistic-locking.md)
 
 - [ADR-0046: API error responses](../adrs/infrastructure/api/rest/0046-api-error-responses.md)
 - [ADR-0047: REST API conventions](../adrs/infrastructure/api/rest/0047-rest-api-conventions.md)

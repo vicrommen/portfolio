@@ -69,7 +69,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 
 	@ExceptionHandler(ApiException.class)
 	ProblemDetail handleApi(ApiException exception) {
-		return problems.of(exception.status(), exception.code(), exception.getMessage(), exception);
+		if (exception.field() == null) {
+			return problems.of(exception.status(), exception.code(), exception.getMessage(), exception);
+		}
+		return problems.ofField(exception.status(), exception.code(), exception.field(), exception.getMessage(),
+				exception);
 	}
 
 	@ExceptionHandler(Exception.class)

@@ -57,5 +57,6 @@ public class PlaceOrderController extends ApiV1Controller { ... }   // served at
 ## Related ADRs
 
 - [ADR-0046: API error responses](0046-api-error-responses.md)
+- [ADR-0048: ETags and conditional requests](0048-etags-and-conditional-requests.md)
 - [ADR-0014: Hexagonal architecture](../../../architecture/0014-hexagonal-architecture.md)
 - [ADR-0017: Shared kernel](../../../architecture/0017-shared-kernel.md)
