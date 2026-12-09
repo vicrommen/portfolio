@@ -74,11 +74,12 @@ The application layer holds the use cases. Each use case is one small class name
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): the use case of placing an order.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/Line.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/Line.java): the record of a line of the order to place, which converts itself into value objects.
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/LineTest.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/LineTest.java): the test of that conversion.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java): the use case of requesting the cancellation of an order, which loads it, changes it on the version the client read and saves it only if it changed.
 
 ### How it is used
 
 - One class and one folder per use case, named after its verb, without technical suffixes: `application/place/PlaceOrder.java`, with a single public method `place(...)`.
-- Input and output are scalars and standard Java types (`UUID`, `String`, `BigDecimal`, `Currency`). Adapters convert their transport format into them; the domain validates everything.
+- Input is scalars and standard Java types (`UUID`, `String`, `BigDecimal`, `Currency`): adapters convert their transport format into them, and the domain validates everything. Output is the aggregate as stored, with its version, so adapters build their response without reading it again.
 - Structured input, such as the lines of an order, is a record that converts itself into value objects, so the service only orchestrates.
 - Each use case is a Spring `@Service` whose method is `@Transactional`, with its dependencies (domain ports and the clock) in the constructor.
 - Orchestration is not unit tested, since such tests would only mirror the structure of the code: end-to-end tests will cover it. The conversions of input records are unit tested by their result.

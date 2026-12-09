@@ -12,7 +12,12 @@ Two requests can load the same aggregate, change it and save it at the same time
 
 - Every aggregate has a version: the `Version` value object of the shared kernel ([ADR-0017](0017-shared-kernel.md)), a non-negative `Long`, assigned by persistence when the aggregate is stored. An aggregate that has never been stored has no version (`null`).
 - `Aggregate` declares `Version version()`, `null` until the aggregate is stored, implemented by a `version` component of the aggregate record ([ADR-0028](0028-immutable-aggregates.md)).
-- The domain treats the version as opaque data: factory methods (for example, `Order.place`) create aggregates without a version, operations keep it unchanged, and only rebuilding an aggregate from persistence sets another one. The domain and the application layer never compare or increment versions.
+- The domain treats the version as opaque data: it never compares or increments it, and neither does the application layer.
+  - Factory methods (for example, `Order.place`) create aggregates without a version.
+  - Operations that a client requests on the state it read (for example, `Order.requestCancellation`) receive the version the client read (`expectedVersion`) and set it on the changed aggregate. So the write adapter checks it against the stored version, and a client that changes an aggregate based on an outdated read is rejected, even if the use case loaded the current version.
+  - Any other operation (for example, those triggered by other services, which act on the version they load) keeps the version unchanged.
+  - An operation that changes nothing ([ADR-0031](0031-idempotent-operations.md)) returns the aggregate unchanged, with its current version: it is not saved, so no version is checked, and a repeated request does not fail even if it is based on an outdated read.
+  - Only rebuilding an aggregate from persistence sets the stored version.
 - The write adapter checks the version atomically, in the same statement that writes ([ADR-0035](0035-repositories.md)):
   - An aggregate without a version is inserted. If an aggregate with the same id is already stored, the insert is rejected by the primary key.
   - Any other aggregate is updated only if the stored version is still its version. A different version, or no stored aggregate, is a conflict.
@@ -26,6 +31,7 @@ Two requests can load the same aggregate, change it and save it at the same time
 - Concurrent writes to the same aggregate are detected: none of them silently overwrites another.
 - No database locks are held while a request runs.
 - A request that loses a conflict fails, and its caller has to reload the aggregate and retry.
+- Operations requested by clients carry one more parameter, the version the client read.
 - Every aggregate, its object mother and its assertions carry the version.
 
 ## Examples
@@ -56,16 +62,32 @@ if (!stored.version().equals(order.version())) {
 orderRepository.save(order);
 ```
 
-### Bad: Changing the version in a domain operation
+### Good: An operation requested by a client sets the version the client read
+
+```java
+public Result<Order, OrderEvent> requestCancellation(Version expectedVersion, CancellationReason reason, Clock clock) {
+    ...
+    Order requested = with(order -> order.version(expectedVersion).status(OrderStatus.CANCELLATION_REQUESTED)...);
+```
+
+### Bad: Incrementing the version in a domain operation
 
 ```java
 Order confirmed = with(order -> order.status(OrderStatus.CONFIRMED).version(version.next()));
 ```
 
+### Bad: A client operation that keeps the loaded version
+
+```java
+// The use case loaded version 5, but the client read version 4: saving with 5 overwrites
+// the change made in between without noticing.
+Order requested = with(order -> order.status(OrderStatus.CANCELLATION_REQUESTED).cancellationReason(reason));
+```
+
 ## Real world examples
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Version.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Version.java): the version every aggregate carries.
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): `place` creates the order without a version and every operation keeps it.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): `place` creates the order without a version, `requestCancellation` sets the version the client read and the other operations keep it.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderRepository.java): write adapter that stores the order with `saveAndFlush` and returns it with its new version.
 
 ## Related ADRs

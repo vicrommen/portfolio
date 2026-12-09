@@ -53,7 +53,9 @@ import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.RejectionReasonMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.UpdatedAtMother;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 
 class OrderTest {
 
@@ -506,11 +508,25 @@ class OrderTest {
 		Order order = OrderMother.withStatus(OrderMother.random(), status);
 		CancellationReason reason = CancellationReasonMother.random();
 
-		// When its cancellation is requested
-		Result<Order, OrderEvent> result = order.requestCancellation(reason, clock);
+		// When its cancellation is requested on its current version
+		Result<Order, OrderEvent> result = order.requestCancellation(order.version(), reason, clock);
 
 		// Then its cancellation is requested with that reason, it is updated now and keeps everything else
-		assertCancellationRequested(order, reason, InstantMother.now(), result);
+		assertCancellationRequested(order, order.version(), reason, InstantMother.now(), result);
+	}
+
+	@Test
+	void requestCancellationIsBasedOnTheVersionTheClientRead() {
+		// Given an order that was changed after a client read it
+		Order order = OrderMother.random();
+		Version outdated = VersionMother.outdated();
+		CancellationReason reason = CancellationReasonMother.random();
+
+		// When the client requests its cancellation on the version it read
+		Result<Order, OrderEvent> result = order.requestCancellation(outdated, reason, clock);
+
+		// Then the order carries the version the client read, for persistence to reject it
+		assertCancellationRequested(order, outdated, reason, InstantMother.now(), result);
 	}
 
 	@Test
@@ -519,7 +535,7 @@ class OrderTest {
 		Order order = OrderMother.random();
 
 		// When its cancellation is requested
-		Result<Order, OrderEvent> result = order.requestCancellation(CancellationReasonMother.random(), clock);
+		Result<Order, OrderEvent> result = order.requestCancellation(order.version(), CancellationReasonMother.random(), clock);
 
 		// Then the change is recorded by an OrderCancellationRequested event with the reason
 		assertCancellationRequestedEvent(result);
@@ -531,7 +547,7 @@ class OrderTest {
 		Order order = OrderMother.random();
 
 		// When its cancellation is requested
-		order.requestCancellation(CancellationReasonMother.random(), clock);
+		order.requestCancellation(order.version(), CancellationReasonMother.random(), clock);
 
 		// Then the original order is still pending
 		assertHasStatus(OrderStatus.PENDING, order);
@@ -545,9 +561,23 @@ class OrderTest {
 				CancellationReasonMother.random());
 
 		// When its cancellation is requested again with the same reason
-		Result<Order, OrderEvent> result = order.requestCancellation(CancellationReasonMother.random(), clock);
+		Result<Order, OrderEvent> result = order.requestCancellation(order.version(), CancellationReasonMother.random(), clock);
 
 		// Then the same order is returned, without an event
+		assertUnchanged(order, result);
+	}
+
+	@Test
+	void requestCancellationWithTheSameReasonKeepsTheCurrentVersion() {
+		// Given an order whose cancellation was already requested
+		Order order = OrderMother.withStatusAndCancellationReason(OrderMother.random(),
+				OrderStatus.CANCELLATION_REQUESTED, CancellationReasonMother.random());
+
+		// When it is requested again with the same reason, on an older version
+		Result<Order, OrderEvent> result = order.requestCancellation(VersionMother.outdated(),
+				CancellationReasonMother.random(), clock);
+
+		// Then the same order is returned, with its current version and without an event
 		assertUnchanged(order, result);
 	}
 
@@ -561,7 +591,7 @@ class OrderTest {
 		// When its cancellation is requested again with another reason
 		// Then it is rejected because of its status
 		assertRejectedAsStatusNotAllowedToRequestCancellation(status,
-				() -> order.requestCancellation(CancellationReasonMother.other(), clock));
+				() -> order.requestCancellation(order.version(), CancellationReasonMother.other(), clock));
 	}
 
 	@Test
@@ -572,7 +602,7 @@ class OrderTest {
 		// When its cancellation is requested
 		// Then it is rejected because of its status
 		assertRejectedAsStatusNotAllowedToRequestCancellation(OrderStatus.REJECTED,
-				() -> order.requestCancellation(CancellationReasonMother.random(), clock));
+				() -> order.requestCancellation(order.version(), CancellationReasonMother.random(), clock));
 	}
 
 	@Test
@@ -582,7 +612,19 @@ class OrderTest {
 
 		// When its cancellation is requested without reason
 		// Then it is rejected
-		assertRejectedAsMissing("cancellationReason", () -> order.requestCancellation(null, clock));
+		assertRejectedAsMissing("cancellationReason",
+				() -> order.requestCancellation(order.version(), null, clock));
+	}
+
+	@Test
+	void requestCancellationRejectsMissingVersion() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When its cancellation is requested without the version the client read
+		// Then it is rejected
+		assertRejectedAsMissing("version",
+				() -> order.requestCancellation(null, CancellationReasonMother.random(), clock));
 	}
 
 	@Test

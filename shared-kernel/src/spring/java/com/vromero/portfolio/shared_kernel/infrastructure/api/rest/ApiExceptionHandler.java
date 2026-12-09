@@ -17,6 +17,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
+import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.MismatchedInputException;
@@ -27,6 +28,7 @@ import tools.jackson.databind.exc.MismatchedInputException;
  * (ADR-0046).
  * <ul>
  * <li>{@link InvalidValueException}: 400, with the code and the field of the exception.</li>
+ * <li>{@link NotFoundException}: 404, with the code of the exception.</li>
  * <li>{@link BusinessRuleViolationException}: 409, with the code of the exception.</li>
  * <li>{@link ApiException}: its status and code.</li>
  * <li>Spring MVC exceptions (unreadable body, unsupported method, ...): the status of Spring, with
@@ -53,6 +55,11 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	ProblemDetail handleInvalidValue(InvalidValueException exception) {
 		return problems.ofField(HttpStatus.BAD_REQUEST, exception.code(), exception.field(), exception.getMessage(),
 				exception);
+	}
+
+	@ExceptionHandler(NotFoundException.class)
+	ProblemDetail handleNotFound(NotFoundException exception) {
+		return problems.of(HttpStatus.NOT_FOUND, exception.code(), exception.getMessage(), exception);
 	}
 
 	@ExceptionHandler(BusinessRuleViolationException.class)

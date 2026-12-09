@@ -23,6 +23,7 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   | Exception                                                         | Status         | `code`                                          |
   |-------------------------------------------------------------------|----------------|-------------------------------------------------|
   | `InvalidValueException`                                           | 400            | The code of the exception, with its `field`     |
+  | `NotFoundException`                                               | 404            | The code of the exception                       |
   | `BusinessRuleViolationException`                                  | 409            | The code of the exception                       |
   | `ApiException` (errors in the use of HTTP, raised by controllers) | Its own        | Its own                                         |
   | Body or parameter of the wrong type                               | 400            | `request.invalid-format`, with the `field`      |

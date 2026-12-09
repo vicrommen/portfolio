@@ -24,6 +24,7 @@ import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
 
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
+import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
 import com.vromero.portfolio.shared_kernel.domain.text.BlankValueException;
 
 import tools.jackson.core.JacksonException;
@@ -45,6 +46,20 @@ class ApiExceptionHandlerTest {
 
 		// Then the response is a bad request with the code, the field and the message of the exception
 		assertFieldProblem(HttpStatus.BAD_REQUEST, BlankValueException.CODE, "city", "city must not be blank",
+				problem);
+	}
+
+	@Test
+	void answersAMissingAggregateWithNotFound() {
+		// Given an operation on an aggregate that does not exist
+		NotFoundException exception = new NotFoundException("order.not-found",
+				"order 0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70 does not exist");
+
+		// When it is handled
+		ProblemDetail problem = handler.handleNotFound(exception);
+
+		// Then the response is not found, with the code and the message of the exception
+		assertProblem(HttpStatus.NOT_FOUND, "order.not-found", "order 0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70 does not exist",
 				problem);
 	}
 

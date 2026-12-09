@@ -46,8 +46,10 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * it, and checked against the lines.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
  * <li>The version is {@code null} until the order is stored. The order carries it without comparing
- * or changing it: new orders have none, every operation keeps it, and only the persistence adapters
- * set another one when they store or rebuild the order (ADR-0036).</li>
+ * or incrementing it: new orders have none, operations requested by a client on the order it read
+ * set the version the client read (for example, {@link #requestCancellation}), any other operation
+ * keeps it, and the persistence adapters set the stored one when they store or rebuild the order
+ * (ADR-0036).</li>
  * </ul>
  * Orders are equal by identity: two instances with the same id are the same order, whatever their
  * state.
@@ -68,6 +70,7 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	private static final String UPDATED_AT = "updatedAt";
 	private static final String CANCELLATION_REASON = "cancellationReason";
 	private static final String REJECTION_REASON = "rejectionReason";
+	private static final String VERSION = "version";
 
 	/** Statuses in which the order has not been shipped yet, so its shipping address can change. */
 	private static final Set<OrderStatus> SHIPPING_ADDRESS_CHANGEABLE = EnumSet.of(OrderStatus.PENDING,
@@ -195,14 +198,21 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	 * moment of the clock. The order waits for the steps that process it to undo what was done for it
 	 * before it is cancelled. Emits {@link OrderCancellationRequested}.
 	 * <p>
+	 * The cancellation is requested by a client on the order it read: the changed order carries the
+	 * version the client read ({@code expectedVersion}), not the one it was loaded with, so that
+	 * persistence stores it only if nobody changed it since the client read it (ADR-0036).
+	 * <p>
 	 * Idempotent: if the cancellation was already requested with the same reason, whether it is still
-	 * requested or already completed, the order is returned unchanged, without an event. So a request
-	 * that is processed again does not fail.
+	 * requested or already completed, the order is returned unchanged, with its current version and
+	 * without an event. So a request that is processed again does not fail, even if it is based on an
+	 * older version.
 	 *
 	 * @throws OrderStatusNotAllowedException if the order is neither pending nor confirmed, or its
 	 * cancellation was already requested with another reason
 	 */
-	public Result<Order, OrderEvent> requestCancellation(CancellationReason reason, Clock clock) {
+	public Result<Order, OrderEvent> requestCancellation(Version expectedVersion, CancellationReason reason,
+			Clock clock) {
+		requireNonNull(ValueUtils.of(VERSION, expectedVersion));
 		requireNonNull(ValueUtils.of(CANCELLATION_REASON, reason));
 		Objects.requireNonNull(clock, "clock must not be null");
 		if (CANCELLATION.contains(status) && reason.equals(cancellationReason)) {
@@ -211,7 +221,8 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		if (!CANCELLATION_REQUESTABLE.contains(status)) {
 			throw OrderStatusNotAllowedException.toRequestCancellation(status);
 		}
-		Order requested = with(order -> order.status(OrderStatus.CANCELLATION_REQUESTED)
+		Order requested = with(order -> order.version(expectedVersion)
+				.status(OrderStatus.CANCELLATION_REQUESTED)
 				.cancellationReason(reason)
 				.updatedAt(UpdatedAt.now(clock)));
 		return Result.changed(requested, OrderCancellationRequested.of(requested));

@@ -12,6 +12,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 
 - Every exception thrown by the domain extends `DomainException` (shared kernel), an unchecked exception that carries a stable, machine-readable error code (`code()`) in addition to its message.
 - Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`. It also carries the public name of the rejected value (`field()`, [ADR-0027](0027-public-names-in-error-messages.md)), passed by each subclass, so that callers can tell which value was rejected without parsing the message (for example, the `field` of the API error responses, [ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)).
+- Operations on an aggregate that does not exist throw a subclass of `NotFoundException`, which extends `DomainException`, named `<Aggregate>NotFoundException` (for example, `OrderNotFoundException`). They are thrown by the use cases that load the aggregate.
 - Operations that break a business rule, although their values are valid (for example, an operation that the current status of an aggregate does not allow), throw a subclass of `BusinessRuleViolationException`, which extends `DomainException`.
 - There is one subclass per kind of error. Each one defines its code in a `CODE` constant and builds its own message, so no `throw` repeats them:
 
@@ -28,6 +29,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `TooManyDecimalsException`       | shared kernel | `value.too-many-decimals`                       |
   | `EmptyValueException`            | shared kernel | `value.empty`                                   |
   | `CurrencyMismatchException`      | shared kernel | `value.currency-mismatch`                       |
+  | `NotFoundException`              | shared kernel | (none: base class, codes are set by subclasses) |
   | `BusinessRuleViolationException` | shared kernel | (none: base class, codes are set by subclasses) |
   | `InvalidPostalCodeException`     | order-service | `value.invalid-postal-code`                     |
   | `UnsupportedCountryException`    | order-service | `value.unsupported-country`                     |
@@ -35,6 +37,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `ConflictingOrderLinesException` | order-service | `value.conflicting-lines`                       |
   | `OrderTotalMismatchException`    | order-service | `value.total-mismatch`                          |
   | `OrderStatusNotAllowedException` | order-service | `order.status-not-allowed`                      |
+  | `OrderNotFoundException`         | order-service | `order.not-found`                               |
 
 - Exceptions for generic rules live in the shared kernel; exceptions for rules of a single domain live in that domain (for example, `InvalidPostalCodeException` in `order/domain`).
 - When one kind of error has several cases, the exception provides a static factory method per case (for example, `InvalidPostalCodeException.malformed(...)` and `notValidFor(...)`).

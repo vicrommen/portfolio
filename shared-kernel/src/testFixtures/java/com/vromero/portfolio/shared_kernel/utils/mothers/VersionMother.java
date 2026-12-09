@@ -17,6 +17,14 @@ public final class VersionMother {
 		return Version.of(STORED);
 	}
 
+	/**
+	 * Version that a client read before the aggregate was changed again, so it is older than
+	 * {@link #stored()}.
+	 */
+	public static Version outdated() {
+		return Version.of(STORED - 1);
+	}
+
 	public static long storedValue() {
 		return STORED;
 	}
