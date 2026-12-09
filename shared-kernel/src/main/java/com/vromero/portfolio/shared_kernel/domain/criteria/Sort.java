@@ -16,7 +16,8 @@ import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 public final class Sort {
 
 	private static final String FIELD = "criteria.sort.field";
-	private static final String DIRECTION = "criteria.sort.direction";
+	/** Public name of the direction, also used when it is read from text. */
+	public static final String DIRECTION = "criteria.sort.direction";
 
 	private final String field;
 	private final SortDirection direction;
