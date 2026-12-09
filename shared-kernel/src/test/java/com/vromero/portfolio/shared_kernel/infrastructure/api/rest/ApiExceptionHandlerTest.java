@@ -90,6 +90,19 @@ class ApiExceptionHandlerTest {
 	}
 
 	@Test
+	void answersAnApiExceptionAboutAPartOfTheRequestNamingIt() {
+		// Given a request that changes a resource without saying which version it read
+		IfMatchRequiredException exception = new IfMatchRequiredException();
+
+		// When it is handled
+		ProblemDetail problem = handler.handleApi(exception);
+
+		// Then the response has the status, the code and the message of the exception, and names the header
+		assertFieldProblem(HttpStatus.PRECONDITION_REQUIRED, IfMatchRequiredException.CODE, "If-Match",
+				"If-Match is required: send the ETag of the resource as you read it", problem);
+	}
+
+	@Test
 	void answersAnUnexpectedExceptionWithoutExposingIt() {
 		// Given an unexpected exception with internal details
 		IllegalStateException exception = new IllegalStateException("connection to db-host:5432 refused");
