@@ -2,7 +2,7 @@ package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import java.time.Instant;
 
-import com.vromero.portfolio.order_service.order.domain.CreatedAt;
+import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 /**

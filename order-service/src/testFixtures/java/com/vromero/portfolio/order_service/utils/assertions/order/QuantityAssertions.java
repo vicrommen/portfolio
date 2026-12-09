@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.order_service.order.domain.Quantity;
+import com.vromero.portfolio.order_service.order.domain.line.Quantity;
 import com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;

@@ -2,8 +2,8 @@ package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import java.util.List;
 
-import com.vromero.portfolio.order_service.order.domain.OrderLine;
-import com.vromero.portfolio.order_service.order.domain.OrderLines;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 
 /**
  * Creates {@link OrderLines} instances for tests, built from the mothers of the lines.

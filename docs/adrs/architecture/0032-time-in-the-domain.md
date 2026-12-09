@@ -60,7 +60,7 @@ UpdatedAt updatedAt = UpdatedAt.now(clock);
 
 ## Real world examples
 
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/CreatedAt.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/CreatedAt.java): value object for the current moment and for existing moments, which are not in the future.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/timestamp/CreatedAt.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/timestamp/CreatedAt.java): value object for the current moment and for existing moments, which are not in the future.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Instants.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Instants.java): validation that depends on the current moment.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): operations that receive the clock, and `place`, which reads it once.
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/InstantMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/InstantMother.java): fixed clock for tests.

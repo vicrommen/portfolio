@@ -1,6 +1,6 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.City;
+import com.vromero.portfolio.order_service.order.domain.address.City;
 import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.utils.mothers.TextMother;
 

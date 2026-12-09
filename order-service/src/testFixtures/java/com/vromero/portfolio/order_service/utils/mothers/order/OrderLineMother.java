@@ -1,10 +1,10 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.OrderLine;
-import com.vromero.portfolio.order_service.order.domain.Price;
-import com.vromero.portfolio.order_service.order.domain.ProductId;
-import com.vromero.portfolio.order_service.order.domain.ProductName;
-import com.vromero.portfolio.order_service.order.domain.Quantity;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
+import com.vromero.portfolio.order_service.order.domain.line.Price;
+import com.vromero.portfolio.order_service.order.domain.line.ProductId;
+import com.vromero.portfolio.order_service.order.domain.line.ProductName;
+import com.vromero.portfolio.order_service.order.domain.line.Quantity;
 
 /**
  * Creates {@link OrderLine} instances for tests, built from the mothers of its parts.

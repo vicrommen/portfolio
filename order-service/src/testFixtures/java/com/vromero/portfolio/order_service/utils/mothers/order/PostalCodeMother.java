@@ -1,6 +1,6 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.PostalCode;
+import com.vromero.portfolio.order_service.order.domain.address.PostalCode;
 
 /**
  * Creates {@link PostalCode} instances and postal code inputs for tests, with a valid example for

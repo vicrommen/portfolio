@@ -1,11 +1,11 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.Address;
-import com.vromero.portfolio.order_service.order.domain.AddressLine;
-import com.vromero.portfolio.order_service.order.domain.City;
-import com.vromero.portfolio.order_service.order.domain.PostalCode;
-import com.vromero.portfolio.order_service.order.domain.Region;
-import com.vromero.portfolio.order_service.order.domain.ShippingCountry;
+import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.address.AddressLine;
+import com.vromero.portfolio.order_service.order.domain.address.City;
+import com.vromero.portfolio.order_service.order.domain.address.PostalCode;
+import com.vromero.portfolio.order_service.order.domain.address.Region;
+import com.vromero.portfolio.order_service.order.domain.address.ShippingCountry;
 
 /**
  * Creates {@link Address} instances for tests, one per supported country, built from the mothers

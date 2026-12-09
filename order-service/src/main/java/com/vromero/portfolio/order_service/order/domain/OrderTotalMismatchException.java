@@ -1,5 +1,6 @@
 package com.vromero.portfolio.order_service.order.domain;
 
+import com.vromero.portfolio.order_service.order.domain.line.Total;
 import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 
 /**
