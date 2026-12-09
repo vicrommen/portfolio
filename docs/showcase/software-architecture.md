@@ -81,7 +81,7 @@ The application layer holds the use cases. Each use case is one small class name
 - One class and one folder per use case, named after its verb, without technical suffixes: `application/place/PlaceOrder.java`, with a single public method `place(...)`.
 - Input is scalars and standard Java types (`UUID`, `String`, `BigDecimal`, `Currency`): adapters convert their transport format into them, and the domain validates everything. Output is the aggregate as stored, with its version, so adapters build their response without reading it again.
 - Structured input, such as the lines of an order, is a record that converts itself into value objects, so the service only orchestrates.
-- Each use case is a Spring `@Service` whose method is `@Transactional`, with its dependencies (domain ports and the clock) in the constructor.
+- Each use case is a Spring `@Service` whose method is `@Transactional`, read-only when the use case only reads, with its dependencies (domain ports and the clock) in the constructor.
 - Orchestration is not unit tested, since such tests would only mirror the structure of the code: end-to-end tests will cover it. The conversions of input records are unit tested by their result.
 
 ### How to verify
