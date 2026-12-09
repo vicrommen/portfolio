@@ -1,0 +1,68 @@
+package com.vromero.portfolio.order_service.order.application.changeshippingaddress;
+
+import java.time.Clock;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.domain.OrderId;
+import com.vromero.portfolio.order_service.order.domain.OrderNotFoundException;
+import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
+import com.vromero.portfolio.order_service.order.domain.OrderRepository;
+import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
+
+/**
+ * Use case: a customer changes the shipping address of an order.
+ * <p>
+ * Loads the order, changes its shipping address on top of the version the customer read and stores
+ * it only if it changed, in one transaction. The order is stored only if that version is still the
+ * stored one (ADR-0036). The {@code ShippingAddressChanged} event is not published yet.
+ */
+@Service
+public class ChangeShippingAddress {
+
+	private final OrderQueryRepository orderQueryRepository;
+	private final OrderRepository orderRepository;
+	private final Clock clock;
+
+	public ChangeShippingAddress(OrderQueryRepository orderQueryRepository, OrderRepository orderRepository,
+			Clock clock) {
+		this.orderQueryRepository = orderQueryRepository;
+		this.orderRepository = orderRepository;
+		this.clock = clock;
+	}
+
+	/**
+	 * Changes the shipping address of the order, based on the version of the order that the customer
+	 * read. {@code line2} and {@code region} are optional ({@code null} when absent); {@code country}
+	 * is an ISO 3166-1 alpha-2 code (for example, {@code ES}).
+	 *
+	 * @return the order as stored, with its new version, or unchanged, with its current version, if it
+	 * already has that address
+	 * @throws OrderNotFoundException if the order does not exist
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the version or any
+	 * part of the address is missing or invalid
+	 * @throws com.vromero.portfolio.order_service.order.domain.status.OrderStatusNotAllowedException if
+	 * the status of the order does not allow it
+	 */
+	@Transactional
+	public Order change(UUID orderId, Long expectedVersion, String line1, String line2, String city, String region,
+			String postalCode, String country) {
+
+		OrderId id = OrderId.of(orderId);
+		Order order = orderQueryRepository.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+
+		Result<Order, OrderEvent> result = order.changeShippingAddress(
+				Version.of(expectedVersion),
+				Address.of(line1, line2, city, region, postalCode, country),
+				clock);
+
+		return result.changed() ? orderRepository.save(result.value()) : result.value();
+	}
+
+}

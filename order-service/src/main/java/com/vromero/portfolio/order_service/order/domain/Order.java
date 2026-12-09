@@ -47,9 +47,9 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
  * <li>The version is {@code null} until the order is stored. The order carries it without comparing
  * or incrementing it: new orders have none, operations requested by a client on the order it read
- * set the version the client read (for example, {@link #requestCancellation}), any other operation
- * keeps it, and the persistence adapters set the stored one when they store or rebuild the order
- * (ADR-0036).</li>
+ * ({@link #changeShippingAddress} and {@link #requestCancellation}) set the version the client read,
+ * any other operation keeps it, and the persistence adapters set the stored one when they store or
+ * rebuild the order (ADR-0036).</li>
  * </ul>
  * Orders are equal by identity: two instances with the same id are the same order, whatever their
  * state.
@@ -125,14 +125,20 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	 * Changes the shipping address and updates the order at the current moment of the clock. Emits
 	 * {@link ShippingAddressChanged}.
 	 * <p>
-	 * Idempotent: if the order already has that address, it is returned unchanged, without an event,
-	 * whatever its status. So a request that is processed again after the order moved to another
-	 * status does not fail.
+	 * The address is changed by a client on the order it read: the changed order carries the version
+	 * the client read ({@code expectedVersion}), not the one it was loaded with, so that persistence
+	 * stores it only if nobody changed it since the client read it (ADR-0036).
+	 * <p>
+	 * Idempotent: if the order already has that address, it is returned unchanged, with its current
+	 * version and without an event, whatever its status. So a request that is processed again after
+	 * the order moved to another status, or was changed again, does not fail.
 	 *
 	 * @throws OrderStatusNotAllowedException if the address differs and the order is neither pending
 	 * nor confirmed
 	 */
-	public Result<Order, OrderEvent> changeShippingAddress(Address newShippingAddress, Clock clock) {
+	public Result<Order, OrderEvent> changeShippingAddress(Version expectedVersion, Address newShippingAddress,
+			Clock clock) {
+		requireNonNull(ValueUtils.of(VERSION, expectedVersion));
 		requireNonNull(ValueUtils.of(SHIPPING_ADDRESS, newShippingAddress));
 		Objects.requireNonNull(clock, "clock must not be null");
 		if (shippingAddress.equals(newShippingAddress)) {
@@ -141,7 +147,9 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		if (!SHIPPING_ADDRESS_CHANGEABLE.contains(status)) {
 			throw OrderStatusNotAllowedException.toChangeShippingAddress(status);
 		}
-		Order changed = with(order -> order.shippingAddress(newShippingAddress).updatedAt(UpdatedAt.now(clock)));
+		Order changed = with(order -> order.version(expectedVersion)
+				.shippingAddress(newShippingAddress)
+				.updatedAt(UpdatedAt.now(clock)));
 		return Result.changed(changed, ShippingAddressChanged.of(changed));
 	}
 

@@ -110,4 +110,49 @@ class AddressTest {
 		assertRejectedAsMissing("country", () -> AddressMother.in(null, PostalCodeMother.spanish()));
 	}
 
+	@Test
+	void isCreatedFromTheValuesOfItsParts() {
+		// Given the values of the parts of an address, as a caller receives them
+		Address expected = AddressMother.inSpain();
+
+		// When an address is created from them
+		Address created = fromValuesOf(expected);
+
+		// Then it has every part
+		assertEquals(expected, created);
+	}
+
+	@Test
+	void isCreatedWithoutOptionalPartsFromMissingValues() {
+		// Given the values of an address without second line and region
+		Address expected = AddressMother.inSpainWithoutOptionalParts();
+
+		// When an address is created from them
+		Address created = fromValuesOf(expected);
+
+		// Then it has neither of them
+		assertHasNoOptionalParts(created);
+	}
+
+	@Test
+	void rejectsAMissingValueOfAMandatoryPart() {
+		// Given the values of an address
+		Address address = AddressMother.inSpain();
+
+		// When it is created without the value of its city
+		// Then it is rejected
+		assertRejectedAsMissing("city", () -> Address.of(address.line1().value(), null, null, null,
+				address.postalCode().value(), address.country().code()));
+	}
+
+	private static Address fromValuesOf(Address address) {
+		return Address.of(address.line1().value(), valueOf(address.line2()), address.city().value(),
+				address.region() == null ? null : address.region().value(), address.postalCode().value(),
+				address.country().code());
+	}
+
+	private static String valueOf(AddressLine line) {
+		return line == null ? null : line.value();
+	}
+
 }
