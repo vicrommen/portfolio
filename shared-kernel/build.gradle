@@ -18,13 +18,19 @@ repositories {
 
 // Reusable ArchUnit rules, published as a separate variant so that ArchUnit only reaches the
 // architecture test suites of the consumers (ADR-0019, ADR-0022).
+// Spring configuration shared by the Spring Boot microservices, such as the clock (ADR-0032),
+// published as a separate variant so that the production code keeps no dependency (ADR-0017).
 sourceSets {
 	architectureFixtures
+	spring
 }
 
 java {
 	registerFeature('architectureFixtures') {
 		usingSourceSet(sourceSets.architectureFixtures)
+	}
+	registerFeature('spring') {
+		usingSourceSet(sourceSets.spring)
 	}
 }
 
@@ -35,6 +41,9 @@ dependencies {
 	testFixturesApi libs.assertj.core
 
 	architectureFixturesApi libs.archunit.junit5
+
+	// Auto-configurations loaded by every microservice that requires the spring feature.
+	springImplementation libs.spring.boot.autoconfigure
 }
 
 testing {
@@ -66,8 +75,10 @@ testing {
 
 // The architecture suite also analyzes the compiled unit tests, to enforce the test naming
 // conventions (ADR-0024).
+// The spring feature is analyzed too, so the hexagonal rules apply to it.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
+	architectureTestRuntimeOnly sourceSets.spring.output
 }
 
 tasks.named('check') {

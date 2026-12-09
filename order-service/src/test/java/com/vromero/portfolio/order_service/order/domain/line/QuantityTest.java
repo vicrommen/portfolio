@@ -3,7 +3,7 @@ package com.vromero.portfolio.order_service.order.domain.line;
 import static com.vromero.portfolio.order_service.utils.assertions.order.QuantityAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.QuantityAssertions.assertHasValue;
 import static com.vromero.portfolio.order_service.utils.assertions.order.QuantityAssertions.assertRejectedAsBelowMinimum;
-import static com.vromero.portfolio.order_service.utils.assertions.order.QuantityAssertions.assertRejectedAsNull;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -46,10 +46,10 @@ class QuantityTest {
 	}
 
 	@Test
-	void rejectsNullValue() {
+	void createsNothingFromNull() {
 		// When a Quantity is created from null
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> Quantity.of(null));
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> Quantity.of(null));
 	}
 
 	@Test

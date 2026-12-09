@@ -4,10 +4,10 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Updated
 import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertRejectedAsBeforeCreation;
 import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertRejectedAsFuture;
-import static com.vromero.portfolio.order_service.utils.assertions.order.UpdatedAtAssertions.assertRejectedAsNull;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import static com.vromero.portfolio.shared_kernel.utils.assertions.InstantValueAssertions.assertCreatedFromTruncated;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -68,10 +68,10 @@ class UpdatedAtTest {
 	}
 
 	@Test
-	void rejectsNullMoment() {
-		// When a UpdatedAt is created from a null moment
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> UpdatedAt.of(null, clock));
+	void createsNothingFromNull() {
+		// When a UpdatedAt is created from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> UpdatedAt.of(null, clock));
 	}
 
 	@Test
@@ -97,11 +97,11 @@ class UpdatedAtTest {
 	}
 
 	@Test
-	void rejectsNullMomentWhenRestoring() {
+	void createsNothingWhenRestoringFromNull() {
 		// Given no stored moment
-		// When a UpdatedAt is restored from it
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> UpdatedAt.restore(null));
+		// When a UpdatedAt is restored from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> UpdatedAt.restore(null));
 	}
 
 	@Test

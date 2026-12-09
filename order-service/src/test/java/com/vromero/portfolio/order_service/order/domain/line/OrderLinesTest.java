@@ -7,8 +7,8 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLi
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertRejectedAsConflicting;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertRejectedAsEmpty;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertRejectedAsMixedCurrencies;
-import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertRejectedAsNull;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertRejectedAsNullLine;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -130,10 +130,10 @@ class OrderLinesTest {
 	}
 
 	@Test
-	void rejectsNullList() {
-		// When the order lines are created from null
-		// Then they are rejected as null
-		assertRejectedAsNull(() -> OrderLines.of(null));
+	void createsNothingFromNull() {
+		// When a OrderLines is created from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> OrderLines.of(null));
 	}
 
 	@Test

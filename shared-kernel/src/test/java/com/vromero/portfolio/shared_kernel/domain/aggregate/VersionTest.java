@@ -1,8 +1,8 @@
 package com.vromero.portfolio.shared_kernel.domain.aggregate;
 
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssertions.assertCreatedFrom;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssertions.assertRejectedAsNegative;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssertions.assertRejectedAsNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -32,10 +32,10 @@ class VersionTest {
 	}
 
 	@Test
-	void rejectsNull() {
-		// When a version is created from null
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> Version.of(null));
+	void createsNothingFromNull() {
+		// When a Version is created from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> Version.of(null));
 	}
 
 	@Test

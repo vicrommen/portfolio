@@ -3,7 +3,7 @@ package com.vromero.portfolio.order_service.order.domain;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CustomerIdAssertions.assertCreatedFrom;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CustomerIdAssertions.assertEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.CustomerIdAssertions.assertRejectedAsNotVersion4;
-import static com.vromero.portfolio.order_service.utils.assertions.order.CustomerIdAssertions.assertRejectedAsNull;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import java.util.UUID;
 
@@ -38,10 +38,10 @@ class CustomerIdTest {
 	}
 
 	@Test
-	void rejectsNullUuid() {
-		// When a CustomerId is created from a null UUID
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> CustomerId.of((UUID) null));
+	void createsNothingFromNull() {
+		// When a CustomerId is created from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> CustomerId.of((UUID) null));
 	}
 
 	@Test

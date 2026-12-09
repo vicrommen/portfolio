@@ -50,12 +50,14 @@ The Java microservices are built on Spring Boot 4.2. Spring Boot provides the em
 - [order-service/build.gradle](../../order-service/build.gradle): Spring Boot plugin and starters.
 - [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): application configuration.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java): runs the application locally with its infrastructure provided by Testcontainers.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/time/ClockAutoConfiguration.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/time/ClockAutoConfiguration.java): auto-configuration shared by every microservice, published by the shared kernel as a separate Gradle feature.
 
 ### How it is used
 
 - Configuration from the environment: the datasource is configured through standard variables such as `SPRING_DATASOURCE_URL`, so the same image runs in any environment without changes.
 - Spring Boot Actuator exposes the health endpoint used to check that the service is up.
 - Flyway is wired to run database migrations on startup (no migrations exist yet).
+- Shared auto-configuration: configuration common to every microservice, such as the system clock passed to the domain, is a Spring Boot auto-configuration in the shared kernel's `spring` feature. A microservice gets it by requiring the feature in Gradle, and can still override each bean with its own.
 - For local development, `./gradlew bootTestRun` starts the application with the Testcontainers configuration used by the tests, so no database needs to be installed or configured.
 
 ### How to verify
@@ -80,8 +82,18 @@ The Java microservices are built on Spring Boot 4.2. Spring Boot provides the em
 
 4. Stop the application with `Ctrl+C`. Testcontainers removes the containers.
 
+5. Check that the shared auto-configuration is applied, in the conditions report that Spring Boot prints in debug mode:
+
+   ```bash
+   ./gradlew bootTestRun --args='--debug' | grep -A1 'ClockAutoConfiguration#clock'
+   ```
+
+   Expected: `ClockAutoConfiguration#clock matched`, because the microservice declares no clock of its own. Stop the application with `Ctrl+C`.
+
 ## Related ADRs
 
 - [ADR-0005: Use LTS runtime versions](../adrs/platform/0005-use-lts-runtime-versions.md)
 - [ADR-0006: Java 25 for Java microservices](../adrs/platform/0006-java-25.md)
 - [ADR-0012: Local development with Testcontainers](../adrs/infrastructure/0012-local-development-with-testcontainers.md)
+- [ADR-0017: Shared kernel](../adrs/architecture/0017-shared-kernel.md)
+- [ADR-0032: Time in the domain](../adrs/architecture/0032-time-in-the-domain.md)

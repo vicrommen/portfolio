@@ -5,6 +5,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.RegionA
 import static com.vromero.portfolio.order_service.utils.assertions.order.RegionAssertions.assertRejectedAsBlank;
 import static com.vromero.portfolio.order_service.utils.assertions.order.RegionAssertions.assertRejectedAsMultiLine;
 import static com.vromero.portfolio.order_service.utils.assertions.order.RegionAssertions.assertRejectedAsTooLong;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -49,10 +50,10 @@ class RegionTest {
 	}
 
 	@Test
-	void rejectsNullValue() {
+	void createsNothingFromNull() {
 		// When a Region is created from null
-		// Then it is rejected as blank
-		assertRejectedAsBlank(() -> Region.of(null));
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> Region.of(null));
 	}
 
 	@Test

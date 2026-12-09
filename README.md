@@ -12,7 +12,7 @@ Each entry links to a page explaining how it is used in this repository and how 
 |---|---|---|---|
 | Software architecture | Hexagonal architecture, enforced with ArchUnit | order-service, shared-kernel | [Read more](docs/showcase/software-architecture.md) |
 | Domain-Driven Design | Immutable aggregates, domain events, value objects, shared kernel, domain exceptions with error codes | order-service, shared-kernel | [Read more](docs/showcase/domain-driven-design.md) |
-| Java and Spring | Java 25 and virtual threads, Spring Boot 4 | order-service | [Read more](docs/showcase/java-and-spring.md) |
+| Java and Spring | Java 25 and virtual threads, Spring Boot 4, shared auto-configuration | order-service | [Read more](docs/showcase/java-and-spring.md) |
 | Persistence | PostgreSQL with Spring Data JPA, Flyway migrations, optimistic locking, search criteria with a white list | order-service, shared-kernel | [Read more](docs/showcase/persistence.md) |
 | Testing | Separate unit, integration and architecture test suites, object mothers and custom assertions, Testcontainers | order-service, shared-kernel | [Read more](docs/showcase/testing.md) |
 | Build and containers | Gradle version catalog, Docker multi-stage images, Docker Compose | order-service, whole repository | [Read more](docs/showcase/build-and-containers.md) |
@@ -23,7 +23,7 @@ Each entry links to a page explaining how it is used in this repository and how 
 | Module | Description |
 |---|---|
 | [order-service](order-service) | Order management service: Spring Boot 4, Java 25 with virtual threads, Testcontainers and a multi-stage Docker image. Its domain model contains the order aggregate, with its lifecycle, its domain events and its value objects (lines, prices, shipping address). Orders are stored in PostgreSQL, with Flyway migrations, optimistic locking and searches by customer, status and creation date. |
-| [shared-kernel](shared-kernel) | Thin layer of building blocks shared by the Java microservices: base classes for aggregates, value objects, identifiers and money, operation results and domain events, shared validations, domain exceptions, search criteria and their translation to HQL, and the test and architecture fixtures reused by every microservice. |
+| [shared-kernel](shared-kernel) | Thin layer of building blocks shared by the Java microservices: base classes for aggregates, value objects, identifiers and money, operation results and domain events, shared validations, domain exceptions, search criteria and their translation to HQL, the Spring Boot auto-configuration shared by every microservice (such as the clock), and the test and architecture fixtures reused by every microservice. |
 
 ## Prerequisites
 

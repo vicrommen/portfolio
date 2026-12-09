@@ -10,7 +10,6 @@ import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedBeforeCreatedException;
 import com.vromero.portfolio.shared_kernel.utils.assertions.InstantsAssertions;
-import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
 /**
@@ -28,10 +27,6 @@ public final class UpdatedAtAssertions {
 
 	public static void assertCreatedFrom(Instant expectedValue, UpdatedAt actual) {
 		assertThat(actual.value()).isEqualTo(expectedValue);
-	}
-
-	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		ValidationsAssertions.assertRejectedAsNull("updatedAt", creation);
 	}
 
 	public static void assertRejectedAsFuture(Instant value, ThrowingCallable creation) {

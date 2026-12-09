@@ -1,6 +1,7 @@
 package com.vromero.portfolio.order_service.order.domain.address;
 
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.text.ShortText;
 
 /**
@@ -13,8 +14,9 @@ public final class Region extends ShortText {
 		super(value);
 	}
 
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
 	public static Region of(String value) {
-		return new Region(value);
+		return ValueUtils.ofNullable(value, Region::new);
 	}
 
 }

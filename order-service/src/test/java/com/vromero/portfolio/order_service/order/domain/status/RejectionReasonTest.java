@@ -4,6 +4,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Rejecti
 import static com.vromero.portfolio.order_service.utils.assertions.order.RejectionReasonAssertions.assertHasValue;
 import static com.vromero.portfolio.order_service.utils.assertions.order.RejectionReasonAssertions.assertRejectedAsBlank;
 import static com.vromero.portfolio.order_service.utils.assertions.order.RejectionReasonAssertions.assertRejectedAsTooLong;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import org.junit.jupiter.api.Test;
 
@@ -48,10 +49,10 @@ class RejectionReasonTest {
 	}
 
 	@Test
-	void rejectsNullValue() {
+	void createsNothingFromNull() {
 		// When a RejectionReason is created from null
-		// Then it is rejected as blank
-		assertRejectedAsBlank(() -> RejectionReason.of(null));
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> RejectionReason.of(null));
 	}
 
 	@Test

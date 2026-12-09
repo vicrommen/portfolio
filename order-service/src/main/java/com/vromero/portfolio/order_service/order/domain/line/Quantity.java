@@ -22,8 +22,9 @@ public final class Quantity extends Value<Integer> {
 		super(value);
 	}
 
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
 	public static Quantity of(Integer value) {
-		return new Quantity(value);
+		return ValueUtils.ofNullable(value, Quantity::new);
 	}
 
 	/** The sum of this quantity and the other one. */

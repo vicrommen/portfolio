@@ -5,7 +5,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.OrderId
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertIsVersion4;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertNotEquals;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsNotVersion4;
-import static com.vromero.portfolio.order_service.utils.assertions.order.OrderIdAssertions.assertRejectedAsNull;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 
 import java.util.UUID;
 
@@ -59,10 +59,10 @@ class OrderIdTest {
 	}
 
 	@Test
-	void rejectsNullUuid() {
-		// When an OrderId is created from a null UUID
-		// Then it is rejected as null
-		assertRejectedAsNull(() -> OrderId.of((UUID) null));
+	void createsNothingFromNull() {
+		// When a OrderId is created from null
+		// Then there is none: its holder decides whether it is mandatory
+		assertNothingCreatedFromNull(() -> OrderId.of((UUID) null));
 	}
 
 	@Test

@@ -32,10 +32,6 @@ public final class OrderIdAssertions {
 		IdAssertions.assertIsVersion4(actual);
 	}
 
-	public static void assertRejectedAsNull(ThrowingCallable creation) {
-		IdAssertions.assertRejectedAsNull("orderId", creation);
-	}
-
 	public static void assertRejectedAsNotVersion4(UUID value, ThrowingCallable creation) {
 		IdAssertions.assertRejectedAsNotVersion4("orderId", value, creation);
 	}
