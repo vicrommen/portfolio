@@ -76,7 +76,7 @@ class PostgreSqlOrderRepositoryIntegrationTest extends AbstractIntegrationTest {
 		orderRepository.save(saved.confirm(clock).value());
 
 		// When the other one saves its own change
-		Order outdated = saved.changeShippingAddress(AddressMother.inFrance(), clock).value();
+		Order outdated = saved.changeShippingAddress(saved.version(), AddressMother.inFrance(), clock).value();
 
 		// Then it is rejected as a version conflict
 		assertThatThrownBy(() -> orderRepository.save(outdated)).isInstanceOf(OptimisticLockingFailureException.class);

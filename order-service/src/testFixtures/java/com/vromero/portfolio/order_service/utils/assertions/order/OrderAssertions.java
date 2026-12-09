@@ -73,11 +73,11 @@ public final class OrderAssertions {
 	}
 
 	/**
-	 * The result holds the order with the new shipping address, updated at the given moment, and
-	 * every other part as in the original order.
+	 * The result holds the order with the new shipping address, updated at the given moment, based on
+	 * the expected version, and every other part as in the original order.
 	 */
-	public static void assertShippingAddressChanged(Order original, Address newShippingAddress, Instant now,
-			Result<Order, OrderEvent> actual) {
+	public static void assertShippingAddressChanged(Order original, Version expectedVersion,
+			Address newShippingAddress, Instant now, Result<Order, OrderEvent> actual) {
 		Order changed = actual.value();
 		assertThat(changed.shippingAddress()).isEqualTo(newShippingAddress);
 		assertThat(changed.updatedAt().value()).isEqualTo(now);
@@ -89,7 +89,7 @@ public final class OrderAssertions {
 		assertThat(changed.cancellationReason()).isEqualTo(original.cancellationReason());
 		assertThat(changed.rejectionReason()).isEqualTo(original.rejectionReason());
 		assertThat(changed.createdAt()).isEqualTo(original.createdAt());
-		assertThat(changed.version()).isEqualTo(original.version());
+		assertThat(changed.version()).isEqualTo(expectedVersion);
 	}
 
 	/** The result is a change whose event records the new shipping address of the order. */

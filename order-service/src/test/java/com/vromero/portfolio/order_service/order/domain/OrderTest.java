@@ -292,11 +292,25 @@ class OrderTest {
 		Order order = OrderMother.withStatus(OrderMother.random(), status);
 		Address newAddress = AddressMother.inFrance();
 
-		// When its shipping address is changed
-		Result<Order, OrderEvent> result = order.changeShippingAddress(newAddress, clock);
+		// When its shipping address is changed on its current version
+		Result<Order, OrderEvent> result = order.changeShippingAddress(order.version(), newAddress, clock);
 
 		// Then the order has the new address, is updated now and keeps everything else
-		assertShippingAddressChanged(order, newAddress, InstantMother.now(), result);
+		assertShippingAddressChanged(order, order.version(), newAddress, InstantMother.now(), result);
+	}
+
+	@Test
+	void changeShippingAddressIsBasedOnTheVersionTheClientRead() {
+		// Given an order that was changed after a client read it
+		Order order = OrderMother.random();
+		Version outdated = VersionMother.outdated();
+		Address newAddress = AddressMother.inFrance();
+
+		// When the client changes its shipping address on the version it read
+		Result<Order, OrderEvent> result = order.changeShippingAddress(outdated, newAddress, clock);
+
+		// Then the order carries the version the client read, for persistence to reject it
+		assertShippingAddressChanged(order, outdated, newAddress, InstantMother.now(), result);
 	}
 
 	@Test
@@ -305,7 +319,7 @@ class OrderTest {
 		Order order = OrderMother.random();
 
 		// When its shipping address is changed
-		Result<Order, OrderEvent> result = order.changeShippingAddress(AddressMother.inFrance(), clock);
+		Result<Order, OrderEvent> result = order.changeShippingAddress(order.version(), AddressMother.inFrance(), clock);
 
 		// Then the change is recorded by a ShippingAddressChanged event with the new address
 		assertShippingAddressChangedEvent(result);
@@ -318,7 +332,7 @@ class OrderTest {
 		Address originalAddress = order.shippingAddress();
 
 		// When its shipping address is changed
-		order.changeShippingAddress(AddressMother.inFrance(), clock);
+		order.changeShippingAddress(order.version(), AddressMother.inFrance(), clock);
 
 		// Then the original order keeps its address
 		assertHasShippingAddress(originalAddress, order);
@@ -331,9 +345,23 @@ class OrderTest {
 		Order order = OrderMother.withStatus(OrderMother.random(), status);
 
 		// When its shipping address is changed to the one it already has
-		Result<Order, OrderEvent> result = order.changeShippingAddress(order.shippingAddress(), clock);
+		Result<Order, OrderEvent> result = order.changeShippingAddress(order.version(), order.shippingAddress(),
+				clock);
 
 		// Then the same order is returned, without an event
+		assertUnchanged(order, result);
+	}
+
+	@Test
+	void changeShippingAddressToTheSameAddressKeepsTheCurrentVersion() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When its shipping address is changed to the one it already has, on an older version
+		Result<Order, OrderEvent> result = order.changeShippingAddress(VersionMother.outdated(),
+				order.shippingAddress(), clock);
+
+		// Then the same order is returned, with its current version and without an event
 		assertUnchanged(order, result);
 	}
 
@@ -346,7 +374,7 @@ class OrderTest {
 		// When its shipping address is changed to another one
 		// Then it is rejected because of its status
 		assertRejectedAsStatusNotAllowedToChangeShippingAddress(status,
-				() -> order.changeShippingAddress(AddressMother.inFrance(), clock));
+				() -> order.changeShippingAddress(order.version(), AddressMother.inFrance(), clock));
 	}
 
 	@Test
@@ -356,7 +384,19 @@ class OrderTest {
 
 		// When its shipping address is changed to none
 		// Then it is rejected
-		assertRejectedAsMissing("shippingAddress", () -> order.changeShippingAddress(null, clock));
+		assertRejectedAsMissing("shippingAddress",
+				() -> order.changeShippingAddress(order.version(), null, clock));
+	}
+
+	@Test
+	void changeShippingAddressRejectsMissingVersion() {
+		// Given an order
+		Order order = OrderMother.random();
+
+		// When its shipping address is changed without the version the client read
+		// Then it is rejected
+		assertRejectedAsMissing("version",
+				() -> order.changeShippingAddress(null, AddressMother.inFrance(), clock));
 	}
 
 	@Test

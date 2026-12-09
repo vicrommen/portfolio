@@ -49,6 +49,18 @@ public final class Address {
 		return new Address(line1, line2, city, region, postalCode, country);
 	}
 
+	/**
+	 * Creates it from the values of its parts, as a caller receives them: every use case that builds an
+	 * address from its scalars converts them here, once. {@code line2} and {@code region} are optional
+	 * ({@code null} when absent); {@code country} is an ISO 3166-1 alpha-2 code (for example,
+	 * {@code ES}). Each part is validated by its value object, and the address validates the whole.
+	 */
+	public static Address of(String line1, String line2, String city, String region, String postalCode,
+			String country) {
+		return of(AddressLine.of(line1), AddressLine.of(line2), City.of(city), Region.of(region),
+				PostalCode.of(postalCode), ShippingCountry.of(country));
+	}
+
 	public AddressLine line1() {
 		return line1;
 	}

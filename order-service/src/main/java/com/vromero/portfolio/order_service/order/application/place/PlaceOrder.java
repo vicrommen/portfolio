@@ -11,11 +11,6 @@ import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
-import com.vromero.portfolio.order_service.order.domain.address.AddressLine;
-import com.vromero.portfolio.order_service.order.domain.address.City;
-import com.vromero.portfolio.order_service.order.domain.address.PostalCode;
-import com.vromero.portfolio.order_service.order.domain.address.Region;
-import com.vromero.portfolio.order_service.order.domain.address.ShippingCountry;
 
 /**
  * Use case: a customer places a new order.
@@ -50,22 +45,11 @@ public class PlaceOrder {
 		Order order = Order.place(
 				CustomerId.of(customerId),
 				Line.toOrderLines(lines),
-				toShippingAddress(line1, line2, city, region, postalCode, country),
+				Address.of(line1, line2, city, region, postalCode, country),
 				clock)
 				.value();
 
 		return orderRepository.save(order);
-	}
-
-	private static Address toShippingAddress(String line1, String line2, String city, String region,
-			String postalCode, String country) {
-		return Address.of(
-				AddressLine.of(line1),
-				AddressLine.of(line2),
-				City.of(city),
-				Region.of(region),
-				PostalCode.of(postalCode),
-				ShippingCountry.of(country));
 	}
 
 }
