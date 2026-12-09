@@ -21,7 +21,7 @@ public final class ValueObjectArchRules {
 
 	private static final String DOMAIN = "com.vromero.portfolio.shared_kernel.domain.";
 	private static final String VALUE = DOMAIN + "Value";
-	private static final String MONEY = DOMAIN + "Money";
+	private static final String MONEY = DOMAIN + "money.Money";
 	private static final String VALUE_OBJECT_NAME = DOMAIN + "ValueObjectName";
 
 	/** Concrete, top-level classes that extend {@code Value} or {@code Money}, directly or indirectly. */
@@ -41,9 +41,9 @@ public final class ValueObjectArchRules {
 	@ArchTest
 	public static final ArchRule stringValueObjectsHaveABoundedSize = classes()
 			.that().resideInAPackage("..domain..").and(STRING_VALUE_OBJECTS)
-			.should().beAssignableTo(DOMAIN + "ShortText")
-			.orShould().beAssignableTo(DOMAIN + "MediumText")
-			.orShould().beAssignableTo(DOMAIN + "LongText")
+			.should().beAssignableTo(DOMAIN + "text.ShortText")
+			.orShould().beAssignableTo(DOMAIN + "text.MediumText")
+			.orShould().beAssignableTo(DOMAIN + "text.LongText")
 			.allowEmptyShould(true)
 			.because("every string value object declares a standard text size (ADR-0025)");
 

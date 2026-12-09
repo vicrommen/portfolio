@@ -1,7 +1,7 @@
 package com.vromero.portfolio.order_service.order.domain.status;
 
-import com.vromero.portfolio.shared_kernel.domain.LongText;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.text.LongText;
 
 /**
  * Reason given for cancelling an order. It may span several lines.

@@ -2,8 +2,8 @@ package com.vromero.portfolio.shared_kernel.utils.assertions;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.EmptyValueException;
-import com.vromero.portfolio.shared_kernel.domain.Lists;
+import com.vromero.portfolio.shared_kernel.domain.list.EmptyValueException;
+import com.vromero.portfolio.shared_kernel.domain.list.Lists;
 
 /**
  * Reusable assertions for the validations of {@link Lists}. The expected messages are defined here

@@ -66,10 +66,10 @@ public final class OrderId {
 
 ## Real world examples
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Id.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Id.java)
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/id/Id.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/id/Id.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderId.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/OrderId.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/CustomerId.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/CustomerId.java): identifier of an entity managed by another system, with only `of(UUID)`.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Uuid.java): UUID validations.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/id/Uuid.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/id/Uuid.java): UUID validations.
 
 ## Related ADRs
 

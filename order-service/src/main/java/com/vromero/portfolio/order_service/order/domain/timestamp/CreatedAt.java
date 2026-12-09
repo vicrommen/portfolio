@@ -3,9 +3,9 @@ package com.vromero.portfolio.order_service.order.domain.timestamp;
 import java.time.Clock;
 import java.time.Instant;
 
-import com.vromero.portfolio.shared_kernel.domain.Instants;
-import com.vromero.portfolio.shared_kernel.domain.InstantValue;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.time.InstantValue;
+import com.vromero.portfolio.shared_kernel.domain.time.Instants;
 
 /**
  * Moment an order was created.

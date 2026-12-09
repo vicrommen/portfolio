@@ -63,7 +63,7 @@ eventPublisher.publish(new OrderConfirmed(confirmed.id(), Instant.now()));
 
 ## Real world examples
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Result.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/Result.java)
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Result.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/Result.java)
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java)
 
 ## Related ADRs

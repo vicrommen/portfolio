@@ -62,7 +62,7 @@ public class OrderIdTests {
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderIdTest.java)
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/TestNamingArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/TestNamingArchRules.java): the shared rules that enforce the suffixes.
 - [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java](../../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java): applies them to the order service.
-- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java)
+- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java)
 
 ## Related ADRs
 

@@ -7,6 +7,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.Locale;
 
+import com.vromero.portfolio.shared_kernel.domain.text.BlankValueException;
+
 import org.junit.jupiter.api.Test;
 
 class ValueTest {

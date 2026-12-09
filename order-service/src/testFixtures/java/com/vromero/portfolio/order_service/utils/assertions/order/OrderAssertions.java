@@ -26,7 +26,7 @@ import com.vromero.portfolio.order_service.order.domain.status.OrderStatusNotAll
 import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
 import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
-import com.vromero.portfolio.shared_kernel.domain.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 

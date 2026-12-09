@@ -2,9 +2,9 @@ package com.vromero.portfolio.shared_kernel.domain.criteria;
 
 import java.util.Objects;
 
-import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 
 /**
  * An order of the results of a search: a field and a direction. The white list of the adapter

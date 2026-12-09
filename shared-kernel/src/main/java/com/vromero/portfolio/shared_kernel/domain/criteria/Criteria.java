@@ -3,8 +3,8 @@ package com.vromero.portfolio.shared_kernel.domain.criteria;
 import java.util.List;
 import java.util.Objects;
 
-import com.vromero.portfolio.shared_kernel.domain.Lists;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.list.Lists;
 
 /**
  * A search (ADR-0039): the filters every result must meet (AND), the sorts applied in order, and

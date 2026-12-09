@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.Version;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 /**
  * Reusable assertions for {@link Version}. The expected messages are defined here once.

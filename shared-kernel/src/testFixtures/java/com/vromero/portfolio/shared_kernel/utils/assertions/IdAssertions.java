@@ -7,8 +7,8 @@ import java.util.UUID;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.Id;
-import com.vromero.portfolio.shared_kernel.domain.InvalidUuidException;
+import com.vromero.portfolio.shared_kernel.domain.id.Id;
+import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
 
 /**
  * Reusable assertions for any {@link Id} subclass. The expected rejection messages are defined

@@ -12,10 +12,10 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import com.vromero.portfolio.shared_kernel.domain.Id;
-import com.vromero.portfolio.shared_kernel.domain.InstantValue;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 import com.vromero.portfolio.shared_kernel.domain.criteria.SortDirection;
+import com.vromero.portfolio.shared_kernel.domain.id.Id;
+import com.vromero.portfolio.shared_kernel.domain.time.InstantValue;
 import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 

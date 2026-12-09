@@ -1,5 +1,7 @@
 package com.vromero.portfolio.shared_kernel.domain;
 
+import com.vromero.portfolio.shared_kernel.domain.text.Text;
+
 /**
  * Common validations for value objects and aggregates, shared by every microservice so that the
  * same rule always behaves and reads the same (ADR-0016, ADR-0017). Error messages are named after

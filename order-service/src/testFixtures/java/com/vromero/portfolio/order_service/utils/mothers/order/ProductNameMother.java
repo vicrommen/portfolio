@@ -1,7 +1,7 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import com.vromero.portfolio.order_service.order.domain.line.ProductName;
-import com.vromero.portfolio.shared_kernel.domain.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 import com.vromero.portfolio.shared_kernel.utils.mothers.TextMother;
 
 /**

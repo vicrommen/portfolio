@@ -6,6 +6,8 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+import com.vromero.portfolio.shared_kernel.domain.text.Text;
+
 /**
  * Public name of a value object, used in its error messages instead of the class name (for
  * example, {@code "city"}). Mandatory for value objects validated with {@link Text}.

@@ -4,8 +4,8 @@ import java.time.Instant;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.FutureValueException;
-import com.vromero.portfolio.shared_kernel.domain.Instants;
+import com.vromero.portfolio.shared_kernel.domain.time.FutureValueException;
+import com.vromero.portfolio.shared_kernel.domain.time.Instants;
 
 /**
  * Reusable assertions for the validations of {@link Instants}. The expected messages are defined

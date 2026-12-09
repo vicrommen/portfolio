@@ -2,11 +2,11 @@ package com.vromero.portfolio.shared_kernel.utils.assertions;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.shared_kernel.domain.Text;
-import com.vromero.portfolio.shared_kernel.domain.BlankValueException;
-import com.vromero.portfolio.shared_kernel.domain.MultiLineValueException;
-import com.vromero.portfolio.shared_kernel.domain.TextSize;
-import com.vromero.portfolio.shared_kernel.domain.TooLongValueException;
+import com.vromero.portfolio.shared_kernel.domain.text.BlankValueException;
+import com.vromero.portfolio.shared_kernel.domain.text.MultiLineValueException;
+import com.vromero.portfolio.shared_kernel.domain.text.Text;
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.text.TooLongValueException;
 
 /**
  * Reusable assertions for the text validation of {@link Text}. The expected messages are defined

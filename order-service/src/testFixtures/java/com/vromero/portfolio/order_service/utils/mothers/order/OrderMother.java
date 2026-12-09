@@ -11,7 +11,7 @@ import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
 import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
 import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
-import com.vromero.portfolio.shared_kernel.domain.Version;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 

@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
+import com.vromero.portfolio.shared_kernel.domain.text.TextValue;
 import com.vromero.portfolio.shared_kernel.utils.mothers.TextMother;
 
 class ValueUtilsTest {

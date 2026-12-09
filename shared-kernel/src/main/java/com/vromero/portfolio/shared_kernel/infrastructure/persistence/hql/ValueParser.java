@@ -7,10 +7,10 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
-import com.vromero.portfolio.shared_kernel.domain.InvalidInstantException;
-import com.vromero.portfolio.shared_kernel.domain.InvalidUuidException;
 import com.vromero.portfolio.shared_kernel.domain.UnknownValueException;
 import com.vromero.portfolio.shared_kernel.domain.Value;
+import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
+import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 
 /**
  * Converts the raw text of a filter value into the parameter to bind (ADR-0039). The text is first

@@ -3,10 +3,10 @@ package com.vromero.portfolio.shared_kernel.domain.criteria;
 import java.util.List;
 import java.util.Objects;
 
-import com.vromero.portfolio.shared_kernel.domain.Lists;
-import com.vromero.portfolio.shared_kernel.domain.TextSize;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.list.Lists;
+import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 
 /**
  * A condition of a search: a field, an operator and its values. The field and the values are still

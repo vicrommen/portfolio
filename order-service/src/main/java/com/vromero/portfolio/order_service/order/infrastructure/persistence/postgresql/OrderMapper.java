@@ -26,9 +26,9 @@ import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
 import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
 import com.vromero.portfolio.order_service.order.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.order_service.order.domain.timestamp.UpdatedAt;
-import com.vromero.portfolio.shared_kernel.domain.Money;
 import com.vromero.portfolio.shared_kernel.domain.Value;
-import com.vromero.portfolio.shared_kernel.domain.Version;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
+import com.vromero.portfolio.shared_kernel.domain.money.Money;
 
 /**
  * Translates an {@link Order} to its {@link OrderEntity} and back (ADR-0037).

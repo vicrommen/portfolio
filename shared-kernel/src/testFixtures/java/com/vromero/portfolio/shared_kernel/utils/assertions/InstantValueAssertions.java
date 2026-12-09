@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
-import com.vromero.portfolio.shared_kernel.domain.InstantValue;
+import com.vromero.portfolio.shared_kernel.domain.time.InstantValue;
 
 /**
  * Reusable assertions for any {@link InstantValue} subclass.

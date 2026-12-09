@@ -2,8 +2,8 @@ package com.vromero.portfolio.order_service.order.domain;
 
 import java.util.UUID;
 
-import com.vromero.portfolio.shared_kernel.domain.Id;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.id.Id;
 
 /**
  * Identifier of the customer who placed an order. Its value is the id of the user in the identity

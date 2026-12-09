@@ -2,8 +2,8 @@ package com.vromero.portfolio.order_service.order.domain.line;
 
 import java.util.UUID;
 
-import com.vromero.portfolio.shared_kernel.domain.Id;
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
+import com.vromero.portfolio.shared_kernel.domain.id.Id;
 
 /**
  * Identifier of a product in an order line. Products are managed by the catalog, not by this

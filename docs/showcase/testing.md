@@ -16,7 +16,7 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java](../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java): custom assertions.
 - [order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java](../../order-service/src/architectureTest/java/com/vromero/portfolio/order_service/TestNamingArchTest.java): enforces the test class suffix of each suite.
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/](../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils): generic mothers and assertions for identifiers, shared by every microservice.
-- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java](../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/IdTest.java): unit tests of the `Id` base class.
+- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java](../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java): unit tests of the `Id` base class.
 
 ### How it is used
 

@@ -3,7 +3,7 @@ package com.vromero.portfolio.shared_kernel.utils.mothers;
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
-import com.vromero.portfolio.shared_kernel.domain.Id;
+import com.vromero.portfolio.shared_kernel.domain.id.Id;
 
 /**
  * Creates raw identifier values for tests, valid and invalid, shared by the mothers of every
