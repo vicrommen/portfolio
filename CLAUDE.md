@@ -70,6 +70,12 @@ Technical decisions are recorded as ADRs.
 - [0039 - Search criteria](docs/adrs/architecture/0039-search-criteria.md)
 - [0040 - Instant precision](docs/adrs/architecture/0040-instant-precision.md)
 
+##### architecture/application
+
+- [0042 - Application services](docs/adrs/architecture/application/0042-application-services.md)
+- [0043 - Application service input and output](docs/adrs/architecture/application/0043-application-service-input-and-output.md)
+- [0044 - Transactional application services](docs/adrs/architecture/application/0044-transactional-application-services.md)
+
 #### infrastructure
 
 - [0012 - Local development with Testcontainers](docs/adrs/infrastructure/0012-local-development-with-testcontainers.md)
@@ -98,6 +104,7 @@ Technical decisions are recorded as ADRs.
 - [0022 - Separate test suites](docs/adrs/testing/0022-separate-test-suites.md)
 - [0023 - Shared test fixtures](docs/adrs/testing/0023-shared-test-fixtures.md)
 - [0024 - Test naming and structure](docs/adrs/testing/0024-test-naming-and-structure.md)
+- [0045 - Application service tests](docs/adrs/testing/0045-application-service-tests.md)
 
 ### order-service
 

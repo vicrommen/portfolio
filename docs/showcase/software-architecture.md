@@ -63,8 +63,43 @@ Each microservice is organized by business domain first and, inside each domain,
       src/main/java/com/vromero/portfolio/order_service/order/domain/TemporaryViolation.java
    ```
 
+## Application services
+
+### Overview
+
+The application layer holds the use cases. Each use case is one small class named after the business action, such as `PlaceOrder`, which orchestrates the domain: it converts its input into value objects, calls the aggregate and stores it in one transaction. Business rules stay in the domain, and adapters such as REST controllers depend only on plain Java types, never on the domain model.
+
+### Where it is used
+
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): the use case of placing an order.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/Line.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/Line.java): the record of a line of the order to place, which converts itself into value objects.
+- [order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/LineTest.java](../../order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/LineTest.java): the test of that conversion.
+
+### How it is used
+
+- One class and one folder per use case, named after its verb, without technical suffixes: `application/place/PlaceOrder.java`, with a single public method `place(...)`.
+- Input and output are scalars and standard Java types (`UUID`, `String`, `BigDecimal`, `Currency`). Adapters convert their transport format into them; the domain validates everything.
+- Structured input, such as the lines of an order, is a record that converts itself into value objects, so the service only orchestrates.
+- Each use case is a Spring `@Service` whose method is `@Transactional`, with its dependencies (domain ports and the clock) in the constructor.
+- Orchestration is not unit tested, since such tests would only mirror the structure of the code: end-to-end tests will cover it. The conversions of input records are unit tested by their result.
+
+### How to verify
+
+1. Run the tests of the use case's input conversion:
+
+   ```bash
+   cd order-service
+   ./gradlew test --tests '*.application.place.*'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/test/index.html` lists `LineTest`, which checks that every line keeps every part and that missing lines reach the domain to be rejected.
+
 ## Related ADRs
 
 - [ADR-0014: Hexagonal architecture](../adrs/architecture/0014-hexagonal-architecture.md)
 - [ADR-0015: Package by domain, then by layer](../adrs/architecture/0015-package-by-domain-then-layer.md)
 - [ADR-0019: Architecture tests](../adrs/testing/0019-architecture-tests.md)
+- [ADR-0042: Application services](../adrs/architecture/application/0042-application-services.md)
+- [ADR-0043: Application service input and output](../adrs/architecture/application/0043-application-service-input-and-output.md)
+- [ADR-0044: Transactional application services](../adrs/architecture/application/0044-transactional-application-services.md)
+- [ADR-0045: Application service tests](../adrs/testing/0045-application-service-tests.md)

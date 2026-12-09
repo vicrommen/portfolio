@@ -1,0 +1,63 @@
+# ADR-0044: Transactional application services
+
+## Status
+
+Accepted
+
+## Context
+
+The application layer defines the transactional boundaries ([ADR-0014](../0014-hexagonal-architecture.md)): a use case loads, changes and stores an aggregate as one unit. Only the domain layer has to be free of frameworks. Keeping the application layer framework-free too would need a separate configuration class per use case to create its bean and apply its transaction, with no benefit for a codebase that already depends on Spring in every service.
+
+## Decision
+
+- Each application service is a Spring `@Service`.
+- Its public method is `@Transactional` (`org.springframework.transaction.annotation.Transactional`), so that everything the use case reads and writes is one transaction.
+- Dependencies are received through the constructor and kept in `final` fields: the domain ports it uses (for example, `OrderRepository`) and the `Clock` it passes to the domain ([ADR-0032](../0032-time-in-the-domain.md)). It never uses framework repositories directly ([ADR-0035](../0035-repositories.md)).
+
+## Consequences
+
+- A use case is a single class: no extra configuration is needed to create it or to make it transactional.
+- The application layer depends on Spring, which the architecture tests allow: they only keep the domain framework-free.
+- A use case cannot be reused outside a Spring context without its annotations, which is not needed in this codebase.
+
+## Examples
+
+### Good: A transactional service with its dependencies in the constructor
+
+```java
+@Service
+public class PlaceOrder {
+
+    private final OrderRepository orderRepository;
+    private final Clock clock;
+
+    public PlaceOrder(OrderRepository orderRepository, Clock clock) { ... }
+
+    @Transactional
+    public UUID place(...) { ... }
+}
+```
+
+### Bad: Field injection, a framework repository and no transaction
+
+```java
+@Service
+public class PlaceOrder {
+
+    @Autowired
+    private OrderJpaRepository orderJpaRepository;
+
+    public UUID place(...) { ... }
+}
+```
+
+## Real world examples
+
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java)
+
+## Related ADRs
+
+- [ADR-0014: Hexagonal architecture](../0014-hexagonal-architecture.md)
+- [ADR-0032: Time in the domain](../0032-time-in-the-domain.md)
+- [ADR-0035: Repositories](../0035-repositories.md)
+- [ADR-0042: Application services](0042-application-services.md)

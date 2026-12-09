@@ -1,0 +1,73 @@
+# ADR-0042: Application services
+
+## Status
+
+Accepted
+
+## Context
+
+The application layer holds the use cases ([ADR-0014](../0014-hexagonal-architecture.md)). Without a convention, use cases tend to be grouped in generic classes (`OrderService`) that grow with every new operation, mix unrelated dependencies, and are named after technical roles (`Service`, `UseCase`, `Handler`) rather than after what they do. The classes a use case needs (for example, the records it receives) end up scattered in shared folders.
+
+## Decision
+
+- Each use case is one application service: a class named after the use case, as a verb phrase in the imperative, without technical prefixes or suffixes (for example, `PlaceOrder`, not `PlaceOrderService`, `PlaceOrderUseCase` or `PlaceOrderHandler`).
+- It has a single public method, named after the verb of the use case (for example, `PlaceOrder.place(...)`), so that the call reads as the business action.
+- Each use case lives in its own folder inside the application layer, named after its verb: `application/<use-case>/` (for example, `application/place/`). Every class that belongs only to that use case (for example, the records it receives, [ADR-0043](0043-application-service-input-and-output.md)) lives in the same folder.
+- Application services only orchestrate: they build the value objects from their input, call the aggregate, and store it through the domain ports. Business rules stay in the domain.
+
+## Consequences
+
+- The application folder lists the use cases of the domain at a glance.
+- Each use case declares only the dependencies it needs, and a new use case never changes an existing one.
+- Classes that belong to a use case can be package-private, visible only to it.
+- There are more, smaller classes than with one service per aggregate.
+
+## Examples
+
+### Good: One class and one folder per use case
+
+```text
+order/application/
+    place/
+        PlaceOrder.java     public UUID place(...)
+        Line.java
+```
+
+```java
+UUID orderId = placeOrder.place(customerId, lines, line1, line2, city, region, postalCode, country);
+```
+
+### Bad: A generic service, named after its technical role
+
+```java
+@Service
+public class OrderService {        // grows with every use case
+
+    public UUID placeOrder(...) { ... }
+    public void confirmOrder(...) { ... }
+    public void cancelOrder(...) { ... }
+}
+```
+
+### Bad: Folders by kind of class
+
+```text
+order/application/
+    services/
+        PlaceOrderService.java
+    commands/
+        PlaceOrderLine.java
+```
+
+## Real world examples
+
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): the use case, with a single public method named after its verb.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place): the folder of the use case, with the record it receives.
+
+## Related ADRs
+
+- [ADR-0014: Hexagonal architecture](../0014-hexagonal-architecture.md)
+- [ADR-0015: Package by domain, then by layer](../0015-package-by-domain-then-layer.md)
+- [ADR-0043: Application service input and output](0043-application-service-input-and-output.md)
+- [ADR-0044: Transactional application services](0044-transactional-application-services.md)
+- [ADR-0045: Application service tests](../../testing/0045-application-service-tests.md)

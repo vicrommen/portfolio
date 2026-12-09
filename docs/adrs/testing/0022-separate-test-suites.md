@@ -14,7 +14,7 @@ Each Java microservice has three test suites, declared with Gradle's JVM Test Su
 
 | Suite        | Source folder          | Task               | Contents                                                       |
 |--------------|------------------------|--------------------|----------------------------------------------------------------|
-| Unit         | `src/test`             | `test`             | Domain and application logic. No Spring context, no containers. |
+| Unit         | `src/test`             | `test`             | Domain logic and conversions, such as mappers and input records ([ADR-0045](0045-application-service-tests.md)). No Spring context, no containers. |
 | Integration  | `src/integrationTest`  | `integrationTest`  | Spring context with Testcontainers infrastructure.             |
 | Architecture | `src/architectureTest` | `architectureTest` | ArchUnit rules over the production classes.                    |
 
@@ -23,7 +23,7 @@ Each Java microservice has three test suites, declared with Gradle's JVM Test Su
 - The shared kernel has the unit and architecture suites. It also publishes its reusable ArchUnit rules as a separate `architecture-fixtures` feature (`src/architectureFixtures`), consumed only by the architecture suites ([ADR-0019](0019-architecture-tests.md)).
 - `check` runs all three suites; `integrationTest` and `architectureTest` run after `test`, so the fastest feedback comes first.
 - The local development launcher (`Test<Microservice>Application`) lives in the integration suite, and `bootTestRun` uses that suite's classpath.
-- End-to-end tests, when introduced, will be a further suite with the same structure.
+- End-to-end tests, when introduced, will be a further suite with the same structure. They cover the orchestration of the application services ([ADR-0045](0045-application-service-tests.md)).
 
 ## Consequences
 
@@ -66,3 +66,4 @@ src/
 - [ADR-0021: Custom assertions](0021-custom-assertions.md)
 - [ADR-0024: Test naming and structure](0024-test-naming-and-structure.md)
 - [ADR-0012: Local development with Testcontainers](../infrastructure/0012-local-development-with-testcontainers.md)
+- [ADR-0045: Application service tests](0045-application-service-tests.md)
