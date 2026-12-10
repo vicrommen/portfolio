@@ -58,6 +58,22 @@ public final class OrderAssertions {
 		assertThat(actual.version()).isNull();
 	}
 
+	/**
+	 * The order is a newly placed one as stored: pending, at its first version, with the given lines
+	 * and shipping address, the total of its lines, no reasons, and created and updated at the same
+	 * moment.
+	 */
+	public static void assertStoredAsPlaced(OrderLines lines, Address shippingAddress, Order actual) {
+		assertThat(actual.status()).isEqualTo(OrderStatus.PENDING);
+		assertThat(actual.lines()).isEqualTo(lines);
+		assertThat(actual.total()).isEqualTo(lines.total());
+		assertThat(actual.shippingAddress()).isEqualTo(shippingAddress);
+		assertThat(actual.cancellationReason()).isNull();
+		assertThat(actual.rejectionReason()).isNull();
+		assertThat(actual.updatedAt().value()).isEqualTo(actual.createdAt().value());
+		assertThat(actual.version().value()).isZero();
+	}
+
 	/** The result is a change whose event records that the order was placed, with its data. */
 	public static void assertPlacedEvent(Result<Order, OrderEvent> actual) {
 		Order order = actual.value();
