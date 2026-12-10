@@ -1,0 +1,40 @@
+package com.vromero.portfolio.order_service.utils.assertions.order.api.rest;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
+import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.MoneyResponseAssertions;
+
+/**
+ * Reusable assertions for {@link OrderResponse}.
+ */
+public final class OrderResponseAssertions {
+
+	private OrderResponseAssertions() {
+	}
+
+	/**
+	 * The response represents the order: the value of every part, its lines in the same order, the
+	 * name of its status, and {@code null} for the reasons it does not have.
+	 */
+	public static void assertRepresents(Order expected, OrderResponse actual) {
+		assertThat(actual).isNotNull();
+		assertThat(actual.id()).isEqualTo(expected.id().value());
+		assertThat(actual.customerId()).isEqualTo(expected.customerId().value());
+		assertThat(actual.status()).isEqualTo(expected.status().name());
+		OrderLineResponseAssertions.assertRepresent(expected.lines().value(), actual.lines());
+		MoneyResponseAssertions.assertRepresents(expected.total(), actual.total());
+		AddressResponseAssertions.assertRepresents(expected.shippingAddress(), actual.shippingAddress());
+		assertThat(actual.cancellationReason())
+				.isEqualTo(ValueUtils.ofNullable(expected.cancellationReason(), CancellationReason::value));
+		assertThat(actual.rejectionReason())
+				.isEqualTo(ValueUtils.ofNullable(expected.rejectionReason(), RejectionReason::value));
+		assertThat(actual.createdAt()).isEqualTo(expected.createdAt().value());
+		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt().value());
+	}
+
+}
