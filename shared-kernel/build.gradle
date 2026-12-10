@@ -39,6 +39,12 @@ dependencies {
 
 	// Generic object mothers and assertions for the shared building blocks (ADR-0023).
 	testFixturesApi libs.assertj.core
+	// Assertions for the REST API building blocks of the spring feature, such as MoneyResponse.
+	testFixturesImplementation(project()) {
+		capabilities {
+			requireFeature('spring')
+		}
+	}
 
 	architectureFixturesApi libs.archunit.junit5
 
