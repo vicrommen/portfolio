@@ -93,6 +93,7 @@ Technical decisions are recorded as ADRs.
 - [0047 - REST API conventions](docs/adrs/infrastructure/api/rest/0047-rest-api-conventions.md)
 - [0048 - ETags and conditional requests](docs/adrs/infrastructure/api/rest/0048-etags-and-conditional-requests.md)
 - [0049 - Response assemblers](docs/adrs/infrastructure/api/rest/0049-response-assemblers.md)
+- [0050 - Request DTOs](docs/adrs/infrastructure/api/rest/0050-request-dtos.md)
 
 ##### infrastructure/database
 
