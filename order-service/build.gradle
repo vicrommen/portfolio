@@ -45,6 +45,12 @@ dependencies {
 	testFixturesApi libs.assertj.core
 	testFixturesApi testFixtures(libs.shared.kernel)
 	testFixturesImplementation libs.shared.kernel
+	// Requests of the REST API, such as MoneyRequest, for the mothers of the request bodies
+	testFixturesImplementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('spring')
+		}
+	}
 }
 
 // Test suites (ADR-0022): each one has its own source folder and Gradle task.
