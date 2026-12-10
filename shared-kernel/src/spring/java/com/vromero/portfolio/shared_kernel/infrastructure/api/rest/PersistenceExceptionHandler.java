@@ -10,6 +10,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 /**
  * Translates the version conflicts that the write repositories let through (ADR-0036) into the
  * standard error response (ADR-0046): {@link OptimisticLockingFailureException} is a 412,
@@ -36,9 +38,9 @@ public class PersistenceExceptionHandler {
 	}
 
 	@ExceptionHandler(OptimisticLockingFailureException.class)
-	ProblemDetail handleVersionConflict(OptimisticLockingFailureException exception) {
+	ProblemDetail handleVersionConflict(OptimisticLockingFailureException exception, HttpServletRequest request) {
 		return problems.of(HttpStatus.PRECONDITION_FAILED, VERSION_CONFLICT,
-				"The resource was changed by another request: read it again and retry", exception);
+				"The resource was changed by another request: read it again and retry", request, exception);
 	}
 
 }

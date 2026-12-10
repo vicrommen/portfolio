@@ -1,5 +1,6 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.api.rest;
 
+import java.net.URI;
 import java.time.Clock;
 import java.util.Locale;
 import java.util.Map;
@@ -11,12 +12,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 /**
  * Builds the error responses of the API: RFC 9457 problem details with the extra properties of
  * ADR-0046, shared by every exception handler.
  * <p>
- * Every problem it returns is complete: it has its code and a new error id, and the exception has
- * been logged with that id.
+ * Every problem it returns is complete: it has its code, the path of the request as its instance and
+ * a new error id, and the exception has been logged with that id.
  */
 final class Problems {
 
@@ -41,29 +44,35 @@ final class Problems {
 		this.clock = Objects.requireNonNull(clock, "clock must not be null");
 	}
 
-	/** A problem with its status, code and detail. */
-	ProblemDetail of(HttpStatusCode status, String code, String detail, Exception exception) {
-		return complete(create(status, code, detail), exception);
+	/** A problem with its status, code and detail, about the given request. */
+	ProblemDetail of(HttpStatusCode status, String code, String detail, HttpServletRequest request,
+			Exception exception) {
+		return complete(create(status, code, detail), request, exception);
 	}
 
 	/** A problem caused by a rejected value, which also names the value. */
-	ProblemDetail ofField(HttpStatusCode status, String code, String field, String detail, Exception exception) {
+	ProblemDetail ofField(HttpStatusCode status, String code, String field, String detail,
+			HttpServletRequest request, Exception exception) {
 		ProblemDetail problem = create(status, code, detail);
 		problem.setProperty(FIELD, field);
-		return complete(problem, exception);
+		return complete(problem, request, exception);
 	}
 
 	/** An unexpected error, which never exposes its cause: it is only logged. */
-	ProblemDetail unexpected(Exception exception) {
-		return of(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR, UNEXPECTED_DETAIL, exception);
+	ProblemDetail unexpected(HttpServletRequest request, Exception exception) {
+		return of(HttpStatus.INTERNAL_SERVER_ERROR, INTERNAL_ERROR, UNEXPECTED_DETAIL, request, exception);
 	}
 
 	/**
-	 * Completes a problem built by Spring MVC with what it lacks: a code derived from its status
-	 * ({@code request.method-not-allowed}, or {@code server.<status>} for server errors) and an error
-	 * id. A complete problem is returned as it is, so it is never identified or logged twice.
+	 * Completes a problem built by Spring MVC with what it lacks: the path of the request as its
+	 * instance, a code derived from its status ({@code request.method-not-allowed}, or
+	 * {@code server.<status>} for server errors) and an error id. A complete problem is returned as it
+	 * is, so it is never identified or logged twice.
 	 */
-	ProblemDetail complete(ProblemDetail problem, Exception exception) {
+	ProblemDetail complete(ProblemDetail problem, HttpServletRequest request, Exception exception) {
+		if (problem.getInstance() == null && request != null) {
+			problem.setInstance(URI.create(request.getRequestURI()));
+		}
 		if (!hasProperty(problem, CODE)) {
 			problem.setProperty(CODE, codeOf(HttpStatusCode.valueOf(problem.getStatus())));
 		}

@@ -45,6 +45,9 @@ dependencies {
 			requireFeature('spring')
 		}
 	}
+	// Assertions for the error responses (ProblemDetail). Compile only, like in the spring feature: the
+	// microservices that use them already have Spring MVC.
+	testFixturesCompileOnly libs.spring.webmvc
 
 	architectureFixturesApi libs.archunit.junit5
 
@@ -57,6 +60,8 @@ dependencies {
 	springCompileOnly libs.spring.webmvc
 	springCompileOnly libs.spring.tx
 	springCompileOnly libs.jackson.databind
+	// The error handlers read the path of the request, for the instance of their responses.
+	springCompileOnly libs.jakarta.servlet.api
 }
 
 testing {
