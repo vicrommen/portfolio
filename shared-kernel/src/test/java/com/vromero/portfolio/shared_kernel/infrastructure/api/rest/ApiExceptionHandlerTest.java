@@ -34,6 +34,9 @@ class ApiExceptionHandlerTest {
 
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-12-09T10:15:30Z"), ZoneOffset.UTC);
 
+	private static final MockHttpServletRequest REQUEST = new MockHttpServletRequest("POST",
+			ProblemAssertions.REQUEST_PATH);
+
 	private final ApiExceptionHandler handler = new ApiExceptionHandler(CLOCK);
 
 	@Test
@@ -42,7 +45,7 @@ class ApiExceptionHandlerTest {
 		BlankValueException exception = new BlankValueException("city");
 
 		// When it is handled
-		ProblemDetail problem = handler.handleInvalidValue(exception);
+		ProblemDetail problem = handler.handleInvalidValue(exception, REQUEST);
 
 		// Then the response is a bad request with the code, the field and the message of the exception
 		assertFieldProblem(HttpStatus.BAD_REQUEST, BlankValueException.CODE, "city", "city must not be blank",
@@ -56,7 +59,7 @@ class ApiExceptionHandlerTest {
 				"order 0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70 does not exist");
 
 		// When it is handled
-		ProblemDetail problem = handler.handleNotFound(exception);
+		ProblemDetail problem = handler.handleNotFound(exception, REQUEST);
 
 		// Then the response is not found, with the code and the message of the exception
 		assertProblem(HttpStatus.NOT_FOUND, "order.not-found", "order 0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70 does not exist",
@@ -70,7 +73,7 @@ class ApiExceptionHandlerTest {
 				"order cannot be confirmed in status REJECTED");
 
 		// When it is handled
-		ProblemDetail problem = handler.handleBusinessRuleViolation(exception);
+		ProblemDetail problem = handler.handleBusinessRuleViolation(exception, REQUEST);
 
 		// Then the response is a conflict with the code and the message of the exception
 		assertProblem(HttpStatus.CONFLICT, "order.status-not-allowed", "order cannot be confirmed in status REJECTED",
@@ -83,7 +86,7 @@ class ApiExceptionHandlerTest {
 		SampleApiException exception = new SampleApiException();
 
 		// When it is handled
-		ProblemDetail problem = handler.handleApi(exception);
+		ProblemDetail problem = handler.handleApi(exception, REQUEST);
 
 		// Then the response has the status, the code and the message of the exception
 		assertProblem(HttpStatus.PRECONDITION_REQUIRED, "sample.required", "Sample header is required", problem);
@@ -95,7 +98,7 @@ class ApiExceptionHandlerTest {
 		IfMatchRequiredException exception = new IfMatchRequiredException();
 
 		// When it is handled
-		ProblemDetail problem = handler.handleApi(exception);
+		ProblemDetail problem = handler.handleApi(exception, REQUEST);
 
 		// Then the response has the status, the code and the message of the exception, and names the header
 		assertFieldProblem(HttpStatus.PRECONDITION_REQUIRED, IfMatchRequiredException.CODE, "If-Match",
@@ -108,7 +111,7 @@ class ApiExceptionHandlerTest {
 		IllegalStateException exception = new IllegalStateException("connection to db-host:5432 refused");
 
 		// When it is handled
-		ProblemDetail problem = handler.handleUnexpected(exception);
+		ProblemDetail problem = handler.handleUnexpected(exception, REQUEST);
 
 		// Then the response is an internal error with a generic detail
 		assertProblem(HttpStatus.INTERNAL_SERVER_ERROR, Problems.INTERNAL_ERROR, Problems.UNEXPECTED_DETAIL, problem);
@@ -168,7 +171,7 @@ class ApiExceptionHandlerTest {
 	}
 
 	private ProblemDetail handle(Exception exception) {
-		WebRequest request = new ServletWebRequest(new MockHttpServletRequest("POST", "/api/v1/samples"));
+		WebRequest request = new ServletWebRequest(REQUEST);
 		ResponseEntity<Object> response = catchResponse(exception, request);
 		assertThat(response.getBody()).isInstanceOf(ProblemDetail.class);
 		return (ProblemDetail) response.getBody();

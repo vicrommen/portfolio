@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 class PersistenceExceptionHandlerTest {
 
@@ -23,7 +24,8 @@ class PersistenceExceptionHandlerTest {
 		OptimisticLockingFailureException exception = new OptimisticLockingFailureException("Row was updated");
 
 		// When it is handled
-		ProblemDetail problem = handler.handleVersionConflict(exception);
+		ProblemDetail problem = handler.handleVersionConflict(exception,
+				new MockHttpServletRequest("PUT", ProblemAssertions.REQUEST_PATH));
 
 		// Then the response is a failed precondition for a version conflict
 		assertProblem(HttpStatus.PRECONDITION_FAILED, PersistenceExceptionHandler.VERSION_CONFLICT,

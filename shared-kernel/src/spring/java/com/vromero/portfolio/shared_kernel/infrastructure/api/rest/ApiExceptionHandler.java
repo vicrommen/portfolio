@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
@@ -19,6 +20,7 @@ import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException
 import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
 
+import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.exc.MismatchedInputException;
 
@@ -52,33 +54,33 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	@ExceptionHandler(InvalidValueException.class)
-	ProblemDetail handleInvalidValue(InvalidValueException exception) {
+	ProblemDetail handleInvalidValue(InvalidValueException exception, HttpServletRequest request) {
 		return problems.ofField(HttpStatus.BAD_REQUEST, exception.code(), exception.field(), exception.getMessage(),
-				exception);
+				request, exception);
 	}
 
 	@ExceptionHandler(NotFoundException.class)
-	ProblemDetail handleNotFound(NotFoundException exception) {
-		return problems.of(HttpStatus.NOT_FOUND, exception.code(), exception.getMessage(), exception);
+	ProblemDetail handleNotFound(NotFoundException exception, HttpServletRequest request) {
+		return problems.of(HttpStatus.NOT_FOUND, exception.code(), exception.getMessage(), request, exception);
 	}
 
 	@ExceptionHandler(BusinessRuleViolationException.class)
-	ProblemDetail handleBusinessRuleViolation(BusinessRuleViolationException exception) {
-		return problems.of(HttpStatus.CONFLICT, exception.code(), exception.getMessage(), exception);
+	ProblemDetail handleBusinessRuleViolation(BusinessRuleViolationException exception, HttpServletRequest request) {
+		return problems.of(HttpStatus.CONFLICT, exception.code(), exception.getMessage(), request, exception);
 	}
 
 	@ExceptionHandler(ApiException.class)
-	ProblemDetail handleApi(ApiException exception) {
+	ProblemDetail handleApi(ApiException exception, HttpServletRequest request) {
 		if (exception.field() == null) {
-			return problems.of(exception.status(), exception.code(), exception.getMessage(), exception);
+			return problems.of(exception.status(), exception.code(), exception.getMessage(), request, exception);
 		}
 		return problems.ofField(exception.status(), exception.code(), exception.field(), exception.getMessage(),
-				exception);
+				request, exception);
 	}
 
 	@ExceptionHandler(Exception.class)
-	ProblemDetail handleUnexpected(Exception exception) {
-		return problems.unexpected(exception);
+	ProblemDetail handleUnexpected(Exception exception, HttpServletRequest request) {
+		return problems.unexpected(request, exception);
 	}
 
 	/**
@@ -89,8 +91,9 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException exception,
 			HttpHeaders headers, HttpStatusCode status, WebRequest request) {
 		ProblemDetail problem = fieldOf(exception)
-				.map(field -> invalidFormat(status, field, exception))
-				.orElseGet(() -> problems.of(status, MALFORMED_BODY, "The request body could not be read", exception));
+				.map(field -> invalidFormat(status, field, request, exception))
+				.orElseGet(() -> problems.of(status, MALFORMED_BODY, "The request body could not be read",
+						servletRequestOf(request), exception));
 		return handleExceptionInternal(exception, problem, headers, status, request);
 	}
 
@@ -99,13 +102,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException exception, HttpHeaders headers,
 			HttpStatusCode status, WebRequest request) {
 		String field = exception.getPropertyName();
-		ProblemDetail problem = field == null ? null : invalidFormat(status, field, exception);
+		ProblemDetail problem = field == null ? null : invalidFormat(status, field, request, exception);
 		return handleExceptionInternal(exception, problem, headers, status, request);
 	}
 
 	/**
 	 * Every Spring MVC error goes through here: completes the problems that Spring builds, which lack
-	 * a code and an error id. The problems built by this handler are already complete.
+	 * the instance, a code and an error id. The problems built by this handler are already complete.
 	 */
 	@Override
 	protected ResponseEntity<Object> handleExceptionInternal(Exception exception, Object body, HttpHeaders headers,
@@ -113,13 +116,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 		ResponseEntity<Object> response = super.handleExceptionInternal(exception, body, headers, statusCode,
 				request);
 		if (response != null && response.getBody() instanceof ProblemDetail problem) {
-			problems.complete(problem, exception);
+			problems.complete(problem, servletRequestOf(request), exception);
 		}
 		return response;
 	}
 
-	private ProblemDetail invalidFormat(HttpStatusCode status, String field, Exception exception) {
-		return problems.ofField(status, INVALID_FORMAT, field, field + " has an invalid format", exception);
+	private ProblemDetail invalidFormat(HttpStatusCode status, String field, WebRequest request,
+			Exception exception) {
+		return problems.ofField(status, INVALID_FORMAT, field, field + " has an invalid format",
+				servletRequestOf(request), exception);
+	}
+
+	/** The servlet request behind the request of Spring MVC, or {@code null} if there is none. */
+	private static HttpServletRequest servletRequestOf(WebRequest request) {
+		return request instanceof NativeWebRequest nativeRequest
+				? nativeRequest.getNativeRequest(HttpServletRequest.class)
+				: null;
 	}
 
 	/** The JSON path of the value that does not match its type (for example, {@code lines[0].productId}). */
