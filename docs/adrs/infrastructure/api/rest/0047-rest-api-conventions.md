@@ -53,7 +53,7 @@ public class PlaceOrderController extends ApiV1Controller { ... }   // served at
 ## Real world examples
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiV1Controller.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiV1Controller.java): sets the version of every controller of version 1.
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/RequestOrderCancellationController.java](../../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/RequestOrderCancellationController.java): extends the version and maps a subresource of a single resource on its method (`/orders/{id}/cancel`).
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/requestcancellation/RequestOrderCancellationController.java](../../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/requestcancellation/RequestOrderCancellationController.java): extends the version and maps a subresource of a single resource on its method (`/orders/{id}/cancel`).
 
 ## Related ADRs
 
@@ -62,3 +62,4 @@ public class PlaceOrderController extends ApiV1Controller { ... }   // served at
 - [ADR-0053: JSON types](0053-json-types.md)
 - [ADR-0014: Hexagonal architecture](../../../architecture/0014-hexagonal-architecture.md)
 - [ADR-0017: Shared kernel](../../../architecture/0017-shared-kernel.md)
+- [ADR-0068: REST adapter packages](0068-rest-adapter-packages.md)

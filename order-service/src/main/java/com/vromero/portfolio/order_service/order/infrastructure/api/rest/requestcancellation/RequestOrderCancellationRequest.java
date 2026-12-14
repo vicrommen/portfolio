@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.order.infrastructure.api.rest;
+package com.vromero.portfolio.order_service.order.infrastructure.api.rest.requestcancellation;
 
 /**
  * Body of the request that requests the cancellation of an order. Nothing is validated here: a

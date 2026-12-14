@@ -1,24 +1,24 @@
 package com.vromero.portfolio.order_service.order;
 
-import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredAsPlaced;
+import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertNotSameOrder;
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withAmount;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withCurrency;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withProductId;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withProductName;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withQuantity;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withUnitPrice;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withLine;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withLines;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withShippingAddress;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withoutShippingAddress;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredAsPlaced;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withAmount;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withCurrency;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withProductId;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withProductName;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withQuantity;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withUnitPrice;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother.withLine;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother.withLines;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother.withoutShippingAddress;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother.withShippingAddress;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withCity;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withCountry;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withLine1;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withLine2;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withPostalCode;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withRegion;
-import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertNotSameOrder;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
 import static org.junit.jupiter.api.Named.named;
@@ -41,16 +41,16 @@ import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
+import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
-import com.vromero.portfolio.order_service.order.domain.address.Address;
-import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
-import com.vromero.portfolio.order_service.order.infrastructure.api.rest.PlaceOrderRequest;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.place.PlaceOrderRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
 /**

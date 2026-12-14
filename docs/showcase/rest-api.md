@@ -129,3 +129,4 @@ Every value of the APIs has one JSON type, in requests and responses alike. Deci
 - [ADR-0027: Public names in error messages](../adrs/architecture/0027-public-names-in-error-messages.md)
 - [ADR-0017: Shared kernel](../adrs/architecture/0017-shared-kernel.md)
 - [ADR-0064: Error ids and logging](../adrs/infrastructure/api/rest/0064-error-ids-and-logging.md)
+- [ADR-0068: REST adapter packages](../adrs/infrastructure/api/rest/0068-rest-adapter-packages.md)

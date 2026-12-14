@@ -105,7 +105,7 @@ Every use case has an exhaustive end-to-end test that calls the running service 
 ### Where it is used
 
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): every observable behaviour of placing an order.
-- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/PlaceOrderRequestMother.java](../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/PlaceOrderRequestMother.java): valid requests, and copies with one value changed.
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/place/PlaceOrderRequestMother.java](../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/place/PlaceOrderRequestMother.java): valid requests, and copies with one value changed.
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java](../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java): checks a complete RFC 9457 error response.
 
 ### How it is used

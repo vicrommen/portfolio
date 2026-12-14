@@ -1,10 +1,11 @@
-package com.vromero.portfolio.order_service.order.infrastructure.api.rest;
+package com.vromero.portfolio.order_service.order.infrastructure.api.rest.place;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.ShippingAddressRequest;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 
 class PlaceOrderRequestTest {
 

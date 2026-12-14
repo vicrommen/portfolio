@@ -102,3 +102,4 @@ order/domain/
 
 - [ADR-0014: Hexagonal architecture](0014-hexagonal-architecture.md)
 - [ADR-0030: Domain events](0030-domain-events.md)
+- [ADR-0068: REST adapter packages](../infrastructure/api/rest/0068-rest-adapter-packages.md)

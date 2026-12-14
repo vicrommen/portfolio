@@ -16,7 +16,7 @@ import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 
 /**
  * Use case: a client gets an order, {@code GET /api/v1/orders/{id}} (ADR-0051).

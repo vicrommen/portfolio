@@ -12,8 +12,8 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.Prob
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import java.util.UUID;
 import java.util.stream.Stream;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,18 +27,18 @@ import org.springframework.test.web.servlet.client.RestTestClient.RequestBodySpe
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
+import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
-import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.ShippingAddressRequest;
 import com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.RequestOrderCancellationRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation.RequestOrderCancellationRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
 /**

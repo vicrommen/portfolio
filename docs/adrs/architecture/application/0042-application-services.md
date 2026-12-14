@@ -75,3 +75,4 @@ order/application/
 - [ADR-0045: Application service tests](../../testing/0045-application-service-tests.md)
 - [ADR-0035: Repositories](../0035-repositories.md)
 - [ADR-0029: Operation results](../0029-operation-results.md)
+- [ADR-0068: REST adapter packages](../../infrastructure/api/rest/0068-rest-adapter-packages.md)

@@ -1,15 +1,16 @@
-package com.vromero.portfolio.order_service.utils.mothers.order.api.rest;
+package com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place;
 
 import java.util.ArrayList;
-import java.util.List;
 import java.util.function.UnaryOperator;
+import java.util.List;
 
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
-import com.vromero.portfolio.order_service.order.infrastructure.api.rest.PlaceOrderLineRequest;
-import com.vromero.portfolio.order_service.order.infrastructure.api.rest.PlaceOrderRequest;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.place.PlaceOrderLineRequest;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.place.PlaceOrderRequest;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.ShippingAddressRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother;
 
 /**
  * Creates {@link PlaceOrderRequest} instances for tests: valid requests, and copies of a request with

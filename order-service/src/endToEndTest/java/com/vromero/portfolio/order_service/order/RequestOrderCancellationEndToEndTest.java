@@ -1,14 +1,14 @@
 package com.vromero.portfolio.order_service.order;
 
+import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStillPending;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredWithCancellationRequested;
-import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import java.util.UUID;
 import java.util.stream.Stream;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,10 +27,10 @@ import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
-import com.vromero.portfolio.order_service.order.infrastructure.api.rest.RequestOrderCancellationRequest;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.requestcancellation.RequestOrderCancellationRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.RequestOrderCancellationRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation.RequestOrderCancellationRequestMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
 /**
