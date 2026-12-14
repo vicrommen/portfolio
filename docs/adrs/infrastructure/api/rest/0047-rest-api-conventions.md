@@ -63,3 +63,4 @@ public class PlaceOrderController extends ApiV1Controller { ... }   // served at
 - [ADR-0014: Hexagonal architecture](../../../architecture/0014-hexagonal-architecture.md)
 - [ADR-0017: Shared kernel](../../../architecture/0017-shared-kernel.md)
 - [ADR-0068: REST adapter packages](0068-rest-adapter-packages.md)
+- [ADR-0069: One controller per use case](0069-one-controller-per-use-case.md)
