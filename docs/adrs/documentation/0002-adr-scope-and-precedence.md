@@ -84,3 +84,4 @@ payment-service/docs/adrs/infrastructure/0001-use-gradle.md
 
 - [ADR-0001: ADR format and documentation standard](0001-adr-format.md)
 - [ADR-0003: ADR categories and folder structure](0003-adr-categories-and-folder-structure.md)
+- [ADR-0067: ADRs take precedence over existing code](0067-adrs-take-precedence-over-existing-code.md)
