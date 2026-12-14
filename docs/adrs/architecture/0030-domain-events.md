@@ -61,8 +61,7 @@ new OrderEvent("SHIPPING_ADDRESS_CHANGED", order.id().value(), Map.of("address",
 
 ## Real world examples
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/DomainEvent.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/DomainEvent.java)
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java)
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderEvent.java): the sealed event interface of an aggregate, extending `DomainEvent`.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderPlaced.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/OrderPlaced.java): event that creates an aggregate, with the data its consumers need.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/ShippingAddressChanged.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/event/ShippingAddressChanged.java): event of a change, with only the new value.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java): enforces that only the aggregate creates its events.

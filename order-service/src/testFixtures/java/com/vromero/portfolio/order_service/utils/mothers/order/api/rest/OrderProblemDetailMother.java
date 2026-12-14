@@ -22,4 +22,10 @@ public final class OrderProblemDetailMother {
 				instance);
 	}
 
+	/** The cancellation of an order cannot be requested in its status, answered to the given path. */
+	public static ProblemDetail cancellationNotAllowed(String status, String instance) {
+		return ProblemDetailMother.of(HttpStatus.CONFLICT, "order.status-not-allowed",
+				"cancellation cannot be requested in status " + status, instance);
+	}
+
 }

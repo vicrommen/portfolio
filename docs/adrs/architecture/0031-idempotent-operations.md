@@ -64,6 +64,9 @@ public Result<Order, OrderEvent> confirm(Clock clock) {
 ## Real world examples
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): `changeShippingAddress` changes nothing with the same address in any status, and `requestCancellation` and `reject` fail with another reason.
+- [order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/domain/OrderTest.java): a case for the repeated request of each operation, including that it keeps the current version.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java): stores the order only when the result changed.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/RequestOrderCancellationEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/RequestOrderCancellationEndToEndTest.java): a repeated request through the API answers the order unchanged, with its current ETag.
 
 ## Related ADRs
 

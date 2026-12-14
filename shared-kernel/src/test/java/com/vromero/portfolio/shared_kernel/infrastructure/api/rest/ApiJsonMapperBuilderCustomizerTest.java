@@ -1,7 +1,8 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.api.rest;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowableOfType;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.JsonAssertions.assertReadAs;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.JsonAssertions.assertRejectedAsWrongType;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.JsonAssertions.assertWrittenAs;
 
 import java.math.BigDecimal;
 
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.json.JsonMapper;
 
 class ApiJsonMapperBuilderCustomizerTest {
@@ -27,8 +27,8 @@ class ApiJsonMapperBuilderCustomizerTest {
 		String largeJson = MAPPER.writeValueAsString(large);
 
 		// Then each decimal is a string with its decimals, without an exponent
-		assertThat(json).isEqualTo("{\"amount\":\"12.50\",\"quantity\":2,\"name\":\"Keyboard\",\"active\":true}");
-		assertThat(largeJson).contains("\"amount\":\"1000\"");
+		assertWrittenAs("{\"amount\":\"12.50\",\"quantity\":2,\"name\":\"Keyboard\",\"active\":true}", json);
+		assertWrittenAs("{\"amount\":\"1000\",\"quantity\":2,\"name\":\"Keyboard\",\"active\":true}", largeJson);
 	}
 
 	@Test
@@ -42,7 +42,7 @@ class ApiJsonMapperBuilderCustomizerTest {
 		Body body = MAPPER.readValue(json, Body.class);
 
 		// Then every value is kept, the decimal with its decimals
-		assertThat(body).isEqualTo(new Body(new BigDecimal("12.50"), 2, "Keyboard", true));
+		assertReadAs(new Body(new BigDecimal("12.50"), 2, "Keyboard", true), body);
 	}
 
 	@Test
@@ -56,7 +56,7 @@ class ApiJsonMapperBuilderCustomizerTest {
 		Body body = MAPPER.readValue(json, Body.class);
 
 		// Then the member is ignored
-		assertThat(body.name()).isEqualTo("Keyboard");
+		assertReadAs(new Body(new BigDecimal("12.50"), 2, "Keyboard", true), body);
 	}
 
 	@ParameterizedTest(name = "{0}")
@@ -75,13 +75,8 @@ class ApiJsonMapperBuilderCustomizerTest {
 	void rejectsAValueOfAnotherJsonTypeNamingItsMember(String scenario, String json, String expectedMember) {
 		// Given a body with a value of another JSON type
 		// When it is read
-		MismatchedInputException exception = catchThrowableOfType(MismatchedInputException.class,
-				() -> MAPPER.readValue(json, Body.class));
-
 		// Then it is rejected as a value of the wrong type, at the member that has it
-		assertThat(exception).as(scenario).isNotNull();
-		assertThat(exception.getPath()).last().extracting(reference -> reference.getPropertyName())
-				.isEqualTo(expectedMember);
+		assertRejectedAsWrongType(expectedMember, () -> MAPPER.readValue(json, Body.class));
 	}
 
 	private static JsonMapper mapper() {

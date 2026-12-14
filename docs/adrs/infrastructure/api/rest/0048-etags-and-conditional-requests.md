@@ -36,15 +36,16 @@ Aggregates have a version that persistence checks before storing a change ([ADR-
 @GetMapping("/orders/{id}")
 public ResponseEntity<OrderResponse> get(@PathVariable UUID id) {
     Order order = getOrder.get(id);
-    return ETaggedResponses.ok(order.version(), assembler.toResponse(order));
+    return ETaggedResponses.ok(order.version(), OrderResponseAssembler.toResponse(order));
 }
 
-@PostMapping("/orders/{id}/cancellation")
-public ResponseEntity<OrderResponse> requestCancellation(@PathVariable UUID id,
+@PostMapping("/orders/{id}/cancel")
+public ResponseEntity<OrderResponse> request(@PathVariable UUID id,
         @RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch,
-        @RequestBody RequestCancellationRequest request) {
-    Order order = requestOrderCancellation.request(id, ETags.versionFromIfMatch(ifMatch), request.reason());
-    return ETaggedResponses.ok(order.version(), assembler.toResponse(order));
+        @RequestBody RequestOrderCancellationRequest request) {
+    Order order = requestOrderCancellation.request(id, ETags.versionFromIfMatch(ifMatch),
+            request.cancellationReason());
+    return ETaggedResponses.ok(order.version(), OrderResponseAssembler.toResponse(order));
 }
 ```
 
@@ -67,7 +68,8 @@ requestOrderCancellation.request(id, current.version().value(), request.reason()
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETags.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETags.java): the ETag of a version, and the version of an `If-Match` header.
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponses.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponses.java): responses that carry a resource and its ETag.
-- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponsesTest.java](../../../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponsesTest.java): a read with a matching `If-None-Match` is answered with `304`.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/RequestOrderCancellationController.java](../../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/RequestOrderCancellationController.java): a change based on the version of `If-Match`.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/RequestOrderCancellationEndToEndTest.java](../../../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/RequestOrderCancellationEndToEndTest.java): the new ETag, `412`, `428` and a malformed `If-Match`.
 
 ## Related ADRs
 
