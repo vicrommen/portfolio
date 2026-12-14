@@ -14,13 +14,13 @@ Aggregates must be stored and loaded without the domain depending on the persist
   - `<Aggregate>Repository` (write side): only `save`. It receives the aggregate and returns it as stored, with its new version ([ADR-0036](0036-optimistic-locking.md)). It does not read.
   - `<Aggregate>QueryRepository` (read side): `findById(id)`, returning `Optional<Aggregate>`, and `search(Criteria)`, returning `Page<Aggregate>` ([ADR-0039](0039-search-criteria.md)). It returns aggregates rebuilt from persistence, without events. Projections or read models are added when a use case needs them.
 - Adapters live in `infrastructure/persistence/<technology>/` and are named `<Technology><Aggregate>Repository` and `<Technology><Aggregate>QueryRepository` (for example, `PostgreSqlOrderRepository`).
-- Framework repositories (for example, a Spring Data `<Aggregate>JpaRepository`) are a detail of the adapters: the application layer never uses them ([ADR-0041](../infrastructure/database/0041-spring-data-repositories.md)).
+- Framework repositories (for example, a Spring Data `<Aggregate>JpaRepository`) are a detail of the adapters ([ADR-0041](../infrastructure/database/0041-spring-data-repositories.md)).
 - Adapters are tested as defined in [ADR-0061](../testing/0061-adapter-tests-against-real-infrastructure.md).
 
 ## Consequences
 
 - The read side can move to a replica or to a read model without changing the write side.
-- If the read side lags behind the primary database, a use case can load an outdated aggregate. Saving it then fails with a version conflict, never losing data, and the caller retries.
+- A read replica can lag behind the primary database. Use cases that change an aggregate load it in their read-write transaction ([ADR-0044](application/0044-transactional-application-services.md)), so they always read the primary database; only read-only use cases can read a replica.
 - Each aggregate has two interfaces and two adapters.
 
 ## Examples
@@ -52,14 +52,6 @@ public interface OrderRepository extends JpaRepository<OrderEntity, UUID> {
 }
 ```
 
-### Bad: A use case uses the framework repository
-
-```java
-class ConfirmOrderService {
-    private final OrderJpaRepository orderJpaRepository;
-}
-```
-
 ### Bad: Saving without returning the stored aggregate
 
 ```java
@@ -85,3 +77,4 @@ public interface OrderRepository {
 - [ADR-0039: Search criteria](0039-search-criteria.md)
 - [ADR-0041: Spring Data repositories](../infrastructure/database/0041-spring-data-repositories.md)
 - [ADR-0061: Adapter tests against real infrastructure](../testing/0061-adapter-tests-against-real-infrastructure.md)
+- [ADR-0044: Transactional application services](application/0044-transactional-application-services.md)
