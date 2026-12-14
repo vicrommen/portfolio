@@ -29,7 +29,7 @@ public final class CreatedAt extends InstantValue {
 
 	/**
 	 * An existing moment, rejected if it is in the future, or {@code null} if it is missing
-	 * (ADR-0016).
+	 * (ADR-0054).
 	 */
 	public static CreatedAt of(Instant value, Clock clock) {
 		return ValueUtils.ofNullable(value, instant -> {
@@ -41,7 +41,7 @@ public final class CreatedAt extends InstantValue {
 
 	/**
 	 * A moment rebuilt from persistence. It is not checked against the current moment: it was valid
-	 * when it was stored. Returns {@code null} if the moment is missing (ADR-0016).
+	 * when it was stored (ADR-0055). Returns {@code null} if the moment is missing (ADR-0054).
 	 */
 	public static CreatedAt restore(Instant value) {
 		return ValueUtils.ofNullable(value, CreatedAt::new);

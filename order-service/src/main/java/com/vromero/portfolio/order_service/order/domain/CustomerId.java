@@ -18,7 +18,7 @@ public final class CustomerId extends Id {
 		super(value);
 	}
 
-	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0054). */
 	public static CustomerId of(UUID value) {
 		return ValueUtils.ofNullable(value, CustomerId::new);
 	}

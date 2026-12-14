@@ -8,8 +8,6 @@ Accepted
 
 Every change of an aggregate emits a domain event ([ADR-0029](0029-operation-results.md)), which other parts of the system react to (for example, a saga that reserves the stock of a placed order). Without a convention, events could be a single generic class with a type field and a map of data, could carry the whole aggregate or only an id, and could take their moment from the system clock instead of from the change.
 
-Domain events also tend to be published as they are, which ties the messages other services consume to the internal model of the domain.
-
 ## Decision
 
 - Each aggregate has a `sealed` event interface, named `<Aggregate>Event`, that extends `DomainEvent` (shared kernel, [ADR-0017](0017-shared-kernel.md)) and declares the identifier of the aggregate (for example, `OrderId orderId()`). It permits every event of the aggregate, so a `switch` over them is exhaustive.
@@ -20,7 +18,7 @@ Domain events also tend to be published as they are, which ties the messages oth
 - `occurredAt` is the `updatedAt` of the aggregate after the change, so the event and the aggregate agree on when it happened.
 - Each event has a factory method, `public static <Event> of(<Aggregate>)`, that the aggregate calls with its new state. The aggregate is the only one that creates its events. The factory is public because the event lives in another package than the aggregate, so the `domainEventsAreOnlyCreatedByTheirAggregate` rule of `AggregateArchRules` (shared kernel architecture fixtures, [ADR-0019](../testing/0019-architecture-tests.md)) enforces it: only the aggregate whose type is a parameter of a static factory of the event may call its factories or its constructor.
 - The canonical constructor of an event rejects missing data with `Objects.requireNonNull`, since only a programming error can cause it ([ADR-0026](0026-domain-exceptions.md)).
-- Domain events are never published outside the microservice as they are: infrastructure maps them to integration events, with their own schema.
+- How domain events are published to other services is defined in [ADR-0060](0060-integration-events.md).
 
 ## Consequences
 
@@ -28,7 +26,6 @@ Domain events also tend to be published as they are, which ties the messages oth
 - Adding an event to the sealed interface makes the compiler flag every `switch` that does not handle it.
 - Events cannot be built with data that does not match the aggregate, since they are only created from it. The compiler cannot guarantee it across packages, so a violation is found by the architecture tests instead of at compile time.
 - Events without previous values are smaller, but a consumer that needs the old value has to keep it from earlier events.
-- The internal model can change without breaking other services, at the cost of a mapping per event in infrastructure.
 
 ## Examples
 
@@ -73,3 +70,4 @@ new OrderEvent("SHIPPING_ADDRESS_CHANGED", order.id().value(), Map.of("address",
 - [ADR-0019: Architecture tests](../testing/0019-architecture-tests.md)
 - [ADR-0026: Domain exceptions](0026-domain-exceptions.md)
 - [ADR-0029: Operation results](0029-operation-results.md)
+- [ADR-0060: Integration events](0060-integration-events.md)

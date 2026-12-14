@@ -33,7 +33,7 @@ public abstract class AbstractIntegrationTest {
 	private JdbcTemplate jdbcTemplate;
 
 	/**
-	 * Empties every table, except the history of the migrations (ADR-0013). Called before each test by
+	 * Empties every table, except the history of the migrations (ADR-0052). Called before each test by
 	 * the tests that need an empty database, such as those of searches, filters or counts: the other
 	 * tests do not clean their data.
 	 */

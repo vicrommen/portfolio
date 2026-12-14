@@ -20,7 +20,7 @@ repositories {
 
 dependencies {
 	implementation libs.shared.kernel
-	// Shared Spring configuration, such as the clock (ADR-0017, ADR-0032)
+	// Shared Spring configuration, such as the clock (ADR-0057, ADR-0032)
 	implementation(libs.shared.kernel) {
 		capabilities {
 			requireFeature('spring')

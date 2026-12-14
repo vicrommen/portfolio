@@ -12,12 +12,12 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.Filter;
 import com.vromero.portfolio.shared_kernel.domain.criteria.Sort;
 
 /**
- * Translates a {@link Criteria} into HQL through the white list of an aggregate (ADR-0039). Field
+ * Translates a {@link Criteria} into HQL through the white list of an aggregate (ADR-0062). Field
  * names and sort orders only reach the query through the white list, and every value is bound as a
  * parameter, never concatenated (ADR-0038).
  * <p>
  * The entity is searched with an alias, and its id is {@code <alias>.id}. Every filter must be met
- * (AND), and the id, ascending, is always the last sort, so that pages do not repeat or skip items.
+ * (AND), and the id, ascending, is always the last sort, so that pages do not repeat or skip items (ADR-0063).
  */
 public final class HqlSearch {
 

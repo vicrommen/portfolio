@@ -10,7 +10,7 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.SortDirection;
 /**
  * A sort of the search, as text: the field and the name of the direction ({@code ASC} or
  * {@code DESC}). It is not validated here: the domain validates every part when the criteria is
- * built, and the read repository checks the field against its white list (ADR-0039).
+ * built, and the read repository checks the field against its white list (ADR-0062).
  */
 public record SearchSort(String field, String direction) {
 

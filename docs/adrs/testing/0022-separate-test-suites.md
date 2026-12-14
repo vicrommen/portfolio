@@ -23,7 +23,6 @@ Each Java microservice has four test suites, declared with Gradle's JVM Test Sui
 - Test helpers shared between suites (object mothers and custom assertions) live in `src/testFixtures`, using Gradle's `java-test-fixtures` plugin.
 - The shared kernel has the unit and architecture suites. It also publishes its reusable ArchUnit rules as a separate `architecture-fixtures` feature (`src/architectureFixtures`), consumed only by the architecture suites ([ADR-0019](0019-architecture-tests.md)).
 - `check` runs every suite; `integrationTest`, `endToEndTest` and `architectureTest` run after `test`, so the fastest feedback comes first.
-- The local development launcher (`Test<Microservice>Application`) lives in the integration suite, and `bootTestRun` uses that suite's classpath.
 - End-to-end tests are the safety net for refactoring and cover the orchestration of the application services ([ADR-0045](0045-application-service-tests.md)); how they are written is defined in [ADR-0051](0051-end-to-end-tests.md).
 
 ## Consequences
@@ -31,7 +30,7 @@ Each Java microservice has four test suites, declared with Gradle's JVM Test Sui
 - Unit tests run without Docker and give feedback in seconds.
 - Each suite can be run, reported and placed in a pipeline stage on its own.
 - A dependency that belongs to one kind of test cannot leak into another.
-- More build configuration than a single `test` task, and `bootTestRun` must be pointed at the integration suite explicitly.
+- More build configuration than a single `test` task.
 
 ## Examples
 
@@ -57,7 +56,7 @@ src/
 
 ## Real world examples
 
-- [order-service/build.gradle](../../../order-service/build.gradle): suite declarations and `bootTestRun` configuration.
+- [order-service/build.gradle](../../../order-service/build.gradle): suite declarations.
 - [order-service/src/](../../../order-service/src): `test`, `integrationTest`, `architectureTest` and `testFixtures` source folders.
 
 ## Related ADRs

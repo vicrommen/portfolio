@@ -29,7 +29,7 @@ public final class ValueObjectAssertions {
 
 	/**
 	 * The factory returns {@code null} for a missing value: whether the value is mandatory is decided
-	 * by its holder (ADR-0016).
+	 * by its holder (ADR-0054).
 	 */
 	public static void assertNothingCreatedFromNull(Supplier<?> creation) {
 		assertThat(creation.get()).isNull();

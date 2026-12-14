@@ -257,3 +257,8 @@ Rejected values and operations that break a business rule throw domain exception
 - [ADR-0030: Domain events](../adrs/architecture/0030-domain-events.md)
 - [ADR-0031: Idempotent operations](../adrs/architecture/0031-idempotent-operations.md)
 - [ADR-0032: Time in the domain](../adrs/architecture/0032-time-in-the-domain.md)
+- [ADR-0054: Missing values](../adrs/architecture/0054-missing-values.md)
+- [ADR-0055: Restoring persisted values](../adrs/architecture/0055-restoring-persisted-values.md)
+- [ADR-0056: Closed sets of values](../adrs/architecture/0056-closed-sets-of-values.md)
+- [ADR-0059: Generated aggregate copies](../adrs/architecture/0059-generated-aggregate-copies.md)
+- [ADR-0060: Integration events](../adrs/architecture/0060-integration-events.md)

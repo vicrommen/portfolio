@@ -18,7 +18,7 @@ public final class ValueUtils {
 	/**
 	 * Applies a factory to a value, or returns {@code null} if the value is missing. Factories of
 	 * single-value value objects use it, so that {@code of(null)} returns {@code null}: whether a value
-	 * is mandatory is decided by its holder, which names it in its own error (ADR-0016). It is also
+	 * is mandatory is decided by its holder, which names it in its own error (ADR-0054). It is also
 	 * used to convert optional input into value objects.
 	 */
 	public static <T, R> R ofNullable(T value, Function<T, R> factory) {

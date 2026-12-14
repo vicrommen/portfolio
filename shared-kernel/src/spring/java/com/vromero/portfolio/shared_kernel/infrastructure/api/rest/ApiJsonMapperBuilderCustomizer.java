@@ -18,7 +18,7 @@ import tools.jackson.databind.ser.std.StdSerializer;
 import tools.jackson.databind.type.LogicalType;
 
 /**
- * The JSON types of the REST APIs (ADR-0047), applied to the mapper that Spring Boot builds:
+ * The JSON types of the REST APIs (ADR-0053), applied to the mapper that Spring Boot builds:
  * <ul>
  * <li>Every decimal is a JSON string, written in plain notation ({@code "12.50"}) and read only from a
  * string, so that no client that reads numbers as binary floating point rounds it.</li>

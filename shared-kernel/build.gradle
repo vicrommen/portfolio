@@ -19,7 +19,7 @@ repositories {
 // Reusable ArchUnit rules, published as a separate variant so that ArchUnit only reaches the
 // architecture test suites of the consumers (ADR-0019, ADR-0022).
 // Spring configuration shared by the Spring Boot microservices, such as the clock (ADR-0032),
-// published as a separate variant so that the production code keeps no dependency (ADR-0017).
+// published as a separate variant so that the production code keeps no dependency (ADR-0057).
 sourceSets {
 	architectureFixtures
 	spring
@@ -63,7 +63,7 @@ dependencies {
 	springCompileOnly libs.spring.webmvc
 	springCompileOnly libs.spring.tx
 	springCompileOnly libs.jackson.databind
-	// The JSON policy of the APIs is applied to the mapper that Spring Boot builds (ADR-0047).
+	// The JSON policy of the APIs is applied to the mapper that Spring Boot builds (ADR-0053).
 	springCompileOnly libs.spring.boot.jackson
 	// The error handlers read the path of the request, for the instance of their responses.
 	springCompileOnly libs.jakarta.servlet.api

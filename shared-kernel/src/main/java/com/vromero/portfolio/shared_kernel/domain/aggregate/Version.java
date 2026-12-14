@@ -22,7 +22,7 @@ public final class Version extends Value<Long> {
 
 	/**
 	 * An existing version, for example one read from persistence, or {@code null} if it is missing
-	 * (ADR-0016): a new aggregate has no version.
+	 * (ADR-0054): a new aggregate has no version.
 	 */
 	public static Version of(Long value) {
 		return ValueUtils.ofNullable(value, Version::new);

@@ -16,7 +16,7 @@ The domain does not choose its own dependencies ([ADR-0014](0014-hexagonal-archi
 - Every method of the domain that needs the current moment receives a `java.time.Clock` as its last parameter (for example, `Order.place(..., clock)`, `CreatedAt.now(clock)`, `Instants.requireNotInFuture(value, clock)`).
 - When several values of one operation must share the same moment, the operation reads the clock once and reuses the moment (for example, the creation and the last update of a newly placed order).
 - Moments are `Instant` values, which have no time zone.
-- Infrastructure provides the `Clock` as a bean, `Clock.systemUTC()`, from the `spring` feature of the shared kernel ([ADR-0017](0017-shared-kernel.md)), and the application layer passes it to the domain.
+- Infrastructure provides the `Clock` as a bean, `Clock.systemUTC()`, from the `spring` feature of the shared kernel ([ADR-0057](0057-shared-spring-boot-configuration.md)), and the application layer passes it to the domain.
 - Tests use a fixed clock (`InstantMother.fixedClock()`) and compare with its moment (`InstantMother.now()`), never with the system time.
 
 ## Consequences
@@ -72,3 +72,4 @@ UpdatedAt updatedAt = UpdatedAt.now(clock);
 - [ADR-0017: Shared kernel](0017-shared-kernel.md)
 - [ADR-0028: Immutable aggregates](0028-immutable-aggregates.md)
 - [ADR-0040: Instant precision](0040-instant-precision.md)
+- [ADR-0057: Shared Spring Boot configuration](0057-shared-spring-boot-configuration.md)

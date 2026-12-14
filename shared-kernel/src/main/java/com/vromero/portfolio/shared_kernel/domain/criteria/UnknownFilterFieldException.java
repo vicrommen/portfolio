@@ -4,7 +4,7 @@ import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 
 /**
  * Raised when a filter names a field that is not in the white list of the searched aggregate
- * (ADR-0039).
+ * (ADR-0062).
  */
 public class UnknownFilterFieldException extends InvalidValueException {
 

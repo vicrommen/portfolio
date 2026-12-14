@@ -12,7 +12,7 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedFilterOper
 import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedSortFieldException;
 
 /**
- * The white list of the searchable fields of an aggregate (ADR-0039). A filter or sort only reaches
+ * The white list of the searchable fields of an aggregate (ADR-0062). A filter or sort only reaches
  * the query through one of its fields, so names sent by a client never become part of the query.
  */
 public final class Fields {

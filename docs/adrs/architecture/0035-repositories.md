@@ -15,14 +15,13 @@ Aggregates must be stored and loaded without the domain depending on the persist
   - `<Aggregate>QueryRepository` (read side): `findById(id)`, returning `Optional<Aggregate>`, and `search(Criteria)`, returning `Page<Aggregate>` ([ADR-0039](0039-search-criteria.md)). It returns aggregates rebuilt from persistence, without events. Projections or read models are added when a use case needs them.
 - Adapters live in `infrastructure/persistence/<technology>/` and are named `<Technology><Aggregate>Repository` and `<Technology><Aggregate>QueryRepository` (for example, `PostgreSqlOrderRepository`).
 - Framework repositories (for example, a Spring Data `<Aggregate>JpaRepository`) are a detail of the adapters: the application layer never uses them ([ADR-0041](../infrastructure/database/0041-spring-data-repositories.md)).
-- Adapters are tested with integration tests against the real database, started with Testcontainers ([ADR-0013](../testing/0013-shared-containers-for-integration-tests.md)). In-memory databases (such as H2) and mocked databases are not used.
+- Adapters are tested as defined in [ADR-0061](../testing/0061-adapter-tests-against-real-infrastructure.md).
 
 ## Consequences
 
 - The read side can move to a replica or to a read model without changing the write side.
 - If the read side lags behind the primary database, a use case can load an outdated aggregate. Saving it then fails with a version conflict, never losing data, and the caller retries.
 - Each aggregate has two interfaces and two adapters.
-- Adapter tests need Docker and are slower than unit tests, but they test the real SQL, mapping and constraints.
 
 ## Examples
 
@@ -85,4 +84,4 @@ public interface OrderRepository {
 - [ADR-0036: Optimistic locking](0036-optimistic-locking.md)
 - [ADR-0039: Search criteria](0039-search-criteria.md)
 - [ADR-0041: Spring Data repositories](../infrastructure/database/0041-spring-data-repositories.md)
-- [ADR-0013: Shared containers for integration tests](../testing/0013-shared-containers-for-integration-tests.md)
+- [ADR-0061: Adapter tests against real infrastructure](../testing/0061-adapter-tests-against-real-infrastructure.md)

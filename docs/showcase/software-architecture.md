@@ -104,3 +104,4 @@ The application layer holds the use cases. Each use case is one small class name
 - [ADR-0043: Application service input and output](../adrs/architecture/application/0043-application-service-input-and-output.md)
 - [ADR-0044: Transactional application services](../adrs/architecture/application/0044-transactional-application-services.md)
 - [ADR-0045: Application service tests](../adrs/testing/0045-application-service-tests.md)
+- [ADR-0065: Domain enums received as text](../adrs/architecture/application/0065-domain-enums-received-as-text.md)

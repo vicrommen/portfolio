@@ -14,9 +14,9 @@ Application services receive scalars and standard Java types, and the domain is 
 - Naming: the request of a use case is `<UseCase>Request` (`PlaceOrderRequest`), its own parts are `<UseCase><Part>Request` (`PlaceOrderLineRequest`), and parts that other requests can reuse are `<Part>Request` (`ShippingAddressRequest`).
 - Fields have standard nullable types only (`UUID`, `String`, `Integer`, `BigDecimal`, `Currency`, lists and other request records), never primitives.
 - Requests are not validated: no Bean Validation annotations and no checks of their own. Missing fields are `null`, and the domain rejects them with its code and public name.
-- The only errors raised while reading a request are those of its format, detected by Jackson (a malformed UUID, an unknown currency, a value of another JSON type, [ADR-0047](0047-rest-api-conventions.md)). They are answered with `400 request.invalid-format` and the JSON path in `field`; a body that is not valid JSON is answered with `400 request.malformed-body` ([ADR-0046](0046-api-error-responses.md)).
+- The only errors raised while reading a request are those of its format, detected by Jackson (a malformed UUID, an unknown currency, a value of another JSON type, [ADR-0053](0053-json-types.md)). They are answered with `400 request.invalid-format` and the JSON path in `field`; a body that is not valid JSON is answered with `400 request.malformed-body` ([ADR-0046](0046-api-error-responses.md)).
 - Unlike responses ([ADR-0049](0049-response-assemblers.md)), request records may have package-private methods that convert them into the input of their use case (`PlaceOrderLineRequest.toLines`). Conversions keep missing items as `null` with `ValueUtils.ofNullable`, and a missing nested object is passed on with every part missing (`ShippingAddressRequest.EMPTY`), so that the domain names the missing part.
-- Amounts are received as `MoneyRequest` (shared kernel, `spring` feature, [ADR-0017](../../../architecture/0017-shared-kernel.md)), which has the shape of `MoneyResponse`, so that a client can send back an amount as it received it: the amount is a JSON string, never a number ([ADR-0047](0047-rest-api-conventions.md)).
+- Amounts are received as `MoneyRequest` (shared kernel, `spring` feature, [ADR-0057](../../../architecture/0057-shared-spring-boot-configuration.md)), which has the shape of `MoneyResponse`, so that a client can send back an amount as it received it: the amount is a JSON string, never a number ([ADR-0053](0053-json-types.md)).
 - Every request record has an object mother in `utils/mothers/<domain>/api/rest/` ([ADR-0020](../../../testing/0020-object-mothers.md)), with a `from(<domain object>)` method that builds it from valid domain data. Its conversion methods have unit tests: every part is kept, a missing list is `null` and a missing item stays at its position.
 
 ## Consequences
@@ -68,6 +68,7 @@ public ResponseEntity<OrderResponse> place(@RequestBody OrderLines lines) { ... 
 
 ## Related ADRs
 
+- [ADR-0053: JSON types](0053-json-types.md)
 - [ADR-0043: Application service input and output](../../../architecture/application/0043-application-service-input-and-output.md)
 - [ADR-0046: API error responses](0046-api-error-responses.md)
 - [ADR-0047: REST API conventions](0047-rest-api-conventions.md)

@@ -19,7 +19,7 @@ import jakarta.persistence.TypedQuery;
 
 /**
  * PostgreSQL (JPA) adapter of the {@link OrderQueryRepository} read port (ADR-0035). Searches are
- * translated to HQL through {@link OrderPostgreSqlFieldsWhiteList} (ADR-0039).
+ * translated to HQL through {@link OrderPostgreSqlFieldsWhiteList} (ADR-0062).
  */
 @Repository
 class PostgreSqlOrderQueryRepository implements OrderQueryRepository {

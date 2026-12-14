@@ -191,3 +191,5 @@ Containers are shared singletons: they start once per test run and are reused by
 - [ADR-0012: Local development with Testcontainers](../adrs/infrastructure/0012-local-development-with-testcontainers.md)
 - [ADR-0013: Shared containers for integration tests](../adrs/testing/0013-shared-containers-for-integration-tests.md)
 - [ADR-0051: End-to-end tests](../adrs/testing/0051-end-to-end-tests.md)
+- [ADR-0052: Test data isolation](../adrs/testing/0052-test-data-isolation.md)
+- [ADR-0061: Adapter tests against real infrastructure](../adrs/testing/0061-adapter-tests-against-real-infrastructure.md)

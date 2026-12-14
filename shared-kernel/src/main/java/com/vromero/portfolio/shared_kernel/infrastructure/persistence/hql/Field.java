@@ -9,7 +9,7 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedFilterOper
 import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedSortFieldException;
 
 /**
- * A searchable field of an aggregate, declared in its white list (ADR-0039): its public name, its
+ * A searchable field of an aggregate, declared in its white list (ADR-0062): its public name, its
  * HQL path, the operators it supports, the {@link ValueParser} that validates each value with the
  * value object of the field and returns the parameter to bind, whether it can be sorted by, and
  * whether text is compared ignoring case.

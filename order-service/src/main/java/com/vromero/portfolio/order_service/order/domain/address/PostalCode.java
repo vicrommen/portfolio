@@ -24,7 +24,7 @@ public final class PostalCode extends ShortText {
 		super(value);
 	}
 
-	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0054). */
 	public static PostalCode of(String value) {
 		return ValueUtils.ofNullable(value, PostalCode::new);
 	}

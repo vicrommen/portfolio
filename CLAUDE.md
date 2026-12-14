@@ -15,7 +15,7 @@ All code, documentation, commit messages and comments are written in English.
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
   - `./gradlew check`: all of them.
   - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
-- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit and architecture suites). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019), and `src/spring` the Spring Boot auto-configurations shared by the microservices, such as the clock (ADR-0017).
+- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit and architecture suites). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019), and `src/spring` the Spring Boot auto-configurations shared by the microservices, such as the clock (ADR-0057).
 
 # README and showcase pages
 
@@ -70,12 +70,20 @@ Technical decisions are recorded as ADRs.
 - [0036 - Optimistic locking](docs/adrs/architecture/0036-optimistic-locking.md)
 - [0039 - Search criteria](docs/adrs/architecture/0039-search-criteria.md)
 - [0040 - Instant precision](docs/adrs/architecture/0040-instant-precision.md)
+- [0054 - Missing values](docs/adrs/architecture/0054-missing-values.md)
+- [0055 - Restoring persisted values](docs/adrs/architecture/0055-restoring-persisted-values.md)
+- [0056 - Closed sets of values](docs/adrs/architecture/0056-closed-sets-of-values.md)
+- [0057 - Shared Spring Boot configuration](docs/adrs/architecture/0057-shared-spring-boot-configuration.md)
+- [0058 - Shared kernel library versions](docs/adrs/architecture/0058-shared-kernel-library-versions.md)
+- [0059 - Generated aggregate copies](docs/adrs/architecture/0059-generated-aggregate-copies.md)
+- [0060 - Integration events](docs/adrs/architecture/0060-integration-events.md)
 
 ##### architecture/application
 
 - [0042 - Application services](docs/adrs/architecture/application/0042-application-services.md)
 - [0043 - Application service input and output](docs/adrs/architecture/application/0043-application-service-input-and-output.md)
 - [0044 - Transactional application services](docs/adrs/architecture/application/0044-transactional-application-services.md)
+- [0065 - Domain enums received as text](docs/adrs/architecture/application/0065-domain-enums-received-as-text.md)
 
 #### infrastructure
 
@@ -95,6 +103,8 @@ Technical decisions are recorded as ADRs.
 - [0048 - ETags and conditional requests](docs/adrs/infrastructure/api/rest/0048-etags-and-conditional-requests.md)
 - [0049 - Response assemblers](docs/adrs/infrastructure/api/rest/0049-response-assemblers.md)
 - [0050 - Request DTOs](docs/adrs/infrastructure/api/rest/0050-request-dtos.md)
+- [0053 - JSON types](docs/adrs/infrastructure/api/rest/0053-json-types.md)
+- [0064 - Error ids and logging](docs/adrs/infrastructure/api/rest/0064-error-ids-and-logging.md)
 
 ##### infrastructure/database
 
@@ -103,6 +113,9 @@ Technical decisions are recorded as ADRs.
 - [0037 - Persistence mappers](docs/adrs/infrastructure/database/0037-persistence-mappers.md)
 - [0038 - Native queries](docs/adrs/infrastructure/database/0038-native-queries.md)
 - [0041 - Spring Data repositories](docs/adrs/infrastructure/database/0041-spring-data-repositories.md)
+- [0062 - Search field white lists](docs/adrs/infrastructure/database/0062-search-field-white-lists.md)
+- [0063 - Stable search order](docs/adrs/infrastructure/database/0063-stable-search-order.md)
+- [0066 - Database naming](docs/adrs/infrastructure/database/0066-database-naming.md)
 
 #### testing
 
@@ -115,6 +128,8 @@ Technical decisions are recorded as ADRs.
 - [0024 - Test naming and structure](docs/adrs/testing/0024-test-naming-and-structure.md)
 - [0045 - Application service tests](docs/adrs/testing/0045-application-service-tests.md)
 - [0051 - End-to-end tests](docs/adrs/testing/0051-end-to-end-tests.md)
+- [0052 - Test data isolation](docs/adrs/testing/0052-test-data-isolation.md)
+- [0061 - Adapter tests against real infrastructure](docs/adrs/testing/0061-adapter-tests-against-real-infrastructure.md)
 
 ### order-service
 
