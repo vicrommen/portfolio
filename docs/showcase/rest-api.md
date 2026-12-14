@@ -84,6 +84,39 @@ If-Match: "3"
 
    Expected: `BUILD SUCCESSFUL`. The report lists `ETagsTest` (among others, `requiresTheIfMatchHeader` and `rejectsAnIfMatchHeaderThatIsNotTheETagOfAVersion`, with a weak ETag, `*` and a list among its cases) and `ETaggedResponsesTest` (among others, `aReadOfTheSameVersionIsNotModified`).
 
+## JSON types
+
+### Overview
+
+Every value of the APIs has one JSON type, in requests and responses alike. Decimals, amounts included, are JSON strings (`"12.50"`), so that no client that reads numbers as binary floating point (JavaScript, for example) rounds them. Integers, texts and booleans have their own JSON type. A value of another type is rejected with a `400` that names its JSON path, instead of being converted silently: by default, Jackson reads `"2"` as 2, `123` as `"123"`, and truncates a quantity of `1.5` to 1.
+
+```json
+{"productId": "…", "unitPrice": {"amount": "12.50", "currency": "EUR"}, "quantity": 2}
+```
+
+### Where it is used
+
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiJsonMapperBuilderCustomizer.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiJsonMapperBuilderCustomizer.java): the JSON types, applied to the mapper that Spring Boot builds.
+- [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiJsonMapperBuilderCustomizerTest.java](../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiJsonMapperBuilderCustomizerTest.java): one case per rejected conversion.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/JacksonConfigurationIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/JacksonConfigurationIntegrationTest.java): checks that they reach the mapper of the service.
+
+### How it is used
+
+- The rule is set once, in the shared kernel, and registered by its auto-configuration: microservices do not configure Jackson.
+- Request and response records declare decimals as `BigDecimal` (`MoneyRequest`, `MoneyResponse`); the shared configuration writes them as strings in plain notation and reads them only from strings.
+- Unknown members are ignored, so a client can send a body written for a later version of the API.
+
+### How to verify
+
+1. Run the unit tests of the JSON types (no Docker needed):
+
+   ```bash
+   cd shared-kernel
+   ./gradlew test --tests '*ApiJsonMapperBuilderCustomizerTest*'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report lists `writesADecimalAsAStringInPlainNotation`, `ignoresUnknownMembers` and one rejected case per conversion, such as `a decimal as a number`, `an integer as a string`, `an integer with decimals` and `a text as an integer`.
+
 ## Related ADRs
 
 - [ADR-0048: ETags and conditional requests](../adrs/infrastructure/api/rest/0048-etags-and-conditional-requests.md)

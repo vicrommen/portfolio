@@ -19,7 +19,7 @@ public final class MoneyResponseAssertions {
 	 */
 	public static void assertRepresents(Money expected, MoneyResponse actual) {
 		assertThat(actual).isNotNull();
-		assertThat(actual.amount()).isEqualTo(expected.amount().toPlainString());
+		assertThat(actual.amount()).isEqualTo(expected.amount());
 		assertThat(actual.currency()).isEqualTo(expected.currency().getCurrencyCode());
 	}
 

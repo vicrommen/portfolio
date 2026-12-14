@@ -10,9 +10,9 @@ import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The configuration of the JSON mapper that reads the request bodies, set in {@code application.yaml}.
- * End-to-end tests do not send raw JSON (ADR-0051), so a change of this configuration is only caught
- * here.
+ * The JSON mapper of the service applies the JSON types of the APIs (ADR-0047), configured by the shared
+ * kernel and tested there. End-to-end tests do not send raw JSON (ADR-0051), so this test only checks
+ * that the configuration reaches the mapper that reads the request bodies.
  */
 class JacksonConfigurationIntegrationTest extends AbstractIntegrationTest {
 

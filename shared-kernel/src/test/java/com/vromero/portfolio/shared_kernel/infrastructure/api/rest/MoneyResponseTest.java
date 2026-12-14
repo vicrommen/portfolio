@@ -11,8 +11,6 @@ import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 import com.vromero.portfolio.shared_kernel.domain.money.Money;
 import com.vromero.portfolio.shared_kernel.utils.mothers.MoneyMother;
 
-import tools.jackson.databind.json.JsonMapper;
-
 class MoneyResponseTest {
 
 	@Test
@@ -24,7 +22,7 @@ class MoneyResponseTest {
 		MoneyResponse response = MoneyResponse.of(money);
 
 		// Then the amount has the two decimals of the euro, and the currency is its code
-		assertThat(response).isEqualTo(new MoneyResponse("12.50", "EUR"));
+		assertThat(response).isEqualTo(new MoneyResponse(new BigDecimal("12.50"), "EUR"));
 	}
 
 	@Test
@@ -36,19 +34,7 @@ class MoneyResponseTest {
 		MoneyResponse response = MoneyResponse.of(money);
 
 		// Then the amount has no decimals
-		assertThat(response).isEqualTo(new MoneyResponse("1500", "JPY"));
-	}
-
-	@Test
-	void writesTheAmountAsAJsonString() {
-		// Given the response of an amount
-		MoneyResponse response = MoneyResponse.of(new SampleAmount(MoneyMother.validAmount(), MoneyMother.euro()));
-
-		// When it is written as JSON
-		String json = JsonMapper.builder().build().writeValueAsString(response);
-
-		// Then the amount is a string, so that no client rounds it
-		assertThat(json).isEqualTo("{\"amount\":\"12.50\",\"currency\":\"EUR\"}");
+		assertThat(response).isEqualTo(new MoneyResponse(new BigDecimal("1500"), "JPY"));
 	}
 
 	@ValueObjectName("sampleAmount")
