@@ -52,7 +52,8 @@ spring:
 
 ## Real world examples
 
-- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java): runs the application with its Testcontainers configuration.
+- [order-service/build.gradle](../../../order-service/build.gradle): `bootTestRun` configured with the classpath of the integration test suite.
 
 ## Related ADRs
 

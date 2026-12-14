@@ -314,6 +314,20 @@ public final class OrderAssertions {
 		assertThat(actual).isNotEqualTo(unexpected);
 	}
 
+	/** The order is stored with its cancellation requested, for the given reason. */
+	public static void assertStoredWithCancellationRequested(CancellationReason expectedReason, Order actual) {
+		assertThat(actual.status()).isEqualTo(OrderStatus.CANCELLATION_REQUESTED);
+		assertThat(actual.cancellationReason()).isEqualTo(expectedReason);
+	}
+
+	/** The order is still pending: without a cancellation or a rejection, and never changed. */
+	public static void assertStillPending(Order actual) {
+		assertThat(actual.status()).isEqualTo(OrderStatus.PENDING);
+		assertThat(actual.cancellationReason()).isNull();
+		assertThat(actual.rejectionReason()).isNull();
+		assertThat(actual.version().value()).isZero();
+	}
+
 	public static void assertHasNoCancellationReason(Order actual) {
 		assertThat(actual.cancellationReason()).isNull();
 	}

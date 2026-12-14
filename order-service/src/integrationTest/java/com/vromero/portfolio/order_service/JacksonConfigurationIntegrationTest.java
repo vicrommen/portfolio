@@ -1,12 +1,11 @@
 package com.vromero.portfolio.order_service;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.JsonAssertions.assertReadAs;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.JsonAssertions.assertRejectedAsWrongType;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-import tools.jackson.databind.exc.MismatchedInputException;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -30,7 +29,7 @@ class JacksonConfigurationIntegrationTest extends AbstractIntegrationTest {
 		Quantity quantity = jsonMapper.readValue(body, Quantity.class);
 
 		// Then the value is kept
-		assertThat(quantity.quantity()).isEqualTo(2);
+		assertReadAs(new Quantity(2), quantity);
 	}
 
 	@Test
@@ -42,8 +41,7 @@ class JacksonConfigurationIntegrationTest extends AbstractIntegrationTest {
 
 		// When it is read
 		// Then it is rejected as a value of the wrong type instead of being truncated to 1
-		assertThatThrownBy(() -> jsonMapper.readValue(body, Quantity.class))
-				.isInstanceOf(MismatchedInputException.class);
+		assertRejectedAsWrongType("quantity", () -> jsonMapper.readValue(body, Quantity.class));
 	}
 
 	/** A body with an integer member, like the quantity of an order line. */

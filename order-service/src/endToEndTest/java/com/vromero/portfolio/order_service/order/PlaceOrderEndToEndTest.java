@@ -18,16 +18,15 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withLine2;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withPostalCode;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withRegion;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertFieldProblem;
-import static org.assertj.core.api.Assertions.assertThat;
+import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertNotSameOrder;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.math.BigDecimal;
-import java.net.URI;
 import java.util.Currency;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -52,6 +51,7 @@ import com.vromero.portfolio.order_service.order.infrastructure.api.rest.PlaceOr
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
 /**
  * Use case: a customer places an order, {@code POST /api/v1/orders} (ADR-0051).
@@ -83,28 +83,25 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is stored as a new pending order, with the lines and the address of the request
 		OrderResponse response = result.getResponseBody();
-		assertThat(response).isNotNull();
 		Order stored = orderQueryRepository.findById(OrderId.of(response.id())).orElseThrow();
 		assertStoredAsPlaced(lines, shippingAddress, stored);
 
 		// And the response is the stored order, and points to it
 		assertRepresents(stored, response);
-		URI location = result.getResponseHeaders().getLocation();
-		assertThat(location).isNotNull();
-		assertThat(location.getPath()).isEqualTo(ORDERS + "/" + response.id());
+		assertPointsTo(ORDERS + "/" + stored.id(), result.getResponseHeaders().getLocation());
 	}
 
 	@Test
 	void placesANewOrderOnEveryRequest() {
 		// Given a request that has already placed an order
 		PlaceOrderRequest request = validRequest();
-		UUID first = placedId(request);
+		OrderResponse first = placed(request);
 
 		// When it is sent again
-		UUID second = placedId(request);
+		OrderResponse second = placed(request);
 
 		// Then another order is placed: placing is not idempotent
-		assertThat(second).isNotEqualTo(first);
+		assertNotSameOrder(first, second);
 	}
 
 	@ParameterizedTest
@@ -121,7 +118,8 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 				.getResponseBody();
 
 		// Then the domain rejects it, naming the value
-		assertFieldProblem(HttpStatus.BAD_REQUEST, expectedCode, expectedField, expectedDetail, ORDERS, problem);
+		assertProblem(ProblemDetailMother.ofField(HttpStatus.BAD_REQUEST, expectedCode, expectedField, expectedDetail,
+				ORDERS), problem);
 	}
 
 	static Stream<Arguments> invalidRequests() {
@@ -207,11 +205,9 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 				.exchange();
 	}
 
-	private UUID placedId(PlaceOrderRequest request) {
-		OrderResponse response = place(request).expectStatus().isCreated().expectBody(OrderResponse.class)
+	private OrderResponse placed(PlaceOrderRequest request) {
+		return place(request).expectStatus().isCreated().expectBody(OrderResponse.class)
 				.returnResult().getResponseBody();
-		assertThat(response).isNotNull();
-		return response.id();
 	}
 
 	private static Arguments invalid(String scenario, PlaceOrderRequest request, String code, String field,

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
@@ -40,19 +39,6 @@ public final class ProblemDetailAssertions {
 		assertThat(actual.getProperties()).usingRecursiveComparison()
 				.ignoringFields(ERROR_ID)
 				.isEqualTo(expected.getProperties());
-	}
-
-	/** The problem is complete, as {@link #assertProblem(ProblemDetail, ProblemDetail)} checks, and names no field. */
-	public static void assertProblem(HttpStatus expectedStatus, String expectedCode, String expectedDetail,
-			String expectedInstance, ProblemDetail actual) {
-		assertProblem(ProblemDetailMother.of(expectedStatus, expectedCode, expectedDetail, expectedInstance), actual);
-	}
-
-	/** The problem is complete, as {@link #assertProblem(ProblemDetail, ProblemDetail)} checks, and names the rejected field. */
-	public static void assertFieldProblem(HttpStatus expectedStatus, String expectedCode, String expectedField,
-			String expectedDetail, String expectedInstance, ProblemDetail actual) {
-		assertProblem(ProblemDetailMother.ofField(expectedStatus, expectedCode, expectedField, expectedDetail,
-				expectedInstance), actual);
 	}
 
 }

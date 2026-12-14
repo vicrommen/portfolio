@@ -48,6 +48,9 @@ dependencies {
 	// Assertions for the error responses (ProblemDetail). Compile only, like in the spring feature: the
 	// microservices that use them already have Spring MVC.
 	testFixturesCompileOnly libs.spring.webmvc
+	// Assertions for the JSON of the APIs (JsonAssertions). Compile only: the microservices that use them
+	// already have Jackson.
+	testFixturesCompileOnly libs.jackson.databind
 
 	architectureFixturesApi libs.archunit.junit5
 

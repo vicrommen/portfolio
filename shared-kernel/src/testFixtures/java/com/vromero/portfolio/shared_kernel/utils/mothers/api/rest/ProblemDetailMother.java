@@ -34,4 +34,22 @@ public final class ProblemDetailMother {
 		return problem;
 	}
 
+	/** A change of a resource sent without {@code If-Match} (ADR-0048). */
+	public static ProblemDetail ifMatchRequired(String instance) {
+		return ofField(HttpStatus.PRECONDITION_REQUIRED, "if-match.required", "If-Match",
+				"If-Match is required: send the ETag of the resource as you read it", instance);
+	}
+
+	/** A change of a resource sent with an {@code If-Match} that is not a single strong ETag (ADR-0048). */
+	public static ProblemDetail invalidIfMatch(String header, String instance) {
+		return ofField(HttpStatus.BAD_REQUEST, "if-match.invalid", "If-Match",
+				"If-Match must be a single ETag such as \"3\", but was " + header, instance);
+	}
+
+	/** A change of a resource based on a version that is not the stored one (ADR-0036). */
+	public static ProblemDetail versionConflict(String instance) {
+		return of(HttpStatus.PRECONDITION_FAILED, "resource.version-conflict",
+				"The resource was changed by another request: read it again and retry", instance);
+	}
+
 }

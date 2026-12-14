@@ -57,7 +57,7 @@ GET /api/v1/orders/0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70
 HTTP/1.1 200 OK
 ETag: "3"
 
-POST /api/v1/orders/0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70/cancellation
+POST /api/v1/orders/0b7e4a1e-6f0c-4a8e-9d1b-2f3c4d5e6f70/cancel
 If-Match: "3"
 ```
 

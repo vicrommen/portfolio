@@ -37,4 +37,10 @@ public final class OrderResponseAssertions {
 		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt().value());
 	}
 
+	/** The responses are of different orders. */
+	public static void assertNotSameOrder(OrderResponse unexpected, OrderResponse actual) {
+		assertThat(actual).isNotNull();
+		assertThat(actual.id()).isNotEqualTo(unexpected.id());
+	}
+
 }

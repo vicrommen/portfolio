@@ -51,7 +51,10 @@ void rejectsMalformedString() {
 
 ## Real world examples
 
-- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java)
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderIdMother.java): mother of a value object, with raw inputs for invalid cases (`malformedValue()`).
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java): generic mother in the shared kernel, reused by the mothers of every identifier.
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/OrderMother.java): mother of an aggregate, built from the mothers of its parts, with methods for each scenario.
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/PlaceOrderRequestMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/PlaceOrderRequestMother.java): mother of a request DTO, with copies of a valid request with one value changed.
 
 ## Related ADRs
 

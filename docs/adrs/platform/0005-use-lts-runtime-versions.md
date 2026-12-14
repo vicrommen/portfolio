@@ -44,7 +44,9 @@ java {
 
 ## Real world examples
 
-- [order-service/build.gradle](../../../order-service/build.gradle)
+- [order-service/build.gradle](../../../order-service/build.gradle): the toolchain of a microservice.
+- [shared-kernel/build.gradle](../../../shared-kernel/build.gradle): the toolchain of the shared kernel.
+- [order-service/Dockerfile](../../../order-service/Dockerfile): the build and runtime images on the same LTS version.
 
 ## Related ADRs
 
