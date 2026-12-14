@@ -17,14 +17,16 @@ Spring reuses a test context only when the test configuration is identical. Diff
 - Containers are not Spring beans and do not use the `@Testcontainers` / `@Container` JUnit extension, so their lifecycle is independent of test classes and Spring contexts. Testcontainers (Ryuk) removes them when the JVM exits.
 - The base class is annotated with `@SpringBootTest(webEnvironment = RANDOM_PORT)`, so subclasses test the application through its real HTTP port.
 - Container images are defined once, as plain names in a `ContainerImages` class of the test fixtures (`utils/containers/`), and used by both base classes and by the Testcontainers configuration of `bootTestRun`. The fixtures do not depend on Testcontainers, so the unit tests do not get it.
-- Tests must not modify shared infrastructure in a way that affects other tests (for example, dropping tables); each test prepares and cleans its own data.
+- Tests must not modify shared infrastructure in a way that affects other tests (for example, dropping tables).
+- Tests do not clean their data: each one creates its own, with new identifiers, and reads only that.
+- A test that needs an empty database, because it searches, filters or counts, empties it before it runs, in a `@BeforeEach` that calls `emptyTheDatabase()` of the base class. It empties every table (`TRUNCATE ... CASCADE`, read from the catalog so that new tables are included), except the history of the migrations. Rolling back a transaction of the test does not work: in end-to-end tests the request runs in another thread and commits its own transaction.
 
 ## Consequences
 
 - Each container is started once per test run, regardless of the number of test classes and Spring contexts.
 - Subclasses can use different Spring configurations without paying for new containers.
 - Container versions are defined in a single place.
-- Tests share state in the same containers, so they must isolate their own data.
+- Tests share state in the same containers. Most tests isolate their data by its identifiers, and only those that need an empty database pay for emptying it. Tests cannot run in parallel against the same database, since emptying it would remove the data of another test.
 
 ## Examples
 
