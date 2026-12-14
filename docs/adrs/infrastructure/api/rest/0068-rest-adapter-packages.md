@@ -73,3 +73,4 @@ order/infrastructure/api/rest/
 - [ADR-0020: Object mothers](../../../testing/0020-object-mothers.md)
 - [ADR-0021: Custom assertions](../../../testing/0021-custom-assertions.md)
 - [ADR-0024: Test naming and structure](../../../testing/0024-test-naming-and-structure.md)
+- [ADR-0069: One controller per use case](0069-one-controller-per-use-case.md)
