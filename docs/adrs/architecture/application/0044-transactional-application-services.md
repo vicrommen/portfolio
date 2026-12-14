@@ -13,7 +13,7 @@ The application layer defines the transactional boundaries ([ADR-0014](../0014-h
 - Each application service is a Spring `@Service`.
 - Its public method is `@Transactional` (`org.springframework.transaction.annotation.Transactional`), so that everything the use case reads and writes is one transaction.
 - A use case that only reads, and never stores anything (for example, `GetOrder`), declares `@Transactional(readOnly = true)`. It states that the use case writes nothing, lets the transaction be routed to a read replica, and spares Hibernate from checking the loaded entities for changes when the transaction ends.
-- Dependencies are received through the constructor and kept in `final` fields: the domain ports it uses (for example, `OrderRepository`) and the `Clock` it passes to the domain ([ADR-0032](../0032-time-in-the-domain.md)). It never uses framework repositories directly ([ADR-0035](../0035-repositories.md)).
+- Dependencies are received through the constructor and kept in `final` fields: the domain ports it uses (for example, `OrderRepository`) and the `Clock` it passes to the domain ([ADR-0032](../0032-time-in-the-domain.md)). It never uses framework repositories directly ([ADR-0041](../../infrastructure/database/0041-spring-data-repositories.md)).
 
 ## Consequences
 
@@ -88,3 +88,4 @@ public Order get(UUID orderId) {
 - [ADR-0032: Time in the domain](../0032-time-in-the-domain.md)
 - [ADR-0035: Repositories](../0035-repositories.md)
 - [ADR-0042: Application services](0042-application-services.md)
+- [ADR-0041: Spring Data repositories](../../infrastructure/database/0041-spring-data-repositories.md)
