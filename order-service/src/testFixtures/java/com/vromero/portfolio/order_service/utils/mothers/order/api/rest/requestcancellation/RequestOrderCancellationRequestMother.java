@@ -1,6 +1,6 @@
-package com.vromero.portfolio.order_service.utils.mothers.order.api.rest;
+package com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation;
 
-import com.vromero.portfolio.order_service.order.infrastructure.api.rest.RequestOrderCancellationRequest;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.requestcancellation.RequestOrderCancellationRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.CancellationReasonMother;
 
 /**

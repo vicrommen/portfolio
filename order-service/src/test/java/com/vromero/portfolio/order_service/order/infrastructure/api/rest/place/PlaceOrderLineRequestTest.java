@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.order.infrastructure.api.rest;
+package com.vromero.portfolio.order_service.order.infrastructure.api.rest.place;
 
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -9,7 +9,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.order_service.order.application.place.Line;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.place.LineMother;
 
 class PlaceOrderLineRequestTest {

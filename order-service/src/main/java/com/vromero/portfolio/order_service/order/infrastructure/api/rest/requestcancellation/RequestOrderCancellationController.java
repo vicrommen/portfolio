@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.order.infrastructure.api.rest;
+package com.vromero.portfolio.order_service.order.infrastructure.api.rest.requestcancellation;
 
 import java.util.UUID;
 
@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.vromero.portfolio.order_service.order.application.requestcancellation.RequestOrderCancellation;
 import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponseAssembler;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiV1Controller;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETaggedResponses;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETags;

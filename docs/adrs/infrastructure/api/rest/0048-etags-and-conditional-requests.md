@@ -68,7 +68,7 @@ requestOrderCancellation.request(id, current.version().value(), request.reason()
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETags.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETags.java): the ETag of a version, and the version of an `If-Match` header.
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponses.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ETaggedResponses.java): responses that carry a resource and its ETag.
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/RequestOrderCancellationController.java](../../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/RequestOrderCancellationController.java): a change based on the version of `If-Match`.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/requestcancellation/RequestOrderCancellationController.java](../../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/requestcancellation/RequestOrderCancellationController.java): a change based on the version of `If-Match`.
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/RequestOrderCancellationEndToEndTest.java](../../../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/RequestOrderCancellationEndToEndTest.java): the new ETag, `412`, `428` and a malformed `If-Match`.
 
 ## Related ADRs

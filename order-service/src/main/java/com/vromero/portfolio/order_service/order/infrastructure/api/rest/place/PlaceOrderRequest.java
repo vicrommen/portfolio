@@ -1,6 +1,8 @@
-package com.vromero.portfolio.order_service.order.infrastructure.api.rest;
+package com.vromero.portfolio.order_service.order.infrastructure.api.rest.place;
 
 import java.util.List;
+
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.ShippingAddressRequest;
 
 /**
  * Body of the request that places an order. Nothing is validated here: missing parts are kept as

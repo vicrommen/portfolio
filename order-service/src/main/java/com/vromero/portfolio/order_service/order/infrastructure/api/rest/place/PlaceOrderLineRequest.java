@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.order.infrastructure.api.rest;
+package com.vromero.portfolio.order_service.order.infrastructure.api.rest.place;
 
 import java.math.BigDecimal;
 import java.util.Currency;

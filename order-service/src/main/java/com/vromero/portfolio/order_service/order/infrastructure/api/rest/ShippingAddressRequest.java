@@ -10,6 +10,6 @@ public record ShippingAddressRequest(String line1, String line2, String city, St
 		String country) {
 
 	/** An address with every part missing. */
-	static final ShippingAddressRequest EMPTY = new ShippingAddressRequest(null, null, null, null, null, null);
+	public static final ShippingAddressRequest EMPTY = new ShippingAddressRequest(null, null, null, null, null, null);
 
 }

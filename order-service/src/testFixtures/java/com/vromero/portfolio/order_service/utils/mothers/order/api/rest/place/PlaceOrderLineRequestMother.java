@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.utils.mothers.order.api.rest;
+package com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -6,7 +6,7 @@ import java.util.UUID;
 
 import com.vromero.portfolio.order_service.order.application.place.Line;
 import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
-import com.vromero.portfolio.order_service.order.infrastructure.api.rest.PlaceOrderLineRequest;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.place.PlaceOrderLineRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.place.LineMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.MoneyRequest;
 
