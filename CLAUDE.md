@@ -28,11 +28,18 @@ Technical decisions are recorded as ADRs.
 - Root ADRs in `docs/adrs/` apply to every microservice.
 - Microservice ADRs in `<microservice>/docs/adrs/` extend the root ADRs for that microservice.
 - If a microservice ADR contradicts a root ADR, the microservice ADR takes precedence for that point only. Everything else in the root ADR still applies.
+- ADRs take precedence over existing code when deciding how to implement something: existing code is not a reference for conventions where it contradicts an ADR. Report to the user every discrepancy found between an ADR and existing code, naming the file and the ADR. See [ADR-0067](docs/adrs/documentation/0067-adrs-take-precedence-over-existing-code.md).
 - ADRs are grouped in category folders (`architecture/`, `infrastructure/`, `testing/`, `documentation/`, ...), which may contain subcategory folders, nested as deep as needed to classify a specific technology or library (for example, `infrastructure/api/rest/`). Numbers are unique per ADR root, not per folder.
 - See [ADR-0001](docs/adrs/documentation/0001-adr-format.md) for the ADR format, [ADR-0002](docs/adrs/documentation/0002-adr-scope-and-precedence.md) for scope and precedence, and [ADR-0003](docs/adrs/documentation/0003-adr-categories-and-folder-structure.md) for categories and numbering.
 - Use the `create-doc` skill to record new decisions.
 
 **Do not read all ADRs upfront.** When working on a task, use the index below to read only the ADRs relevant to it: the root ADRs plus those of the microservice you are working on, in the categories that match the task.
+
+Judge whether an ADR is relevant by its path (category and subcategory folders) as well as by its title: the folder tells which kind of work the ADR governs, even when the title does not mention the task. For example, when writing or changing a test, every ADR in `testing/` is especially relevant; when changing a REST endpoint, every ADR in `infrastructure/api/rest/`.
+
+Choose the ADRs for every part of the task, not only for its main goal. A task is made of smaller ones, and each of them has its own ADRs: for example, creating an endpoint also means writing its tests, its request and response DTOs and their mothers and assertions, so the ADRs in `testing/` apply as well as those in `infrastructure/api/rest/`. Before writing each part, read the ADRs that govern it.
+
+Read every relevant ADR completely: Context, Decision, Consequences, Examples, Real world examples and Related ADRs. A rule can be anywhere in it, and the examples show how it is applied. Never act on its title, its index entry or a part of it.
 
 ## ADR index
 
@@ -44,6 +51,7 @@ Technical decisions are recorded as ADRs.
 - [0002 - ADR scope and precedence](docs/adrs/documentation/0002-adr-scope-and-precedence.md)
 - [0003 - ADR categories and folder structure](docs/adrs/documentation/0003-adr-categories-and-folder-structure.md)
 - [0004 - README and showcase pages](docs/adrs/documentation/0004-readme-and-showcase-pages.md)
+- [0067 - ADRs take precedence over existing code](docs/adrs/documentation/0067-adrs-take-precedence-over-existing-code.md)
 
 #### platform
 
