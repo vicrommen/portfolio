@@ -1,0 +1,25 @@
+package com.vromero.portfolio.order_service.utils.mothers.order.api.rest;
+
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+
+import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
+
+/**
+ * Creates the error responses of the order API that are shared by several endpoints, written with
+ * literal codes and details, never with the constants of the service (ADR-0051).
+ */
+public final class OrderProblemDetailMother {
+
+	private OrderProblemDetailMother() {
+	}
+
+	/** The order with the given id does not exist, answered to a request to the given path. */
+	public static ProblemDetail notFound(UUID id, String instance) {
+		return ProblemDetailMother.of(HttpStatus.NOT_FOUND, "order.not-found", "order " + id + " does not exist",
+				instance);
+	}
+
+}
