@@ -1,6 +1,77 @@
 # REST API
 
-How the microservices expose their use cases over HTTP: versioned paths, one standard format for every error, and versions as ETags.
+How the microservices expose their use cases over HTTP: versioned paths, one controller per use case, one standard format for every error, versions as ETags and one JSON type per value.
+
+## Endpoints, one per use case
+
+### Overview
+
+Each use case of the order service is exposed by its own endpoint, under the major version of the API (`/api/v1`). Every use case has one controller named after it, in a package of its own with the requests only it reads, while the responses and the request parts that several endpoints share stay together. Requests and responses are records of standard types, never domain objects, so the JSON does not follow the domain model.
+
+| Use case | Endpoint | Answer |
+|---|---|---|
+| Place an order | `POST /api/v1/orders` | `201` with `Location` and `ETag` |
+| Get an order | `GET /api/v1/orders/{id}` | `200` with `ETag`, or `304` with `If-None-Match` |
+| Change its shipping address | `PATCH /api/v1/orders/{id}/shipping-address` with `If-Match` | `200` with the new `ETag` |
+| Request its cancellation | `POST /api/v1/orders/{id}/cancel` with `If-Match` | `200` with the new `ETag` |
+
+### Where it is used
+
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/): the responses, their assemblers and the shared request parts, and one package per use case.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/place/PlaceOrderController.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/place/PlaceOrderController.java): the controller of a use case, with the requests only it reads next to it.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/changeshippingaddress/ChangeShippingAddressController.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/changeshippingaddress/ChangeShippingAddressController.java): a change based on `If-Match`, whose body is a request part shared with another use case.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiV1Controller.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiV1Controller.java): sets the version of every controller.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order): one end-to-end test class per use case.
+
+### How it is used
+
+- Controllers extend `ApiV1Controller` and only translate: they pass the request to the application service of their use case as standard Java values, and answer the aggregate it returns through its assembler, with its ETag.
+- Requests are not validated in the API: missing values are `null`, and the domain rejects them with its error code and the name of the value.
+- Responses are built by one assembler per object, so an order is answered in the same way by every endpoint.
+
+### How to verify
+
+1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`.
+2. Place an order:
+
+   ```bash
+   curl -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{
+     "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
+                "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2}],
+     "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
+   }'
+   ```
+
+   Expected: `201` with `ETag: "0"`, a `Location` header with the URL of the order, and the order as `PENDING`, with a total of `"179.80"` EUR.
+3. Keep the URL of the order: `ORDER=<the value of Location>`.
+4. Read it: `curl -i $ORDER`. Expected: `200` with `ETag: "0"` and the same order.
+5. Read it again with the ETag you have: `curl -i $ORDER -H 'If-None-Match: "0"'`. Expected: `304` without a body.
+6. Change its shipping address, based on the version you read:
+
+   ```bash
+   curl -i -X PATCH $ORDER/shipping-address -H 'Content-Type: application/json' -H 'If-Match: "0"' \
+     -d '{"line1": "Rue de Rivoli 10", "city": "Paris", "postalCode": "75001", "country": "FR"}'
+   ```
+
+   Expected: `200` with `ETag: "1"` and the new address.
+7. Request its cancellation with the version you read before the change:
+
+   ```bash
+   curl -i -X POST $ORDER/cancel -H 'Content-Type: application/json' -H 'If-Match: "0"' \
+     -d '{"cancellationReason": "Ordered by mistake"}'
+   ```
+
+   Expected: `412` with `"code":"resource.version-conflict"`: the order changed since that version. Without `If-Match`, the same request is answered with `428` and `"code":"if-match.required"`.
+8. Repeat it with the current version, `If-Match: "1"`. Expected: `200` with `ETag: "2"` and the order as `CANCELLATION_REQUESTED`.
+9. Try to change its address again, with `If-Match: "2"` and the address of step 2. Expected: `409` with `"code":"order.status-not-allowed"` and `"detail":"shippingAddress cannot be changed in status CANCELLATION_REQUESTED"`.
+10. Run the end-to-end tests of every endpoint (Docker needed):
+
+    ```bash
+    cd order-service
+    ./gradlew endToEndTest
+    ```
+
+    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (30 cases), `GetOrderEndToEndTest` (4), `ChangeShippingAddressEndToEndTest` (18) and `RequestOrderCancellationEndToEndTest` (10).
 
 ## Error responses (RFC 9457)
 
@@ -121,9 +192,10 @@ Every value of the APIs has one JSON type, in requests and responses alike. Deci
 
 - [ADR-0048: ETags and conditional requests](../adrs/infrastructure/api/rest/0048-etags-and-conditional-requests.md)
 - [ADR-0036: Optimistic locking](../adrs/architecture/0036-optimistic-locking.md)
-
 - [ADR-0046: API error responses](../adrs/infrastructure/api/rest/0046-api-error-responses.md)
 - [ADR-0047: REST API conventions](../adrs/infrastructure/api/rest/0047-rest-api-conventions.md)
+- [ADR-0049: Response assemblers](../adrs/infrastructure/api/rest/0049-response-assemblers.md)
+- [ADR-0050: Request DTOs](../adrs/infrastructure/api/rest/0050-request-dtos.md)
 - [ADR-0053: JSON types](../adrs/infrastructure/api/rest/0053-json-types.md)
 - [ADR-0026: Domain exceptions](../adrs/architecture/0026-domain-exceptions.md)
 - [ADR-0027: Public names in error messages](../adrs/architecture/0027-public-names-in-error-messages.md)
