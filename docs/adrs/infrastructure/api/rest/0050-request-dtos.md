@@ -12,6 +12,7 @@ Application services receive scalars and standard Java types, and the domain is 
 
 - The body of a REST request is always read into a `record` of the infrastructure layer, never into a domain object or a `Map`.
 - Naming: the request of a use case is `<UseCase>Request` (`PlaceOrderRequest`), its own parts are `<UseCase><Part>Request` (`PlaceOrderLineRequest`), and parts that other requests can reuse are `<Part>Request` (`ShippingAddressRequest`).
+- When the whole body of a use case is a reusable part, that part is the request: it is not copied or wrapped in a `<UseCase>Request` (`PATCH /orders/{id}/shipping-address` reads a `ShippingAddressRequest`).
 - Fields have standard nullable types only (`UUID`, `String`, `Integer`, `BigDecimal`, `Currency`, lists and other request records), never primitives.
 - Requests are not validated: no Bean Validation annotations and no checks of their own. Missing fields are `null`, and the domain rejects them with its code and public name.
 - The only errors raised while reading a request are those of its format, detected by Jackson (a malformed UUID, an unknown currency, a value of another JSON type, [ADR-0053](0053-json-types.md)). They are answered with `400 request.invalid-format` and the JSON path in `field`; a body that is not valid JSON is answered with `400 request.malformed-body` ([ADR-0046](0046-api-error-responses.md)).
@@ -44,6 +45,13 @@ public record PlaceOrderLineRequest(UUID productId, String productName, MoneyReq
 
 ```java
 public record PlaceOrderLineRequest(@NotNull UUID productId, @Positive Integer quantity) { }   // rules and codes duplicated
+```
+
+### Bad: A reusable part copied into the request of a use case
+
+```java
+public record ChangeShippingAddressRequest(String line1, String line2, String city, String region,
+        String postalCode, String country) { }   // the same fields as ShippingAddressRequest
 ```
 
 ### Bad: A primitive field
