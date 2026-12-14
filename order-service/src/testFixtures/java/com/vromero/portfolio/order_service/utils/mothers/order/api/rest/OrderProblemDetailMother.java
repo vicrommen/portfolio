@@ -28,4 +28,10 @@ public final class OrderProblemDetailMother {
 				"cancellation cannot be requested in status " + status, instance);
 	}
 
+	/** The shipping address of an order cannot be changed in its status, answered to the given path. */
+	public static ProblemDetail shippingAddressChangeNotAllowed(String status, String instance) {
+		return ProblemDetailMother.of(HttpStatus.CONFLICT, "order.status-not-allowed",
+				"shippingAddress cannot be changed in status " + status, instance);
+	}
+
 }

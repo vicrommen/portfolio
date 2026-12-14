@@ -2,6 +2,7 @@ package com.vromero.portfolio.order_service.utils.mothers.order.api.rest;
 
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.ShippingAddressRequest;
+import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.shared_kernel.domain.Value;
 
 /**
@@ -11,6 +12,10 @@ import com.vromero.portfolio.shared_kernel.domain.Value;
 public final class ShippingAddressRequestMother {
 
 	private ShippingAddressRequestMother() {
+	}
+
+	public static ShippingAddressRequest random() {
+		return from(AddressMother.random());
 	}
 
 	/** The request of the given address, as a client sends it. */
