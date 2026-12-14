@@ -5,6 +5,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
+
 /**
  * Base class for integration and end-to-end tests.
  * <p>

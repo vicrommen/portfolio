@@ -10,7 +10,7 @@ Application services only orchestrate: they convert their input, call the aggreg
 
 ## Decision
 
-- The orchestration of application services has no unit or integration tests of its own. It is covered by end-to-end tests, which run each use case from its endpoint and also check that the layers are connected correctly.
+- The orchestration of application services has no unit or integration tests of its own. It is covered by end-to-end tests ([ADR-0051](0051-end-to-end-tests.md)), which run each use case from its endpoint and also check that the layers are connected correctly.
 - The conversions of the input records into value objects ([ADR-0043](../architecture/application/0043-application-service-input-and-output.md)) are unit tested in `src/test`, like persistence mappers ([ADR-0037](../infrastructure/database/0037-persistence-mappers.md)): a test builds the records from domain values with their object mother, converts them back, and compares the result with the original values. It also checks that missing items are passed to the domain as `null`.
 - Business rules are tested in the domain, and adapters with integration tests against real infrastructure ([ADR-0013](0013-shared-containers-for-integration-tests.md)).
 

@@ -5,6 +5,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
+
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
 

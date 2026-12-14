@@ -1,0 +1,222 @@
+package com.vromero.portfolio.order_service.order;
+
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredAsPlaced;
+import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withAmount;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withCurrency;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withProductId;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withProductName;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withQuantity;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderLineRequestMother.withUnitPrice;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withLine;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withLines;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withShippingAddress;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother.withoutShippingAddress;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withCity;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withCountry;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withLine1;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withLine2;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withPostalCode;
+import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withRegion;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertFieldProblem;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Named.named;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
+
+import java.math.BigDecimal;
+import java.net.URI;
+import java.util.Currency;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.test.web.servlet.client.EntityExchangeResult;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+
+import com.vromero.portfolio.order_service.AbstractEndToEndTest;
+import com.vromero.portfolio.order_service.order.domain.Order;
+import com.vromero.portfolio.order_service.order.domain.OrderId;
+import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
+import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
+import com.vromero.portfolio.order_service.order.infrastructure.api.rest.PlaceOrderRequest;
+import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.PlaceOrderRequestMother;
+
+/**
+ * Use case: a customer places an order, {@code POST /api/v1/orders} (ADR-0051).
+ * <p>
+ * Every behaviour a client can observe: the order that is stored and answered, and every part of the
+ * request that the domain rejects, with its complete error response. The valid request has two lines
+ * in euros and a Spanish address with every part; each rejected request changes one value of it.
+ */
+class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
+
+	private static final String ORDERS = "/api/v1/orders";
+
+	@Autowired
+	private OrderQueryRepository orderQueryRepository;
+
+	@Test
+	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
+		// Given the request of an order with two lines, shipped to an address with every part
+		OrderLines lines = OrderLinesMother.random();
+		Address shippingAddress = AddressMother.inSpain();
+
+		// When it is placed
+		EntityExchangeResult<OrderResponse> result = place(PlaceOrderRequestMother.from(lines, shippingAddress))
+				.expectStatus().isCreated()
+				.expectHeader().valueEquals("ETag", "\"0\"")
+				.expectHeader().contentType(MediaType.APPLICATION_JSON)
+				.expectBody(OrderResponse.class)
+				.returnResult();
+
+		// Then it is stored as a new pending order, with the lines and the address of the request
+		OrderResponse response = result.getResponseBody();
+		assertThat(response).isNotNull();
+		Order stored = orderQueryRepository.findById(OrderId.of(response.id())).orElseThrow();
+		assertStoredAsPlaced(lines, shippingAddress, stored);
+
+		// And the response is the stored order, and points to it
+		assertRepresents(stored, response);
+		URI location = result.getResponseHeaders().getLocation();
+		assertThat(location).isNotNull();
+		assertThat(location.getPath()).isEqualTo(ORDERS + "/" + response.id());
+	}
+
+	@Test
+	void placesANewOrderOnEveryRequest() {
+		// Given a request that has already placed an order
+		PlaceOrderRequest request = validRequest();
+		UUID first = placedId(request);
+
+		// When it is sent again
+		UUID second = placedId(request);
+
+		// Then another order is placed: placing is not idempotent
+		assertThat(second).isNotEqualTo(first);
+	}
+
+	@ParameterizedTest
+	@MethodSource("invalidRequests")
+	void rejectsAnInvalidValueNamingIt(PlaceOrderRequest request, String expectedCode, String expectedField,
+			String expectedDetail) {
+		// Given a request with a missing or invalid value
+		// When it is placed
+		ProblemDetail problem = place(request)
+				.expectStatus().isBadRequest()
+				.expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.expectBody(ProblemDetail.class)
+				.returnResult()
+				.getResponseBody();
+
+		// Then the domain rejects it, naming the value
+		assertFieldProblem(HttpStatus.BAD_REQUEST, expectedCode, expectedField, expectedDetail, ORDERS, problem);
+	}
+
+	static Stream<Arguments> invalidRequests() {
+		PlaceOrderRequest valid = validRequest();
+		return Stream.of(
+				// Lines
+				invalid("no lines", withLines(valid, null),
+						"value.required", "lines", "lines must not be null"),
+				invalid("empty lines", withLines(valid, List.of()),
+						"value.empty", "lines", "lines must not be empty"),
+				invalid("a null line", withLine(valid, 1, line -> null),
+						"value.required", "lines[1]", "lines[1] must not be null"),
+				invalid("lines in different currencies",
+						withLine(valid, 1, line -> withCurrency(line, Currency.getInstance("USD"))),
+						"value.currency-mismatch", "total", "total must be in EUR, but was in USD"),
+				// Product
+				invalid("no product id", withLine(valid, 0, line -> withProductId(line, null)),
+						"value.required", "productId", "productId must not be null"),
+				invalid("no product name", withLine(valid, 0, line -> withProductName(line, null)),
+						"value.required", "productName", "productName must not be null"),
+				invalid("a blank product name", withLine(valid, 0, line -> withProductName(line, "   ")),
+						"value.blank", "productName", "productName must not be blank"),
+				invalid("a product name of several lines", withLine(valid, 0, line -> withProductName(line, "a\nb")),
+						"value.multi-line", "productName", "productName must be a single line"),
+				invalid("a too long product name",
+						withLine(valid, 0, line -> withProductName(line, "a".repeat(101))),
+						"value.too-long", "productName", "productName must have at most 100 characters, but had 101"),
+				// Unit price
+				invalid("no unit price", withLine(valid, 0, line -> withUnitPrice(line, null)),
+						"value.required", "price.amount", "price.amount must not be null"),
+				invalid("no unit price amount", withLine(valid, 0, line -> withAmount(line, null)),
+						"value.required", "price.amount", "price.amount must not be null"),
+				invalid("no unit price currency", withLine(valid, 0, line -> withCurrency(line, null)),
+						"value.required", "price.currency", "price.currency must not be null"),
+				invalid("a negative unit price", withLine(valid, 0, line -> withAmount(line, new BigDecimal("-1"))),
+						"value.negative", "price", "price must not be negative: -1.00"),
+				invalid("a unit price with too many decimals",
+						withLine(valid, 0, line -> withAmount(line, new BigDecimal("12.505"))),
+						"value.too-many-decimals", "price", "price must have at most 2 decimals in EUR: 12.505"),
+				// Quantity
+				invalid("no quantity", withLine(valid, 0, line -> withQuantity(line, null)),
+						"value.required", "quantity", "quantity must not be null"),
+				invalid("zero units", withLine(valid, 0, line -> withQuantity(line, 0)),
+						"value.too-small", "quantity", "quantity must be at least 1, but was 0"),
+				invalid("negative units", withLine(valid, 0, line -> withQuantity(line, -3)),
+						"value.too-small", "quantity", "quantity must be at least 1, but was -3"),
+				// Shipping address
+				invalid("no shipping address", withoutShippingAddress(valid),
+						"value.required", "line1", "line1 must not be null"),
+				invalid("no first address line", withShippingAddress(valid, address -> withLine1(address, null)),
+						"value.required", "line1", "line1 must not be null"),
+				invalid("a blank first address line", withShippingAddress(valid, address -> withLine1(address, "   ")),
+						"value.blank", "addressLine", "addressLine must not be blank"),
+				invalid("a too long second address line",
+						withShippingAddress(valid, address -> withLine2(address, "a".repeat(256))),
+						"value.too-long", "addressLine", "addressLine must have at most 255 characters, but had 256"),
+				invalid("no city", withShippingAddress(valid, address -> withCity(address, null)),
+						"value.required", "city", "city must not be null"),
+				invalid("a blank city", withShippingAddress(valid, address -> withCity(address, "   ")),
+						"value.blank", "city", "city must not be blank"),
+				invalid("a blank region", withShippingAddress(valid, address -> withRegion(address, "   ")),
+						"value.blank", "region", "region must not be blank"),
+				invalid("no postal code", withShippingAddress(valid, address -> withPostalCode(address, null)),
+						"value.required", "postalCode", "postalCode must not be null"),
+				invalid("a postal code of another country",
+						withShippingAddress(valid, address -> withPostalCode(address, "1234")),
+						"value.invalid-postal-code", "postalCode", "postalCode is not valid for ES: 1234"),
+				invalid("no country", withShippingAddress(valid, address -> withCountry(address, null)),
+						"value.required", "country", "country must not be null"),
+				invalid("an unsupported country", withShippingAddress(valid, address -> withCountry(address, "DE")),
+						"value.unsupported-country", "country", "country is not supported for shipping: DE"));
+	}
+
+	private static PlaceOrderRequest validRequest() {
+		return PlaceOrderRequestMother.from(OrderLinesMother.random(), AddressMother.inSpain());
+	}
+
+	private ResponseSpec place(PlaceOrderRequest request) {
+		return client.post()
+				.uri(ORDERS)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(request)
+				.exchange();
+	}
+
+	private UUID placedId(PlaceOrderRequest request) {
+		OrderResponse response = place(request).expectStatus().isCreated().expectBody(OrderResponse.class)
+				.returnResult().getResponseBody();
+		assertThat(response).isNotNull();
+		return response.id();
+	}
+
+	private static Arguments invalid(String scenario, PlaceOrderRequest request, String code, String field,
+			String detail) {
+		return arguments(named(scenario, request), code, field, detail);
+	}
+
+}

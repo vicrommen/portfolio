@@ -2,13 +2,11 @@ package com.vromero.portfolio.order_service.utils.mothers.order.api.rest;
 
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.ShippingAddressRequest;
-import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.shared_kernel.domain.Value;
 
 /**
- * Creates {@link ShippingAddressRequest} instances for tests. Each {@code withX} method returns a
- * valid Spanish address with a single part changed, which may be invalid or missing, for scenarios
- * about that part.
+ * Creates {@link ShippingAddressRequest} instances for tests: the request of an address, and copies
+ * of one with one part changed, for the scenarios that reject it.
  */
 public final class ShippingAddressRequestMother {
 
@@ -21,39 +19,34 @@ public final class ShippingAddressRequestMother {
 				valueOf(address.region()), address.postalCode().value(), address.country().code());
 	}
 
-	public static ShippingAddressRequest withLine1(String line1) {
-		ShippingAddressRequest a = valid();
-		return new ShippingAddressRequest(line1, a.line2(), a.city(), a.region(), a.postalCode(), a.country());
+	public static ShippingAddressRequest withLine1(ShippingAddressRequest address, String line1) {
+		return new ShippingAddressRequest(line1, address.line2(), address.city(), address.region(),
+				address.postalCode(), address.country());
 	}
 
-	public static ShippingAddressRequest withLine2(String line2) {
-		ShippingAddressRequest a = valid();
-		return new ShippingAddressRequest(a.line1(), line2, a.city(), a.region(), a.postalCode(), a.country());
+	public static ShippingAddressRequest withLine2(ShippingAddressRequest address, String line2) {
+		return new ShippingAddressRequest(address.line1(), line2, address.city(), address.region(),
+				address.postalCode(), address.country());
 	}
 
-	public static ShippingAddressRequest withCity(String city) {
-		ShippingAddressRequest a = valid();
-		return new ShippingAddressRequest(a.line1(), a.line2(), city, a.region(), a.postalCode(), a.country());
+	public static ShippingAddressRequest withCity(ShippingAddressRequest address, String city) {
+		return new ShippingAddressRequest(address.line1(), address.line2(), city, address.region(),
+				address.postalCode(), address.country());
 	}
 
-	public static ShippingAddressRequest withRegion(String region) {
-		ShippingAddressRequest a = valid();
-		return new ShippingAddressRequest(a.line1(), a.line2(), a.city(), region, a.postalCode(), a.country());
+	public static ShippingAddressRequest withRegion(ShippingAddressRequest address, String region) {
+		return new ShippingAddressRequest(address.line1(), address.line2(), address.city(), region,
+				address.postalCode(), address.country());
 	}
 
-	public static ShippingAddressRequest withPostalCode(String postalCode) {
-		ShippingAddressRequest a = valid();
-		return new ShippingAddressRequest(a.line1(), a.line2(), a.city(), a.region(), postalCode, a.country());
+	public static ShippingAddressRequest withPostalCode(ShippingAddressRequest address, String postalCode) {
+		return new ShippingAddressRequest(address.line1(), address.line2(), address.city(), address.region(),
+				postalCode, address.country());
 	}
 
-	/** A valid Spanish address in another country, given by its code, which may be unsupported. */
-	public static ShippingAddressRequest withCountry(String country) {
-		ShippingAddressRequest a = valid();
-		return new ShippingAddressRequest(a.line1(), a.line2(), a.city(), a.region(), a.postalCode(), country);
-	}
-
-	private static ShippingAddressRequest valid() {
-		return from(AddressMother.inSpain());
+	public static ShippingAddressRequest withCountry(ShippingAddressRequest address, String country) {
+		return new ShippingAddressRequest(address.line1(), address.line2(), address.city(), address.region(),
+				address.postalCode(), country);
 	}
 
 	private static String valueOf(Value<String> value) {

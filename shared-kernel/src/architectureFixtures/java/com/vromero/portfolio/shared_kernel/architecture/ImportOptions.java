@@ -13,11 +13,13 @@ public final class ImportOptions {
 
 	static final String UNIT_SUITE = "test";
 	static final String INTEGRATION_SUITE = "integrationTest";
+	static final String END_TO_END_SUITE = "endToEndTest";
 	static final String ARCHITECTURE_SUITE = "architectureTest";
 
 	private static final String CLASSES_ROOT = "/build/classes/java/";
 
-	private static final List<String> TEST_SUITES = List.of(UNIT_SUITE, INTEGRATION_SUITE, ARCHITECTURE_SUITE);
+	private static final List<String> TEST_SUITES = List.of(UNIT_SUITE, INTEGRATION_SUITE, END_TO_END_SUITE,
+			ARCHITECTURE_SUITE);
 
 	private ImportOptions() {
 	}

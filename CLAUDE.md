@@ -10,7 +10,8 @@ All code, documentation, commit messages and comments are written in English.
 - Single microservice during development: `./gradlew bootTestRun` from the microservice folder. Its infrastructure is provided by Testcontainers. Do not use `bootRun`; it has no infrastructure configured.
 - Tests, from the microservice folder (see ADR-0022):
   - `./gradlew test`: unit tests (`src/test`, `*Test`), no Docker needed.
-  - `./gradlew integrationTest`: integration tests (`src/integrationTest`, `*IntegrationTest`), requires Docker.
+  - `./gradlew integrationTest`: integration tests of the adapters (`src/integrationTest`, `*IntegrationTest`), requires Docker.
+  - `./gradlew endToEndTest`: end-to-end tests of every use case through its API (`src/endToEndTest`, `*EndToEndTest`), requires Docker. They are the safety net for refactoring: exhaustive, testing behaviour (not the contract) with the request and response DTOs and their mothers, and with expectations never changed by a refactoring (ADR-0051).
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
   - `./gradlew check`: all of them.
   - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
@@ -113,6 +114,7 @@ Technical decisions are recorded as ADRs.
 - [0023 - Shared test fixtures](docs/adrs/testing/0023-shared-test-fixtures.md)
 - [0024 - Test naming and structure](docs/adrs/testing/0024-test-naming-and-structure.md)
 - [0045 - Application service tests](docs/adrs/testing/0045-application-service-tests.md)
+- [0051 - End-to-end tests](docs/adrs/testing/0051-end-to-end-tests.md)
 
 ### order-service
 

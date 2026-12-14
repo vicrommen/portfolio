@@ -6,24 +6,25 @@ Accepted
 
 ## Context
 
-Unit, integration and architecture tests have different costs and purposes. Unit tests run in milliseconds and need nothing; integration tests start a Spring context and Docker containers; architecture tests check the structure of the production code. Running all of them in a single `test` task forces Docker on every run, mixes their dependencies on one classpath, and does not let the build or a pipeline run or report them separately.
+Unit, integration, end-to-end and architecture tests have different costs and purposes. Unit tests run in milliseconds and need nothing; integration tests start a Spring context and Docker containers; architecture tests check the structure of the production code. Running all of them in a single `test` task forces Docker on every run, mixes their dependencies on one classpath, and does not let the build or a pipeline run or report them separately.
 
 ## Decision
 
-Each Java microservice has three test suites, declared with Gradle's JVM Test Suite plugin. Each suite has its own source folder, dependencies and Gradle task:
+Each Java microservice has four test suites, declared with Gradle's JVM Test Suite plugin. Each suite has its own source folder, dependencies and Gradle task:
 
 | Suite        | Source folder          | Task               | Contents                                                       |
 |--------------|------------------------|--------------------|----------------------------------------------------------------|
 | Unit         | `src/test`             | `test`             | Domain logic and conversions, such as mappers and input records ([ADR-0045](0045-application-service-tests.md)). No Spring context, no containers. |
-| Integration  | `src/integrationTest`  | `integrationTest`  | Spring context with Testcontainers infrastructure.             |
+| Integration  | `src/integrationTest`  | `integrationTest`  | Each adapter against its real infrastructure (for example, a repository against the database), with Testcontainers. |
+| End-to-end   | `src/endToEndTest`     | `endToEndTest`     | Each use case through its HTTP API, with the infrastructure of the service in Testcontainers and external services mocked ([ADR-0051](0051-end-to-end-tests.md)). |
 | Architecture | `src/architectureTest` | `architectureTest` | ArchUnit rules over the production classes.                    |
 
-- Each suite declares only the dependencies it needs: Testcontainers and the Spring Boot test starters only in `integrationTest`, ArchUnit only in `architectureTest`.
+- Each suite declares only the dependencies it needs: Testcontainers and the Spring Boot test starters only in `integrationTest` and `endToEndTest`, ArchUnit only in `architectureTest`.
 - Test helpers shared between suites (object mothers and custom assertions) live in `src/testFixtures`, using Gradle's `java-test-fixtures` plugin.
 - The shared kernel has the unit and architecture suites. It also publishes its reusable ArchUnit rules as a separate `architecture-fixtures` feature (`src/architectureFixtures`), consumed only by the architecture suites ([ADR-0019](0019-architecture-tests.md)).
-- `check` runs all three suites; `integrationTest` and `architectureTest` run after `test`, so the fastest feedback comes first.
+- `check` runs every suite; `integrationTest`, `endToEndTest` and `architectureTest` run after `test`, so the fastest feedback comes first.
 - The local development launcher (`Test<Microservice>Application`) lives in the integration suite, and `bootTestRun` uses that suite's classpath.
-- End-to-end tests, when introduced, will be a further suite with the same structure. They cover the orchestration of the application services ([ADR-0045](0045-application-service-tests.md)).
+- End-to-end tests are the safety net for refactoring and cover the orchestration of the application services ([ADR-0045](0045-application-service-tests.md)); how they are written is defined in [ADR-0051](0051-end-to-end-tests.md).
 
 ## Consequences
 
@@ -40,6 +41,7 @@ Each Java microservice has three test suites, declared with Gradle's JVM Test Su
 src/
   test/java/.../order/domain/OrderIdTest.java
   integrationTest/java/.../AbstractIntegrationTest.java
+  endToEndTest/java/.../order/PlaceOrderEndToEndTest.java
   architectureTest/java/.../HexagonalArchTest.java
   testFixtures/java/.../utils/mothers/order/OrderIdMother.java
 ```
@@ -60,6 +62,7 @@ src/
 
 ## Related ADRs
 
+- [ADR-0051: End-to-end tests](0051-end-to-end-tests.md)
 - [ADR-0013: Shared containers for integration tests](0013-shared-containers-for-integration-tests.md)
 - [ADR-0019: Architecture tests](0019-architecture-tests.md)
 - [ADR-0020: Object mothers](0020-object-mothers.md)
