@@ -17,9 +17,7 @@ Several microservices need the same domain building blocks, such as identifiers 
 - Its `domain` layer is split by building block, as [ADR-0015](0015-package-by-domain-then-layer.md) splits a domain layer by business concept: the building blocks are the business of the shared kernel. The `domain/` package keeps the base of every value object (`Value`, its public name and the shared validations) and the hierarchy of domain exceptions; each other building block (`aggregate/`, `id/`, `text/`, `number/`, `money/`, `time/`, `list/`, `criteria/`) lives in its own subpackage, together with the exceptions it raises.
 - It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.
 - Changes to the shared kernel must keep it small and stable, since they affect every microservice.
-- Its production code has no third-party dependencies, so it imposes no library or version on any microservice.
-- Framework configuration shared by the Spring Boot microservices (for example, the `Clock` bean of [ADR-0032](0032-time-in-the-domain.md)) lives in a separate `spring` feature (`src/spring`), published as its own variant like the architecture fixtures. It holds Spring Boot auto-configurations, registered in `META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports`, so a microservice gets them by requiring the feature, without scanning the shared kernel packages. Each bean is `@ConditionalOnMissingBean`, so a microservice can still declare its own. Libraries that only some microservices use (for example, Spring MVC for the API error handlers of [ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)) are compile-only dependencies of the feature, and their auto-configurations are guarded by `@ConditionalOnClass`, so the feature adds no library to a microservice.
-- Libraries exposed through its test fixtures, architecture fixtures and `spring` feature (for example, AssertJ, ArchUnit and Spring Boot) are declared with preferred versions (`{ prefer = "..." }` in its version catalog): a consumer gets them if it declares nothing, and its own version wins otherwise. The shared kernel never sets a minimum version for a microservice.
+- Its production code has no third-party dependencies, so it imposes no library or version on any microservice. The Spring Boot configuration it shares is defined in [ADR-0057](0057-shared-spring-boot-configuration.md), and the versions of the libraries it exposes in [ADR-0058](0058-shared-kernel-library-versions.md).
 
 ## Consequences
 
@@ -71,3 +69,5 @@ shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/
 - [ADR-0018: Identifiers](0018-identifiers.md)
 - [ADR-0016: Value objects](0016-value-objects.md)
 - [ADR-0025: Text sizes](0025-text-sizes.md)
+- [ADR-0057: Shared Spring Boot configuration](0057-shared-spring-boot-configuration.md)
+- [ADR-0058: Shared kernel library versions](0058-shared-kernel-library-versions.md)

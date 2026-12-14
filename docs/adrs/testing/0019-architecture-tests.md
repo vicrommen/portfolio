@@ -20,7 +20,7 @@ Architecture rules written only in documentation erode over time: a single impor
 - Other shared rule sets follow the same pattern, each applied by its own `*ArchTest` class (for example, `ValueObjectArchRules` for [ADR-0025](../architecture/0025-text-sizes.md)).
 - Rules that must always find classes (for example, every project has a `domain` package) do not allow an empty result, so a misconfigured import fails the build instead of passing silently.
 - Architecture tests do not start Spring or containers.
-- The ArchUnit version is declared in the version catalog, since it is not managed by the Spring Boot BOM. The shared kernel only declares a preferred version, so each project chooses its own ([ADR-0017](../architecture/0017-shared-kernel.md)).
+- The ArchUnit version is declared in the version catalog, since it is not managed by the Spring Boot BOM. The shared kernel only declares a preferred version, so each project chooses its own ([ADR-0058](../architecture/0058-shared-kernel-library-versions.md)).
 
 ## Consequences
 

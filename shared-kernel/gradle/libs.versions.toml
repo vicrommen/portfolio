@@ -1,7 +1,7 @@
 [versions]
 # Libraries exposed to consumers through the test fixtures and the spring feature use preferred versions: they are used
 # only if the consumer does not choose another one, so the shared kernel never imposes a minimum
-# version on a microservice (ADR-0017). Aligned with the Spring Boot BOM used by the microservices.
+# version on a microservice (ADR-0058). Aligned with the Spring Boot BOM used by the microservices.
 assertj = { prefer = "3.27.7" }
 archunit = { prefer = "1.5.1" }
 spring-boot = { prefer = "4.2.0" }

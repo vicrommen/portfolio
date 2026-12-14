@@ -12,8 +12,7 @@ Several microservices need persistence. Sharing one database server between them
 
 - Each microservice that needs persistence owns its own database instance. No database instance is shared between microservices.
 - A microservice never reads or writes another microservice's database; data from other services is obtained through their APIs or events.
-- In the development environment, each database runs as its own Compose service named `<microservice>-db` (for example, `order-service-db`).
-- Database names and users are named after the microservice in snake_case (for example, `order_service`).
+- Databases are named as defined in [ADR-0066](../infrastructure/database/0066-database-naming.md).
 
 ## Consequences
 
@@ -54,3 +53,4 @@ services:
 ## Related ADRs
 
 - [ADR-0009: Root Compose development environment](../infrastructure/docker/0009-root-compose-development-environment.md)
+- [ADR-0066: Database naming](../infrastructure/database/0066-database-naming.md)

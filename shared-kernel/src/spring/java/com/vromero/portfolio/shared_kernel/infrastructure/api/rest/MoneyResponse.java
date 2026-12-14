@@ -9,7 +9,7 @@ import com.vromero.portfolio.shared_kernel.domain.money.Money;
  * An amount in a currency, as answered by a REST API: {@code {"amount": "12.50", "currency": "EUR"}}.
  * <p>
  * The amount has exactly the decimals of the currency and, like every decimal of the API, is written as a
- * JSON string (ADR-0047). The currency is its ISO 4217 code.
+ * JSON string (ADR-0053). The currency is its ISO 4217 code.
  */
 public record MoneyResponse(BigDecimal amount, String currency) {
 

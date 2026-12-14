@@ -18,7 +18,7 @@ import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.Fields
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.ValueParser;
 
 /**
- * White list of the fields an order search may use (ADR-0039), with the HQL paths of the alias
+ * White list of the fields an order search may use (ADR-0062), with the HQL paths of the alias
  * {@code o} of {@link OrderEntity}. Any other field is rejected before querying. The fields and
  * operators are documented in {@code OrderQueryRepository.search}.
  */

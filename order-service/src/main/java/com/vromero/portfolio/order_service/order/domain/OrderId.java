@@ -20,7 +20,7 @@ public final class OrderId extends Id {
 		return new OrderId(newValue());
 	}
 
-	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0054). */
 	public static OrderId of(UUID value) {
 		return ValueUtils.ofNullable(value, OrderId::new);
 	}

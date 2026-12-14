@@ -4,7 +4,7 @@ import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 
 /**
  * Raised when a sort names a field that is not in the white list of the searched aggregate, or that
- * cannot be sorted by (ADR-0039).
+ * cannot be sorted by (ADR-0062).
  */
 public class UnsupportedSortFieldException extends InvalidValueException {
 

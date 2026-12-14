@@ -14,7 +14,7 @@ public final class RejectionReason extends LongText {
 		super(value);
 	}
 
-	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0054). */
 	public static RejectionReason of(String value) {
 		return ValueUtils.ofNullable(value, RejectionReason::new);
 	}

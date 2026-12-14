@@ -9,7 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * The JSON mapper of the service applies the JSON types of the APIs (ADR-0047), configured by the shared
+ * The JSON mapper of the service applies the JSON types of the APIs (ADR-0053), configured by the shared
  * kernel and tested there. End-to-end tests do not send raw JSON (ADR-0051), so this test only checks
  * that the configuration reaches the mapper that reads the request bodies.
  */

@@ -30,7 +30,7 @@ public final class OrderLines extends Value<List<OrderLine>> {
 		super(value);
 	}
 
-	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0016). */
+	/** Creates it from its value, or returns {@code null} if the value is missing (ADR-0054). */
 	public static OrderLines of(List<OrderLine> value) {
 		return ValueUtils.ofNullable(value, OrderLines::new);
 	}

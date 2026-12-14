@@ -33,7 +33,7 @@ public enum ShippingCountry {
 
 	/**
 	 * Returns the shipping country with the given ISO 3166-1 alpha-2 code, ignoring case and
-	 * surrounding whitespace, or {@code null} if the code is missing (ADR-0016).
+	 * surrounding whitespace, or {@code null} if the code is missing (ADR-0054).
 	 */
 	public static ShippingCountry of(String code) {
 		return ValueUtils.ofNullable(code, ShippingCountry::fromCode);

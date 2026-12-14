@@ -6,7 +6,7 @@ import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 
 /**
  * Raised when a filter uses an operator that the white list does not allow for its field
- * (ADR-0039).
+ * (ADR-0062).
  */
 public class UnsupportedFilterOperatorException extends InvalidValueException {
 

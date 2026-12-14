@@ -13,10 +13,10 @@ import org.springframework.context.annotation.Configuration;
 import com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfiguration;
 
 /**
- * Registers the standard error responses (ADR-0046) and the JSON types of the APIs (ADR-0047) in every
+ * Registers the standard error responses (ADR-0046) and the JSON types of the APIs (ADR-0053) in every
  * servlet microservice that requires the {@code spring} feature of the shared kernel, without any
- * configuration on its side. The handlers
- * stamp their error ids with the clock of {@link ClockAutoConfiguration}.
+ * configuration on its side. The handlers stamp their error ids with the clock of
+ * {@link ClockAutoConfiguration}.
  */
 @AutoConfiguration(after = ClockAutoConfiguration.class)
 @ConditionalOnWebApplication(type = Type.SERVLET)
@@ -31,7 +31,7 @@ public class ApiRestAutoConfiguration {
 		return new ApiExceptionHandler(clock);
 	}
 
-	/** The JSON types of the APIs (ADR-0047), in the microservices whose mapper is built by Spring Boot. */
+	/** The JSON types of the APIs (ADR-0053), in the microservices whose mapper is built by Spring Boot. */
 	@Configuration(proxyBeanMethods = false)
 	@ConditionalOnClass(name = "org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer")
 	static class JsonConfiguration {

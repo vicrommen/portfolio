@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Reads the constants of enums from text, so that input received as text (ADR-0043) is validated by
+ * Reads the constants of enums from text, so that input received as text (ADR-0065) is validated by
  * the domain and rejected with its codes and public names (ADR-0027).
  */
 public final class Enums {
@@ -14,7 +14,7 @@ public final class Enums {
 
 	/**
 	 * The constant of the enum whose name is exactly the text, or {@code null} if the text is missing
-	 * (ADR-0016): whether it is mandatory is decided by its holder.
+	 * (ADR-0054): whether it is mandatory is decided by its holder.
 	 *
 	 * @param name public name of the value, used in the error (for example, {@code "criteria.sort.direction"})
 	 * @throws UnknownValueException if no constant has that name

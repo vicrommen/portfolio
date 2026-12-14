@@ -17,16 +17,14 @@ Spring reuses a test context only when the test configuration is identical. Diff
 - Containers are not Spring beans and do not use the `@Testcontainers` / `@Container` JUnit extension, so their lifecycle is independent of test classes and Spring contexts. Testcontainers (Ryuk) removes them when the JVM exits.
 - The base class is annotated with `@SpringBootTest(webEnvironment = RANDOM_PORT)`, so subclasses test the application through its real HTTP port.
 - Container images are defined once, as plain names in a `ContainerImages` class of the test fixtures (`utils/containers/`), and used by both base classes and by the Testcontainers configuration of `bootTestRun`. The fixtures do not depend on Testcontainers, so the unit tests do not get it.
-- Tests must not modify shared infrastructure in a way that affects other tests (for example, dropping tables).
-- Tests do not clean their data: each one creates its own, with new identifiers, and reads only that.
-- A test that needs an empty database, because it searches, filters or counts, empties it before it runs, in a `@BeforeEach` that calls `emptyTheDatabase()` of the base class. It empties every table (`TRUNCATE ... CASCADE`, read from the catalog so that new tables are included), except the history of the migrations. Rolling back a transaction of the test does not work: in end-to-end tests the request runs in another thread and commits its own transaction.
+- Tests must not modify shared infrastructure in a way that affects other tests (for example, dropping tables). How tests isolate their data is defined in [ADR-0052](0052-test-data-isolation.md).
 
 ## Consequences
 
 - Each container is started once per test run, regardless of the number of test classes and Spring contexts.
 - Subclasses can use different Spring configurations without paying for new containers.
 - Container versions are defined in a single place.
-- Tests share state in the same containers. Most tests isolate their data by its identifiers, and only those that need an empty database pay for emptying it. Tests cannot run in parallel against the same database, since emptying it would remove the data of another test.
+- Tests share state in the same containers, so they must isolate their data ([ADR-0052](0052-test-data-isolation.md)).
 
 ## Examples
 
@@ -74,3 +72,4 @@ class CreateOrderWithFeatureTest {
 
 - [ADR-0010: Pinned container image versions](../infrastructure/docker/0010-pinned-container-image-versions.md)
 - [ADR-0012: Local development with Testcontainers](../infrastructure/0012-local-development-with-testcontainers.md)
+- [ADR-0052: Test data isolation](0052-test-data-isolation.md)

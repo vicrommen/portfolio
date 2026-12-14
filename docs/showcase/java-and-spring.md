@@ -97,3 +97,5 @@ The Java microservices are built on Spring Boot 4.2. Spring Boot provides the em
 - [ADR-0012: Local development with Testcontainers](../adrs/infrastructure/0012-local-development-with-testcontainers.md)
 - [ADR-0017: Shared kernel](../adrs/architecture/0017-shared-kernel.md)
 - [ADR-0032: Time in the domain](../adrs/architecture/0032-time-in-the-domain.md)
+- [ADR-0057: Shared Spring Boot configuration](../adrs/architecture/0057-shared-spring-boot-configuration.md)
+- [ADR-0058: Shared kernel library versions](../adrs/architecture/0058-shared-kernel-library-versions.md)

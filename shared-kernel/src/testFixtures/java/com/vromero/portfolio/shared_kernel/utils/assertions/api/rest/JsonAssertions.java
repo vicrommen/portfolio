@@ -9,7 +9,7 @@ import tools.jackson.databind.DatabindException;
 import tools.jackson.databind.exc.MismatchedInputException;
 
 /**
- * Reusable assertions for the JSON that a REST API reads and writes (ADR-0047).
+ * Reusable assertions for the JSON that a REST API reads and writes (ADR-0053).
  */
 public final class JsonAssertions {
 

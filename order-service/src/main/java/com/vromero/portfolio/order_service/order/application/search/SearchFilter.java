@@ -10,7 +10,7 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator;
 /**
  * A filter of the search, as text: the field, the name of the operator (for example, {@code EQ})
  * and its values. It is not validated here: the domain validates every part when the criteria is
- * built, and the read repository checks the field and the values against its white list (ADR-0039).
+ * built, and the read repository checks the field and the values against its white list (ADR-0062).
  */
 public record SearchFilter(String field, String operator, List<String> values) {
 

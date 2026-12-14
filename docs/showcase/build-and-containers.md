@@ -140,3 +140,4 @@ A single `compose.yaml` in the repository root runs the whole system locally: ev
 - [ADR-0009: Root Compose development environment](../adrs/infrastructure/docker/0009-root-compose-development-environment.md)
 - [ADR-0010: Pinned container image versions](../adrs/infrastructure/docker/0010-pinned-container-image-versions.md)
 - [ADR-0011: Credentials in environment files](../adrs/infrastructure/docker/0011-credentials-in-environment-files.md)
+- [ADR-0066: Database naming](../adrs/infrastructure/database/0066-database-naming.md)

@@ -13,7 +13,7 @@ import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
 import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 
 /**
- * Converts the raw text of a filter value into the parameter to bind (ADR-0039). The text is first
+ * Converts the raw text of a filter value into the parameter to bind (ADR-0062). The text is first
  * read as the type the value object of the field takes, and then validated by the value object, so
  * every invalid value fails with a code of the domain. A text that cannot be read is named after the
  * field of the white list; a value rejected by the value object is named after the value object.
