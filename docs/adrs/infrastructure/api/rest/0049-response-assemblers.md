@@ -10,7 +10,7 @@ Application services return the aggregates they create or change ([ADR-0043](../
 
 ## Decision
 
-- A REST API never serializes domain objects. Every response is a `record` of standard Java types: `UUID` for identifiers, `String` for texts, enum names and codes (for example, the ISO 3166-1 code of a country), `Instant` for moments, and `MoneyResponse` for amounts. Optional parts that the domain object does not have are `null`.
+- A REST API never serializes domain objects. Every response is a `record` of standard Java types: `UUID` for identifiers, `String` for texts, enum names and codes (for example, the ISO 3166-1 code of a country), `Instant` for moments, `BigDecimal` for decimals, written as JSON strings ([ADR-0047](0047-rest-api-conventions.md)), and `MoneyResponse` for amounts. Optional parts that the domain object does not have are `null`.
 - The version of an aggregate is never in the body: it travels in the `ETag` header ([ADR-0048](0048-etags-and-conditional-requests.md)).
 - Responses are built by a `<Object>ResponseAssembler`: a `final` class with a private constructor and a single static method, `toResponse(object)`, in the `infrastructure/api/rest/` package of the domain.
 - Every aggregate has its assembler, and so does every composite value object that can appear in more than one response (for example, an order line or an address). The assembler of the aggregate delegates to them, so each part is answered in the same way everywhere.
