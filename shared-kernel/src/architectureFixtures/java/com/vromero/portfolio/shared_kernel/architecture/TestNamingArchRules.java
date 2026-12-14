@@ -40,6 +40,7 @@ public final class TestNamingArchRules {
 			.that(TEST_CLASSES).and(inSuite(ImportOptions.UNIT_SUITE))
 			.should().haveSimpleNameEndingWith("Test")
 			.andShould().haveSimpleNameNotEndingWith("IntegrationTest")
+			.andShould().haveSimpleNameNotEndingWith("EndToEndTest")
 			.andShould().haveSimpleNameNotEndingWith("ArchTest")
 			.allowEmptyShould(true)
 			.because(BECAUSE);
@@ -48,6 +49,13 @@ public final class TestNamingArchRules {
 	public static final ArchRule integrationTestsEndWithIntegrationTest = classes()
 			.that(TEST_CLASSES).and(inSuite(ImportOptions.INTEGRATION_SUITE))
 			.should().haveSimpleNameEndingWith("IntegrationTest")
+			.allowEmptyShould(true)
+			.because(BECAUSE);
+
+	@ArchTest
+	public static final ArchRule endToEndTestsEndWithEndToEndTest = classes()
+			.that(TEST_CLASSES).and(inSuite(ImportOptions.END_TO_END_SUITE))
+			.should().haveSimpleNameEndingWith("EndToEndTest")
 			.allowEmptyShould(true)
 			.because(BECAUSE);
 

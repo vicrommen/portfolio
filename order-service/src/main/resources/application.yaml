@@ -1,6 +1,11 @@
 spring:
   application:
     name: order-service
+  # A decimal where an integer is expected (a quantity of 1.5) is rejected as a value of the wrong
+  # type instead of being truncated (ADR-0050).
+  jackson:
+    deserialization:
+      accept-float-as-int: false
   threads:
     virtual:
       enabled: true

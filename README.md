@@ -15,7 +15,7 @@ Each entry links to a page explaining how it is used in this repository and how 
 | Java and Spring | Java 25 and virtual threads, Spring Boot 4, shared auto-configuration | order-service | [Read more](docs/showcase/java-and-spring.md) |
 | REST API | Standard error responses (RFC 9457) with error codes and error ids; resource versions as ETags with conditional requests (`If-Match`, `If-None-Match`) | shared-kernel, order-service | [Read more](docs/showcase/rest-api.md) |
 | Persistence | PostgreSQL with Spring Data JPA, Flyway migrations, optimistic locking, search criteria with a white list | order-service, shared-kernel | [Read more](docs/showcase/persistence.md) |
-| Testing | Separate unit, integration and architecture test suites, object mothers and custom assertions, Testcontainers | order-service, shared-kernel | [Read more](docs/showcase/testing.md) |
+| Testing | Separate unit, integration, end-to-end and architecture test suites, exhaustive end-to-end tests of every use case as a refactoring safety net, object mothers and custom assertions, Testcontainers | order-service, shared-kernel | [Read more](docs/showcase/testing.md) |
 | Build and containers | Gradle version catalog, Docker multi-stage images, Docker Compose | order-service, whole repository | [Read more](docs/showcase/build-and-containers.md) |
 | Engineering practices | Architecture Decision Records | Whole repository | [Read more](docs/showcase/engineering-practices.md) |
 

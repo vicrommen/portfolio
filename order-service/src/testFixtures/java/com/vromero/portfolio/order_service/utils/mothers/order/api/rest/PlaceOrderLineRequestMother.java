@@ -11,8 +11,8 @@ import com.vromero.portfolio.order_service.utils.mothers.order.place.LineMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.MoneyRequest;
 
 /**
- * Creates {@link PlaceOrderLineRequest} instances for tests. Each {@code withX} method returns a valid
- * line with a single part changed, which may be invalid or missing, for scenarios about that part.
+ * Creates {@link PlaceOrderLineRequest} instances for tests: valid lines, and copies of a line with
+ * one value changed, for the scenarios that reject it.
  */
 public final class PlaceOrderLineRequestMother {
 
@@ -29,45 +29,40 @@ public final class PlaceOrderLineRequestMother {
 				new MoneyRequest(line.unitPrice(), line.currency()), line.quantity());
 	}
 
-	/** The request of the given order line, as a client sends it. */
+	/** The request of the given domain line, as a client sends it. */
 	public static PlaceOrderLineRequest from(OrderLine line) {
-		return new PlaceOrderLineRequest(line.productId().value(), line.productName().value(),
-				new MoneyRequest(line.unitPrice().amount(), line.unitPrice().currency()), line.quantity().value());
-	}
-
-	public static PlaceOrderLineRequest withProductId(UUID productId) {
-		PlaceOrderLineRequest line = random();
-		return new PlaceOrderLineRequest(productId, line.productName(), line.unitPrice(), line.quantity());
-	}
-
-	public static PlaceOrderLineRequest withProductName(String productName) {
-		PlaceOrderLineRequest line = random();
-		return new PlaceOrderLineRequest(line.productId(), productName, line.unitPrice(), line.quantity());
-	}
-
-	public static PlaceOrderLineRequest withUnitPrice(MoneyRequest unitPrice) {
-		PlaceOrderLineRequest line = random();
-		return new PlaceOrderLineRequest(line.productId(), line.productName(), unitPrice, line.quantity());
-	}
-
-	/** A line with a unit price of the given amount, in euros. */
-	public static PlaceOrderLineRequest withUnitPriceAmount(String amount) {
-		return withUnitPrice(new MoneyRequest(new BigDecimal(amount), Currency.getInstance("EUR")));
-	}
-
-	/** A line with a valid unit price, in the given currency. */
-	public static PlaceOrderLineRequest withUnitPriceCurrency(Currency currency) {
-		return withUnitPrice(new MoneyRequest(new BigDecimal("10"), currency));
-	}
-
-	public static PlaceOrderLineRequest withQuantity(Integer quantity) {
-		PlaceOrderLineRequest line = random();
-		return new PlaceOrderLineRequest(line.productId(), line.productName(), line.unitPrice(), quantity);
+		return from(LineMother.from(line));
 	}
 
 	/** A line without unit price. */
 	public static PlaceOrderLineRequest withoutUnitPrice() {
-		return withUnitPrice(null);
+		return withUnitPrice(random(), null);
+	}
+
+	public static PlaceOrderLineRequest withProductId(PlaceOrderLineRequest line, UUID productId) {
+		return new PlaceOrderLineRequest(productId, line.productName(), line.unitPrice(), line.quantity());
+	}
+
+	public static PlaceOrderLineRequest withProductName(PlaceOrderLineRequest line, String productName) {
+		return new PlaceOrderLineRequest(line.productId(), productName, line.unitPrice(), line.quantity());
+	}
+
+	public static PlaceOrderLineRequest withUnitPrice(PlaceOrderLineRequest line, MoneyRequest unitPrice) {
+		return new PlaceOrderLineRequest(line.productId(), line.productName(), unitPrice, line.quantity());
+	}
+
+	/** The line with the amount of its unit price changed, in the same currency. */
+	public static PlaceOrderLineRequest withAmount(PlaceOrderLineRequest line, BigDecimal amount) {
+		return withUnitPrice(line, new MoneyRequest(amount, line.unitPrice().currency()));
+	}
+
+	/** The line with the currency of its unit price changed, for the same amount. */
+	public static PlaceOrderLineRequest withCurrency(PlaceOrderLineRequest line, Currency currency) {
+		return withUnitPrice(line, new MoneyRequest(line.unitPrice().amount(), currency));
+	}
+
+	public static PlaceOrderLineRequest withQuantity(PlaceOrderLineRequest line, Integer quantity) {
+		return new PlaceOrderLineRequest(line.productId(), line.productName(), line.unitPrice(), quantity);
 	}
 
 }

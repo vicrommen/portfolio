@@ -26,9 +26,10 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
   |--------------|------------------------|--------------------|-------------------|
   | Unit         | `src/test`             | `test`             | `Test`            |
   | Integration  | `src/integrationTest`  | `integrationTest`  | `IntegrationTest` |
+  | End-to-end   | `src/endToEndTest`     | `endToEndTest`     | `EndToEndTest`    |
   | Architecture | `src/architectureTest` | `architectureTest` | `ArchTest`        |
 
-  `./gradlew check` runs all of them, unit tests first. Testcontainers is only on the integration classpath and ArchUnit only on the architecture classpath.
+  `./gradlew check` runs all of them, unit tests first. Testcontainers is only on the integration and end-to-end classpaths and ArchUnit only on the architecture classpath.
 - Naming and structure: test methods are named after the expected behaviour (`rejectsMalformedString`), and test bodies are split into `// Given`, `// When` and `// Then` blocks whose comments describe each step in plain language. The suffixes above are enforced by `TestNamingArchTest`, so a test in the wrong suite fails the build.
 - Object mothers (`<Object>Mother`): static methods named after scenarios, such as `random()`, `withValue(...)` or `nonVersion4Value()`. Tests state which kind of object they use, not how it is built.
 - Custom assertions (`<Object>Assertions`): static methods named after expectations, such as `assertEquals`, `assertCreatedFrom` or `assertRejected`, built on AssertJ. Each one checks everything that defines the expectation; for example, `assertEquals` checks both `equals` and `hashCode`.
@@ -72,7 +73,7 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
    ./gradlew check
    ```
 
-   Expected: the `test`, `architectureTest` and `integrationTest` tasks run in that order and the build succeeds. Each suite has its own report in `build/reports/tests/<suite>/index.html`.
+   Expected: the `test` task runs first, then `integrationTest`, `endToEndTest` and `architectureTest`, and the build succeeds. Each suite has its own report in `build/reports/tests/<suite>/index.html`.
 
 5. Put a test in the wrong suite and watch the build fail:
 
@@ -95,6 +96,47 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 
 6. Read `OrderIdTest`: each test is a short scenario, described by its `// Given`, `// When` and `// Then` comments, that uses `OrderIdMother` for its data and `OrderIdAssertions` for its checks.
 
+## End-to-end tests
+
+### Overview
+
+Every use case has an exhaustive end-to-end test that calls the running service through its HTTP API, with a real PostgreSQL in a container. Unit tests depend on the internal structure of the code, so a refactoring changes them too and they cannot prove that clients see no difference. End-to-end tests only know the API, so they are the safety net that makes refactoring safe: if their expectations pass unchanged, the API behaves as before.
+
+### Where it is used
+
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): every observable behaviour of placing an order.
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/PlaceOrderRequestMother.java](../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/PlaceOrderRequestMother.java): valid requests, and copies with one value changed.
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java](../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java): checks a complete RFC 9457 error response.
+
+### How it is used
+
+- Exhaustive: the success case (status, `Location`, `ETag`, the complete body and the stored order), every part of the request rejected at least once by the domain, and the idempotency of the operation.
+- They test behaviour, not the contract, which is left to contract testing: requests are built with the request DTOs and their object mothers, each rejected request changes one value of a valid one (`withLine(valid, 0, line -> withQuantity(line, 0))`), the response is checked against the stored order with its custom assertions, and codes, fields and details are literals. They send no raw JSON: how Jackson reads a value of the wrong type is not tested per endpoint.
+- Every error response is checked completely: status, media type, `title`, `detail`, `instance`, `code`, `field` and `errorId`.
+- Rejections are parameterized tests, one named case per scenario, so the report reads as the list of rules of the endpoint.
+- A refactoring never changes what an end-to-end test expects: if an expectation must change, the behaviour changed.
+
+### How to verify
+
+1. Make sure Docker is running, and run the end-to-end tests:
+
+   ```bash
+   cd order-service
+   ./gradlew endToEndTest
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/endToEndTest/index.html` lists the scenarios of `PlaceOrderEndToEndTest` by name, such as `zero units`, `a postal code of another country` or `an unsupported country`.
+
+2. Make a mistake that only the orchestration of the use case can make: swap the city and the region when the application service builds the address.
+
+   ```bash
+   sed -i 's/Address.of(line1, line2, city, region, postalCode, country)/Address.of(line1, line2, region, city, postalCode, country)/' src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java
+   ./gradlew test endToEndTest --tests '*PlaceOrderEndToEndTest*' --continue
+   sed -i 's/Address.of(line1, line2, region, city, postalCode, country)/Address.of(line1, line2, city, region, postalCode, country)/' src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java
+   ```
+
+   Expected: the unit tests pass, because the orchestration has no unit tests (ADR-0045), but `PlaceOrderEndToEndTest` fails the scenarios `no city`, `a blank city` and `a blank region`: each value is now rejected under the name of the other.
+
 ## Testcontainers
 
 ### Overview
@@ -106,7 +148,7 @@ Containers are shared singletons: they start once per test run and are reused by
 ### Where it is used
 
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/AbstractIntegrationTest.java): base class for integration and end-to-end tests, with the shared containers.
-- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/ContainerImages.java): container image versions, defined once.
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/containers/ContainerImages.java](../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/containers/ContainerImages.java): container image versions, defined once.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java): test that loads the full application against the containers.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestOrderServiceApplication.java) and [TestcontainersConfiguration.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/TestcontainersConfiguration.java): run the application locally with its containers.
 
@@ -148,3 +190,4 @@ Containers are shared singletons: they start once per test run and are reused by
 - [ADR-0010: Pinned container image versions](../adrs/infrastructure/docker/0010-pinned-container-image-versions.md)
 - [ADR-0012: Local development with Testcontainers](../adrs/infrastructure/0012-local-development-with-testcontainers.md)
 - [ADR-0013: Shared containers for integration tests](../adrs/testing/0013-shared-containers-for-integration-tests.md)
+- [ADR-0051: End-to-end tests](../adrs/testing/0051-end-to-end-tests.md)

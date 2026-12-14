@@ -12,7 +12,8 @@ Tests are read far more often than they are written: by reviewers, by whoever br
 
 - Test class names end with the suffix of their suite ([ADR-0022](0022-separate-test-suites.md)):
   - Unit tests: `<ClassUnderTest>Test`, in the same package as the class under test (for example, `order.domain.OrderIdTest`).
-  - Integration tests: `<Subject>IntegrationTest`, named after the adapter, use case or scenario under test (for example, `OrderControllerIntegrationTest`).
+  - Integration tests: `<Subject>IntegrationTest`, named after the adapter under test (for example, `PostgreSqlOrderRepositoryIntegrationTest`).
+  - End-to-end tests: `<UseCase>EndToEndTest`, named after the use case (for example, `PlaceOrderEndToEndTest`, [ADR-0051](0051-end-to-end-tests.md)).
   - Architecture tests: `<Scope>ArchTest`, named after the rules they enforce (for example, `HexagonalArchTest`).
 - Abstract base classes are not tests and are named after their role (for example, `AbstractIntegrationTest`).
 - The suffixes are enforced by shared ArchUnit rules (`TestNamingArchRules`, in the shared kernel's architecture fixtures), applied by a `TestNamingArchTest` in every Java project, including the shared kernel. They analyze the compiled classes of every suite and fail the build when a test class does not match its suite.
