@@ -43,7 +43,7 @@ The shape of the API (paths, member names, types) is the contract, and it will b
 
 ```java
 invalid("zero units", withLine(valid, 0, line -> withQuantity(line, 0)),
-        "value.too-small", "quantity", "quantity must be at least 1, but was 0"),
+        "value.too-small", "lines[0].quantity", "lines[0].quantity must be at least 1, but was 0"),
 
 assertFieldProblem(HttpStatus.BAD_REQUEST, expectedCode, expectedField, expectedDetail, "/api/v1/orders", problem);
 ```

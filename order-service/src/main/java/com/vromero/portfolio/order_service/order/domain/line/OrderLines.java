@@ -23,8 +23,11 @@ import com.vromero.portfolio.shared_kernel.domain.list.Lists;
  * <p>
  * The total is calculated when it is requested, not stored.
  */
-@ValueObjectName("lines")
+@ValueObjectName(OrderLines.NAME)
 public final class OrderLines extends Value<List<OrderLine>> {
+
+	/** Public name of the lines, also used to name the position of a line rejected while building it. */
+	public static final String NAME = "lines";
 
 	private OrderLines(List<OrderLine> value) {
 		super(value);

@@ -1,7 +1,11 @@
 package com.vromero.portfolio.shared_kernel.domain.list;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 
+import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 import com.vromero.portfolio.shared_kernel.domain.RequiredValueException;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.Value;
@@ -48,9 +52,46 @@ public final class Lists {
 		List<?> elements = value.value();
 		for (int index = 0; index < elements.size(); index++) {
 			if (elements.get(index) == null) {
-				throw new RequiredValueException(value.name() + "[" + index + "]");
+				throw new RequiredValueException(position(value.name(), index));
 			}
 		}
+	}
+
+	/**
+	 * Converts every element of a list, for example input into value objects, keeping their order.
+	 * An element rejected by the conversion is named after the list and its position: a
+	 * {@code quantity} rejected in the second element of {@code lines} becomes
+	 * {@code lines[1].quantity}. A missing list gives {@code null}, and missing elements are kept as
+	 * {@code null}, for the value that holds them to reject (ADR-0054).
+	 *
+	 * @param name public name of the list, used to name the position of a rejected element
+	 * @throws InvalidValueException if an element is rejected, naming its position
+	 */
+	public static <T, R> List<R> convert(String name, List<T> elements, Function<? super T, ? extends R> converter) {
+		if (elements == null) {
+			return null;
+		}
+		List<R> converted = new ArrayList<>(elements.size());
+		for (int index = 0; index < elements.size(); index++) {
+			T element = elements.get(index);
+			converted.add(element == null ? null : convert(position(name, index), element, converter));
+		}
+		return Collections.unmodifiableList(converted);
+	}
+
+	private static <T, R> R convert(String position, T element, Function<? super T, ? extends R> converter) {
+		try {
+			return converter.apply(element);
+		}
+		catch (InvalidValueException exception) {
+			exception.nestIn(position);
+			throw exception;
+		}
+	}
+
+	/** The name of an element of a list, for example {@code lines[2]}. */
+	private static String position(String name, int index) {
+		return name + "[" + index + "]";
 	}
 
 }

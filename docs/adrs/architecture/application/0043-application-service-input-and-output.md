@@ -17,6 +17,7 @@ Application services are called by infrastructure adapters, such as REST control
 - Input that is not a single value (for example, the lines of an order) is a `record` of scalars in the folder of the use case ([ADR-0042](0042-application-services.md)). The record converts itself into value objects through package-private methods (for example, `Line.toOrderLines(lines)`), so the service only orchestrates and adapters only see its data.
 - Constants of domain enums are received as text, as defined in [ADR-0065](0065-domain-enums-received-as-text.md).
 - Conversions keep missing items as `null`, through `ValueUtils.ofNullable`, so that the domain rejects them with its own error (for example, `lines[1] must not be null`).
+- Lists are converted with `Lists.convert(name, elements, converter)`, which also keeps missing elements as `null` and names a value rejected in an element after its position (for example, `lines[1].quantity must not be null`, [ADR-0027](../0027-public-names-in-error-messages.md)).
 
 ## Consequences
 
@@ -39,7 +40,9 @@ public Order place(UUID customerId, List<Line> lines, String line1, String line2
 
 public record Line(UUID productId, String productName, BigDecimal unitPrice, Currency currency, int quantity) {
 
-    static OrderLines toOrderLines(List<Line> lines) { ... }
+    static OrderLines toOrderLines(List<Line> lines) {
+        return OrderLines.of(Lists.convert(OrderLines.NAME, lines, Line::toOrderLine));
+    }
 }
 ```
 
