@@ -7,10 +7,15 @@ import java.util.UUID;
 
 import com.vromero.portfolio.order_service.order.application.place.Line;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.DomainName;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.MoneyRequest;
 
-/** A line of the request that places an order. */
-public record PlaceOrderLineRequest(UUID productId, String productName, MoneyRequest unitPrice, Integer quantity) {
+/**
+ * A line of the request that places an order. The unit price is what the domain calls the
+ * {@code price} of a line.
+ */
+public record PlaceOrderLineRequest(UUID productId, String productName, @DomainName("price") MoneyRequest unitPrice,
+		Integer quantity) {
 
 	/** The lines as the use case receives them. Missing lines are kept as {@code null}, for the domain to reject. */
 	static List<Line> toLines(List<PlaceOrderLineRequest> lines) {

@@ -5,6 +5,7 @@ import static com.vromero.portfolio.shared_kernel.infrastructure.api.rest.Proble
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -20,11 +21,15 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.mock.http.MockHttpInputMessage;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.HandlerMapping;
 
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
+import com.vromero.portfolio.shared_kernel.domain.number.NegativeValueException;
 import com.vromero.portfolio.shared_kernel.domain.text.BlankValueException;
 
 import tools.jackson.core.JacksonException;
@@ -50,6 +55,22 @@ class ApiExceptionHandlerTest {
 		// Then the response is a bad request with the code, the field and the message of the exception
 		assertFieldProblem(HttpStatus.BAD_REQUEST, BlankValueException.CODE, "city", "city must not be blank",
 				problem);
+	}
+
+	@Test
+	void namesAnInvalidValueAsTheBodyOfTheRequestDoes() throws NoSuchMethodException {
+		// Given a value that the domain names price, received as unitPrice in the body of the request
+		MockHttpServletRequest request = new MockHttpServletRequest("POST", ProblemAssertions.REQUEST_PATH);
+		request.setAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE,
+				new HandlerMethod(new SampleController(), "place", PricedRequest.class));
+		NegativeValueException exception = new NegativeValueException("price", new BigDecimal("-1"));
+
+		// When it is handled
+		ProblemDetail problem = handler.handleInvalidValue(exception, request);
+
+		// Then the field names it as the body does, and the detail is the message of the domain
+		assertFieldProblem(HttpStatus.BAD_REQUEST, NegativeValueException.CODE, "unitPrice",
+				"price must not be negative: -1", problem);
 	}
 
 	@Test
@@ -203,6 +224,16 @@ class ApiExceptionHandlerTest {
 
 		SampleApiException() {
 			super(HttpStatus.PRECONDITION_REQUIRED, "sample.required", "Sample header is required");
+		}
+
+	}
+
+	record PricedRequest(@DomainName("price") BigDecimal unitPrice) {
+	}
+
+	static class SampleController {
+
+		public void place(@RequestBody PricedRequest request) {
 		}
 
 	}
