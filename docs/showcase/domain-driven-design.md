@@ -221,6 +221,7 @@ Rejected values and operations that break a business rule throw domain exception
 
 - Every domain exception extends `DomainException`, which carries an error code (for example, `value.too-long`). Rejected values throw a subclass of `InvalidValueException`, and operations that the state of an aggregate does not allow throw a subclass of `BusinessRuleViolationException` (for example, `OrderStatusNotAllowedException`). There is one subclass per kind of error, which defines its code and message once. Rejected values also carry the public name of the value (`field()`), which the REST API returns so clients can point to it ([REST API](rest-api.md)).
 - Each value object declares its public name with `@ValueObjectName("city")`. Validations and exceptions read the name from the value object itself.
+- A rejected value keeps its name apart from the reason (`city` and `must not be blank`), and the message is composed from both. So the name can be changed without parsing the message: a value rejected in an element of a list is named after its position (`lines[1].quantity`, by `Lists.convert`), and the REST API names it as the JSON of the request (`messageNaming`). An error of the whole list is named after the list, without blaming any element (`lines`).
 - Tests check the exception type, code, field and message of every rejection.
 
 ### How to verify
@@ -242,6 +243,21 @@ Rejected values and operations that break a business rule throw domain exception
    value.too-long | city must have at most 100 characters, but had 101
    value.unsupported-country | country is not supported for shipping: DE
    value.invalid-postal-code | postalCode is not valid for ES: SW1A 1AA
+   ```
+
+2. In the same session, convert a list of quantities whose second one is invalid, and name the rejected value in another way:
+
+   ```java
+   import com.vromero.portfolio.shared_kernel.domain.list.Lists;
+   try { Lists.convert("lines", List.of(2, 0), Quantity::of); } catch (InvalidValueException e) { System.out.println(e.code() + " | " + e.field() + " | " + e.reason()); System.out.println(e.getMessage()); System.out.println(e.messageNaming("lines[1].units")); }
+   ```
+
+   Expected:
+
+   ```text
+   value.too-small | lines[1].quantity | must be at least 1, but was 0
+   lines[1].quantity must be at least 1, but was 0
+   lines[1].units must be at least 1, but was 0
    ```
 
 ## Related ADRs
