@@ -26,9 +26,9 @@ A value object is created from input that may not have it (an optional region, a
 ### Good: The holder decides which parts are mandatory
 
 ```java
-Address.of(AddressLine.of(line1), AddressLine.of(line2), City.of(city), Region.of(region), ...);
+Address.of(AddressLine1.of(line1), AddressLine2.of(line2), City.of(city), Region.of(region), ...);
 
-private Address(AddressLine line1, AddressLine line2, City city, Region region, ...) {
+private Address(AddressLine1 line1, AddressLine2 line2, City city, Region region, ...) {
     this.city = requireNonNull(ValueUtils.of(CITY, city));   // mandatory, named by its holder
     this.region = region;                                     // optional
 }

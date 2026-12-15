@@ -1,7 +1,7 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
 import com.vromero.portfolio.order_service.order.domain.address.Address;
-import com.vromero.portfolio.order_service.order.domain.address.AddressLine;
+import com.vromero.portfolio.order_service.order.domain.address.AddressLine1;
 import com.vromero.portfolio.order_service.order.domain.address.City;
 import com.vromero.portfolio.order_service.order.domain.address.PostalCode;
 import com.vromero.portfolio.order_service.order.domain.address.Region;
@@ -21,34 +21,34 @@ public final class AddressMother {
 	}
 
 	public static Address inSpain() {
-		return Address.of(AddressLineMother.random(), AddressLine.of("3rd floor, door B"), CityMother.random(),
+		return Address.of(AddressLine1Mother.random(), AddressLine2Mother.random(), CityMother.random(),
 				RegionMother.random(), PostalCodeMother.spanish(), ShippingCountry.SPAIN);
 	}
 
 	public static Address inFrance() {
-		return Address.of(AddressLine.of("10 Rue de Rivoli"), null, City.of("Paris"), null,
+		return Address.of(AddressLine1.of("10 Rue de Rivoli"), null, City.of("Paris"), null,
 				PostalCodeMother.french(), ShippingCountry.FRANCE);
 	}
 
 	public static Address inUnitedKingdom() {
-		return Address.of(AddressLine.of("10 Downing Street"), null, City.of("London"), null,
+		return Address.of(AddressLine1.of("10 Downing Street"), null, City.of("London"), null,
 				PostalCodeMother.british(), ShippingCountry.UNITED_KINGDOM);
 	}
 
 	public static Address inUnitedStates() {
-		return Address.of(AddressLine.of("350 Fifth Avenue"), null, City.of("New York"), Region.of("NY"),
+		return Address.of(AddressLine1.of("350 Fifth Avenue"), null, City.of("New York"), Region.of("NY"),
 				PostalCodeMother.american(), ShippingCountry.UNITED_STATES);
 	}
 
 	/** The Spanish address without its optional parts. */
 	public static Address inSpainWithoutOptionalParts() {
-		return Address.of(AddressLineMother.random(), null, CityMother.random(), null, PostalCodeMother.spanish(),
+		return Address.of(AddressLine1Mother.random(), null, CityMother.random(), null, PostalCodeMother.spanish(),
 				ShippingCountry.SPAIN);
 	}
 
 	/** An address with the Spanish street and city in the given country and postal code. */
 	public static Address in(ShippingCountry country, PostalCode postalCode) {
-		return Address.of(AddressLineMother.random(), null, CityMother.random(), null, postalCode, country);
+		return Address.of(AddressLine1Mother.random(), null, CityMother.random(), null, postalCode, country);
 	}
 
 	/** The Spanish address with a different region. */
@@ -59,7 +59,7 @@ public final class AddressMother {
 	}
 
 	/** The Spanish address with the given mandatory parts, for scenarios about missing parts. */
-	public static Address inSpainWith(AddressLine line1, City city, PostalCode postalCode) {
+	public static Address inSpainWith(AddressLine1 line1, City city, PostalCode postalCode) {
 		return Address.of(line1, null, city, null, postalCode, ShippingCountry.SPAIN);
 	}
 

@@ -52,7 +52,7 @@ An aggregate is the consistency boundary of the model: its invariants hold after
    import java.util.*;
    var clock = Clock.systemUTC();
    var book = OrderLine.of(ProductId.of(UUID.randomUUID()), ProductName.of("Book"), Price.of(new BigDecimal("12.50"), Currency.getInstance("EUR")), Quantity.of(2));
-   var address = Address.of(AddressLine.of("Calle de Alcala 42"), null, City.of("Madrid"), null, PostalCode.of("28014"), ShippingCountry.SPAIN);
+   var address = Address.of(AddressLine1.of("Calle de Alcala 42"), null, City.of("Madrid"), null, PostalCode.of("28014"), ShippingCountry.SPAIN);
    var placed = Order.place(CustomerId.of(UUID.randomUUID()), OrderLines.of(List.of(book)), address, clock);
    System.out.println(placed.value().status() + " | " + placed.value().total() + " | " + placed.event().orElseThrow().getClass().getSimpleName());
    var confirmed = placed.value().confirm(clock);
@@ -232,7 +232,7 @@ Rejected values and operations that break a business rule throw domain exception
    try { City.of(" "); } catch (InvalidValueException e) { System.out.println(e.code() + " | " + e.getMessage()); }
    try { City.of("x".repeat(101)); } catch (InvalidValueException e) { System.out.println(e.code() + " | " + e.getMessage()); }
    try { ShippingCountry.of("DE"); } catch (InvalidValueException e) { System.out.println(e.code() + " | " + e.getMessage()); }
-   try { Address.of(AddressLine.of("Calle de Alcala 42"), null, City.of("Madrid"), null, PostalCode.of("SW1A 1AA"), ShippingCountry.SPAIN); } catch (InvalidValueException e) { System.out.println(e.code() + " | " + e.getMessage()); }
+   try { Address.of(AddressLine1.of("Calle de Alcala 42"), null, City.of("Madrid"), null, PostalCode.of("SW1A 1AA"), ShippingCountry.SPAIN); } catch (InvalidValueException e) { System.out.println(e.code() + " | " + e.getMessage()); }
    ```
 
    Expected:

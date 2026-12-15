@@ -1,23 +1,23 @@
 package com.vromero.portfolio.order_service.utils.mothers.order;
 
-import com.vromero.portfolio.order_service.order.domain.address.AddressLine;
+import com.vromero.portfolio.order_service.order.domain.address.AddressLine2;
 import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 import com.vromero.portfolio.shared_kernel.utils.mothers.TextMother;
 
 /**
- * Creates {@link AddressLine} instances and addressline inputs for tests.
+ * Creates {@link AddressLine2} instances and second address line inputs for tests.
  */
-public final class AddressLineMother {
+public final class AddressLine2Mother {
 
-	private AddressLineMother() {
+	private AddressLine2Mother() {
 	}
 
-	public static AddressLine random() {
-		return AddressLine.of(validValue());
+	public static AddressLine2 random() {
+		return AddressLine2.of(validValue());
 	}
 
 	public static String validValue() {
-		return "Calle de Alcala 42";
+		return "3rd floor, door B";
 	}
 
 	public static String validValueWithSurroundingSpaces() {

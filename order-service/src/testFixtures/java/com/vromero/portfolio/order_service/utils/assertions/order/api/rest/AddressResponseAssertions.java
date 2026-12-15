@@ -3,7 +3,7 @@ package com.vromero.portfolio.order_service.utils.assertions.order.api.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vromero.portfolio.order_service.order.domain.address.Address;
-import com.vromero.portfolio.order_service.order.domain.address.AddressLine;
+import com.vromero.portfolio.order_service.order.domain.address.AddressLine2;
 import com.vromero.portfolio.order_service.order.domain.address.Region;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.AddressResponse;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
@@ -23,7 +23,7 @@ public final class AddressResponseAssertions {
 	public static void assertRepresents(Address expected, AddressResponse actual) {
 		assertThat(actual).isNotNull();
 		assertThat(actual.line1()).isEqualTo(expected.line1().value());
-		assertThat(actual.line2()).isEqualTo(ValueUtils.ofNullable(expected.line2(), AddressLine::value));
+		assertThat(actual.line2()).isEqualTo(ValueUtils.ofNullable(expected.line2(), AddressLine2::value));
 		assertThat(actual.city()).isEqualTo(expected.city().value());
 		assertThat(actual.region()).isEqualTo(ValueUtils.ofNullable(expected.region(), Region::value));
 		assertThat(actual.postalCode()).isEqualTo(expected.postalCode().value());
