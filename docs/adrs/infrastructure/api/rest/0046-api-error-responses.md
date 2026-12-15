@@ -16,7 +16,7 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   |-----------|--------------------------------------------|-----------------------------------------------------------------------------------------------|
   | `code`    | Always                                     | Stable, machine-readable type of the error. Clients react to it, never to `detail`.           |
   | `errorId` | Always                                     | Identifier of this occurrence, also written to the log ([ADR-0064](0064-error-ids-and-logging.md)).                        |
-  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | The JSON path of the request (`lines[0].unitPrice`), also for values rejected by the domain, whose public name (ADR-0027) is translated ([ADR-0070](0070-domain-names-in-request-paths.md)); the name the domain gives it when the request has no body; or the name of the header (`If-Match`). |
+  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | The JSON path of the request (`lines[0].unitPrice`), also for values rejected by the domain, whose public name (ADR-0027) is translated ([ADR-0070](0070-domain-names-in-request-paths.md)); the name the domain gives it when it is not in the body; or the name of the header (`If-Match`). |
 
 - Controllers never build error responses: they let exceptions through, and two `@RestControllerAdvice` of the shared kernel translate them:
 

@@ -31,12 +31,10 @@ import jakarta.servlet.http.HttpServletRequest;
  * <p>
  * The name is looked up without its positions in the {@link DomainName} mappings of the record of
  * the body, by its longest mapped beginning, and the positions are put back in the same order:
- * {@code lines[1].price.amount} becomes {@code lines[1].unitPrice.amount}. A name without a mapping
- * must be a path of the body as it is. Otherwise the mapping is missing, for example because a field
- * of the request was renamed, and the translation fails, so that the error is detected by the
- * end-to-end tests instead of naming a member that the request does not have.
- * <p>
- * A request without body is not translated. The mappings of each record are read and checked once,
+ * {@code lines[1].price.amount} becomes {@code lines[1].unitPrice.amount}. A name without a mapping,
+ * or that is not a path of the body (for example, a value of the path of the URL), is returned as
+ * the domain gives it, like the names of a request without body.
+ * <p> The mappings of each record are read and checked once,
  * and cached.
  */
 final class DomainFieldNames {
@@ -48,10 +46,9 @@ final class DomainFieldNames {
 
 	/**
 	 * The JSON path of the body of the request that holds the value named by the domain, or the name
-	 * unchanged if the request has no body.
+	 * unchanged if it is not in the body.
 	 *
-	 * @throws IllegalStateException if the name is neither mapped nor a path of the body, or the
-	 * mappings of the body are wrong, which are programming errors
+	 * @throws IllegalStateException if the mappings of the body are wrong, which is a programming error
 	 */
 	String toRequestPath(String domainField, HttpServletRequest request) {
 		return bodyTypeOf(request)
@@ -65,7 +62,7 @@ final class DomainFieldNames {
 		for (String segment : domainField.split("\\.", -1)) {
 			Matcher matcher = SEGMENT.matcher(segment);
 			if (!matcher.matches()) {
-				throw notInBody(domainField, bodyType);
+				return domainField;
 			}
 			names.add(matcher.group(1));
 			if (!matcher.group(2).isEmpty()) {
@@ -73,7 +70,7 @@ final class DomainFieldNames {
 			}
 		}
 		List<String> mapped = mapped(names, mappingsOf(bodyType));
-		return pathIn(bodyType, mapped, positions).orElseThrow(() -> notInBody(domainField, bodyType));
+		return pathIn(bodyType, mapped, positions).orElse(domainField);
 	}
 
 	/** The names with their longest mapped beginning replaced by its target. */
@@ -172,11 +169,6 @@ final class DomainFieldNames {
 
 	private static List<String> segmentsOf(String path) {
 		return List.of(path.split("\\.", -1));
-	}
-
-	private static IllegalStateException notInBody(String domainField, Type bodyType) {
-		return new IllegalStateException(domainField + " is not a path of " + bodyType.getTypeName()
-				+ ": map it with @DomainName");
 	}
 
 	/** The type of the {@link RequestBody} of the handler that served the request, if it has one. */

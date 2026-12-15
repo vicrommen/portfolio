@@ -113,33 +113,39 @@ class DomainFieldNamesTest {
 	}
 
 	@Test
-	void refusesANameThatIsNeitherMappedNorInTheBody() {
+	void keepsANameThatIsNeitherMappedNorInTheBody() {
 		// Given a request whose lines have no weight
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
 
 		// When the domain name of a weight is translated
-		// Then it is refused, since its mapping is missing
-		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("lines[0].weight", request));
+		String path = names.toRequestPath("lines[0].weight", request);
+
+		// Then it is kept as the domain gives it
+		assertThat(path).isEqualTo("lines[0].weight");
 	}
 
 	@Test
-	void refusesANameDeeperThanTheBody() {
+	void keepsANameDeeperThanTheBody() {
 		// Given a request whose quantity is a number
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
 
 		// When a name inside the quantity is translated
-		// Then it is refused, since the body does not have it
-		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("lines[0].quantity.value", request));
+		String path = names.toRequestPath("lines[0].quantity.value", request);
+
+		// Then it is kept as the domain gives it
+		assertThat(path).isEqualTo("lines[0].quantity.value");
 	}
 
 	@Test
-	void refusesAPositionOfAValueThatIsNotAList() {
+	void keepsAPositionOfAValueThatIsNotAList() {
 		// Given a request whose quantity is not a list
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
 
 		// When a position of the quantity is translated
-		// Then it is refused, since the body does not have it
-		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("lines[0].quantity[1]", request));
+		String path = names.toRequestPath("lines[0].quantity[1]", request);
+
+		// Then it is kept as the domain gives it
+		assertThat(path).isEqualTo("lines[0].quantity[1]");
 	}
 
 	@Test
