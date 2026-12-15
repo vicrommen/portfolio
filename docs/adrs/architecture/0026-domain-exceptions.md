@@ -11,7 +11,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 ## Decision
 
 - Every exception thrown by the domain extends `DomainException` (shared kernel), an unchecked exception that carries a stable, machine-readable error code (`code()`) in addition to its message.
-- Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`. It also carries the public name of the rejected value (`field()`, [ADR-0027](0027-public-names-in-error-messages.md)), passed by each subclass, so that callers can tell which value was rejected without parsing the message (for example, the `field` of the API error responses, [ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)). Its message always starts with that name, which its constructor checks, so that `nestIn(name)` can place the rejected value inside the one that contains it, prepending that name to both the field and the message, and keeping the type and the code of the exception (for example, `quantity must not be null` becomes `lines[1].quantity must not be null`).
+- Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`. It also carries the public name of the rejected value (`field()`, [ADR-0027](0027-public-names-in-error-messages.md)), passed by each subclass, so that callers can tell which value was rejected without parsing the message (for example, the `field` of the API error responses, [ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)). Each subclass passes the name and the reason apart: the reason is read after the name and never contains it (`must not be blank`). The message is composed from both (`city must not be blank`), so the value can be named in another way without parsing the message: `messageNaming(name)` composes it with another name (for example, the JSON path of a request), and `nestIn(name)` places the rejected value inside the one that contains it, keeping the type and the code of the exception (`quantity must not be null` becomes `lines[1].quantity must not be null`).
 - Operations on an aggregate that does not exist throw a subclass of `NotFoundException`, which extends `DomainException`, named `<Aggregate>NotFoundException` (for example, `OrderNotFoundException`). They are thrown by the use cases that load the aggregate.
 - Operations that break a business rule, although their values are valid (for example, an operation that the current status of an aggregate does not allow), throw a subclass of `BusinessRuleViolationException`, which extends `DomainException`.
 - There is one subclass per kind of error. Each one defines its code in a `CODE` constant and builds its own message, so no `throw` repeats them:
@@ -60,11 +60,17 @@ public class BlankValueException extends InvalidValueException {
     public static final String CODE = "value.blank";
 
     public BlankValueException(String name) {
-        super(CODE, name, name + " must not be blank");
+        super(CODE, name, "must not be blank");   // the reason, without the name
     }
 }
 
 throw new BlankValueException(name);
+```
+
+### Bad: The name inside the reason
+
+```java
+super(CODE, name, name + " must not be blank");   // "city city must not be blank"
 ```
 
 ### Bad: Generic exception with only a message

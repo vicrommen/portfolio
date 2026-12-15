@@ -9,19 +9,19 @@ public class InvalidPostalCodeException extends InvalidValueException {
 
 	public static final String CODE = "value.invalid-postal-code";
 
-	private InvalidPostalCodeException(PostalCode postalCode, String message) {
-		super(CODE, postalCode.name(), message);
+	private InvalidPostalCodeException(PostalCode postalCode, String reason) {
+		super(CODE, postalCode.name(), reason);
 	}
 
 	/** The postal code does not have the format of any country. */
 	public static InvalidPostalCodeException malformed(PostalCode postalCode) {
-		return new InvalidPostalCodeException(postalCode, postalCode.name() + " is not a valid postal code: " + postalCode.value());
+		return new InvalidPostalCodeException(postalCode, "is not a valid postal code: " + postalCode.value());
 	}
 
 	/** The postal code does not have the format used in the country. */
 	public static InvalidPostalCodeException notValidFor(PostalCode postalCode, String countryCode) {
 		return new InvalidPostalCodeException(postalCode,
-				postalCode.name() + " is not valid for " + countryCode + ": " + postalCode.value());
+				"is not valid for " + countryCode + ": " + postalCode.value());
 	}
 
 }

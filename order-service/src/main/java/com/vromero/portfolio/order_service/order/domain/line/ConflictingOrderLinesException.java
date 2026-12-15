@@ -14,7 +14,7 @@ public class ConflictingOrderLinesException extends InvalidValueException {
 	private static final String LINES = "lines";
 
 	public ConflictingOrderLinesException(OrderLine line, OrderLine other) {
-		super(CODE, LINES, LINES + " of product " + line.productId() + " must have the same productName and unitPrice to be merged: "
+		super(CODE, LINES, "of product " + line.productId() + " must have the same productName and unitPrice to be merged: "
 				+ line.productName() + " at " + line.unitPrice() + " and " + other.productName() + " at "
 				+ other.unitPrice());
 	}

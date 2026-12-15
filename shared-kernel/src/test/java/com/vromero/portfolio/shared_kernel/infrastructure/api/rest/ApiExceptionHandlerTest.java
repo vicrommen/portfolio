@@ -68,9 +68,9 @@ class ApiExceptionHandlerTest {
 		// When it is handled
 		ProblemDetail problem = handler.handleInvalidValue(exception, request);
 
-		// Then the field names it as the body does, and the detail is the message of the domain
+		// Then the field and the detail name it as the body does
 		assertFieldProblem(HttpStatus.BAD_REQUEST, NegativeValueException.CODE, "unitPrice",
-				"price must not be negative: -1", problem);
+				"unitPrice must not be negative: -1", problem);
 	}
 
 	@Test

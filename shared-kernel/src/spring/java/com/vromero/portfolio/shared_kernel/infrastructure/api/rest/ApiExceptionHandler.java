@@ -55,14 +55,14 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	/**
-	 * A value rejected by the domain. Its field is translated into the JSON path of the body of the
-	 * request ({@link DomainName}); the detail is the message of the domain.
+	 * A value rejected by the domain. Its name is translated into the JSON path of the body of the
+	 * request ({@link DomainName}), and both the field and the detail name it so.
 	 */
 	@ExceptionHandler(InvalidValueException.class)
 	ProblemDetail handleInvalidValue(InvalidValueException exception, HttpServletRequest request) {
 		String field = domainFieldNames.toRequestPath(exception.field(), request);
-		return problems.ofField(HttpStatus.BAD_REQUEST, exception.code(), field, exception.getMessage(), request,
-				exception);
+		return problems.ofField(HttpStatus.BAD_REQUEST, exception.code(), field, exception.messageNaming(field),
+				request, exception);
 	}
 
 	@ExceptionHandler(NotFoundException.class)
