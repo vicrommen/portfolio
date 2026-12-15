@@ -16,13 +16,13 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   |-----------|--------------------------------------------|-----------------------------------------------------------------------------------------------|
   | `code`    | Always                                     | Stable, machine-readable type of the error. Clients react to it, never to `detail`.           |
   | `errorId` | Always                                     | Identifier of this occurrence, also written to the log ([ADR-0064](0064-error-ids-and-logging.md)).                        |
-  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | Public name of the rejected value (ADR-0027), the JSON path of the request (`lines[0].productId`), or the name of the header (`If-Match`). |
+  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | The JSON path of the request (`lines[0].unitPrice`), also for values rejected by the domain, whose public name (ADR-0027) is translated ([ADR-0070](0070-domain-names-in-request-paths.md)); the name the domain gives it when it is not in the body; or the name of the header (`If-Match`). |
 
 - Controllers never build error responses: they let exceptions through, and two `@RestControllerAdvice` of the shared kernel translate them:
 
   | Exception                                                         | Status         | `code`                                          |
   |-------------------------------------------------------------------|----------------|-------------------------------------------------|
-  | `InvalidValueException`                                           | 400            | The code of the exception, with its `field`     |
+  | `InvalidValueException`                                           | 400            | The code of the exception, with its `field` translated into the request (ADR-0070) |
   | `NotFoundException`                                               | 404            | The code of the exception                       |
   | `BusinessRuleViolationException`                                  | 409            | The code of the exception                       |
   | `ApiException` (errors in the use of HTTP, raised by controllers) | Its own        | Its own, with its `field` if it has one         |
@@ -107,4 +107,5 @@ ProblemDetail handle(Exception exception) {
 - [ADR-0064: Error ids and logging](0064-error-ids-and-logging.md)
 - [ADR-0018: Identifiers](../../../architecture/0018-identifiers.md)
 - [ADR-0047: REST API conventions](0047-rest-api-conventions.md)
+- [ADR-0070: Domain names in request paths](0070-domain-names-in-request-paths.md)
 - [ADR-0048: ETags and conditional requests](0048-etags-and-conditional-requests.md)

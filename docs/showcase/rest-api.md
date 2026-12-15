@@ -71,23 +71,23 @@ Each use case of the order service is exposed by its own endpoint, under the maj
     ./gradlew endToEndTest
     ```
 
-    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (30 cases), `GetOrderEndToEndTest` (4), `ChangeShippingAddressEndToEndTest` (18) and `RequestOrderCancellationEndToEndTest` (10).
+    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (31 cases), `GetOrderEndToEndTest` (4), `ChangeShippingAddressEndToEndTest` (18) and `RequestOrderCancellationEndToEndTest` (10).
 
 ## Error responses (RFC 9457)
 
 ### Overview
 
-Every error of every endpoint is answered with the same RFC 9457 problem detail, built in a single place of the shared kernel instead of in each controller. Besides the standard members it carries a stable `code` that clients can react to, the `field` of the rejected value, and an `errorId` that is also written to the log, so a reported error can be found. Unexpected errors never expose their cause.
+Every error of every endpoint is answered with the same RFC 9457 problem detail, built in a single place of the shared kernel instead of in each controller. Besides the standard members it carries a stable `code` that clients can react to, the `field` of the rejected value, and an `errorId` that is also written to the log, so a reported error can be found. The `field` is the JSON path of the request, with its position in a list, even when the domain names the value in another way: the domain calls the unit price of a line `price`, and the error names `lines[1].unitPrice`. Unexpected errors never expose their cause.
 
 ```json
 {
   "type": "about:blank",
   "title": "Bad Request",
   "status": 400,
-  "detail": "city must not be blank",
+  "detail": "lines[1].unitPrice must not be negative: -1.00",
   "instance": "/api/v1/orders",
-  "code": "value.blank",
-  "field": "city",
+  "code": "value.negative",
+  "field": "lines[1].unitPrice",
   "errorId": "E-20261209T101530Z-3f2a9c1b"
 }
 ```
@@ -95,6 +95,7 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 ### Where it is used
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiExceptionHandler.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiExceptionHandler.java): domain exceptions, HTTP protocol errors and Spring MVC errors, including JSON values of the wrong type, named by their path (`lines[0].productId`).
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java) and [DomainName.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainName.java): the translation of the names of the domain into the JSON paths of the request, declared on the request records (`PlaceOrderLineRequest.unitPrice`).
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/PersistenceExceptionHandler.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/PersistenceExceptionHandler.java): version conflicts (412).
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java): registers the handlers in every servlet microservice.
 - [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/](../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest): unit tests of every translation.
@@ -102,6 +103,7 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 ### How it is used
 
 - Controllers never build error bodies: the domain throws its exceptions with their code and the public name of the rejected value, and the `@RestControllerAdvice` translates them (400 for invalid values, 409 for business rules).
+- The domain names each rejected value, with its position in a list (`lines[1].price`), and keeps that name apart from the reason. The handler translates the name segment by segment, walking the type of the body of the request: only the fields whose JSON name differs from the domain are annotated (`@DomainName("price") MoneyRequest unitPrice`), so neither the domain nor the requests change their names. Names that are not in the body, such as the criteria of a search, are kept.
 - The handlers live in the `spring` feature of the shared kernel and are registered by an auto-configuration. Spring MVC, Spring's data access exceptions and Jackson are compile-only: each handler is only registered when its library is present, so the shared kernel adds no library to a microservice.
 - Only version conflicts are client errors among the persistence failures (412): a duplicated key or any other integrity violation is a 500, because identifiers are generated by the server and the client cannot fix it. No handler inspects database errors, so the shared kernel stays independent of the database.
 - The `errorId` is stamped with the application clock, and the error is logged with it: 5xx with the stack trace, 4xx in one line.
@@ -115,7 +117,20 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
    ./gradlew test --tests '*infrastructure.api.rest*'
    ```
 
-   Expected: `BUILD SUCCESSFUL`. The report lists, among others, `answersAnInvalidValueWithBadRequestNamingTheField`, `answersAValueOfTheWrongTypeNamingItsJsonPath`, `answersAnUnexpectedExceptionWithoutExposingIt` and `answersAVersionConflictWithPreconditionFailed`.
+   Expected: `BUILD SUCCESSFUL`. The report lists, among others, `answersAnInvalidValueWithBadRequestNamingTheField`, `namesAnInvalidValueAsTheBodyOfTheRequestDoes`, `answersAValueOfTheWrongTypeNamingItsJsonPath`, `answersAnUnexpectedExceptionWithoutExposingIt` and `answersAVersionConflictWithPreconditionFailed`, and `DomainFieldNamesTest` with `translatesAnAnnotatedSegmentKeepingItsPosition` and `keepsTheNameOfARequestWithoutBody`.
+2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and place an order whose second line has a negative unit price:
+
+   ```bash
+   curl -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{
+     "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
+                "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2},
+               {"productId": "7a1d4c2e-9b3f-4e6a-8c5d-0f1e2d3c4b5a", "productName": "Mouse",
+                "unitPrice": {"amount": "-1", "currency": "EUR"}, "quantity": 1}],
+     "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
+   }'
+   ```
+
+   Expected: `400` with `"code":"value.negative"`, `"field":"lines[1].unitPrice"` and `"detail":"lines[1].unitPrice must not be negative: -1.00"`: the JSON path of the request, although the domain calls it `price`.
 
 ## ETags and conditional requests
 
@@ -198,6 +213,7 @@ Every value of the APIs has one JSON type, in requests and responses alike. Deci
 - [ADR-0050: Request DTOs](../adrs/infrastructure/api/rest/0050-request-dtos.md)
 - [ADR-0053: JSON types](../adrs/infrastructure/api/rest/0053-json-types.md)
 - [ADR-0026: Domain exceptions](../adrs/architecture/0026-domain-exceptions.md)
+- [ADR-0070: Domain names in request paths](../adrs/infrastructure/api/rest/0070-domain-names-in-request-paths.md)
 - [ADR-0027: Public names in error messages](../adrs/architecture/0027-public-names-in-error-messages.md)
 - [ADR-0017: Shared kernel](../adrs/architecture/0017-shared-kernel.md)
 - [ADR-0064: Error ids and logging](../adrs/infrastructure/api/rest/0064-error-ids-and-logging.md)
