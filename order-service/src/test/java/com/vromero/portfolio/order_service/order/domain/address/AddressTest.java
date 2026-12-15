@@ -8,7 +8,7 @@ import static com.vromero.portfolio.order_service.utils.assertions.order.Address
 
 import org.junit.jupiter.api.Test;
 
-import com.vromero.portfolio.order_service.utils.mothers.order.AddressLineMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.AddressLine1Mother;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CityMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.PostalCodeMother;
@@ -92,7 +92,7 @@ class AddressTest {
 		// When an address is created without city
 		// Then it is rejected
 		assertRejectedAsMissing("city",
-				() -> AddressMother.inSpainWith(AddressLineMother.random(), null, PostalCodeMother.spanish()));
+				() -> AddressMother.inSpainWith(AddressLine1Mother.random(), null, PostalCodeMother.spanish()));
 	}
 
 	@Test
@@ -100,7 +100,7 @@ class AddressTest {
 		// When an address is created without postal code
 		// Then it is rejected
 		assertRejectedAsMissing("postalCode",
-				() -> AddressMother.inSpainWith(AddressLineMother.random(), CityMother.random(), null));
+				() -> AddressMother.inSpainWith(AddressLine1Mother.random(), CityMother.random(), null));
 	}
 
 	@Test
@@ -151,7 +151,7 @@ class AddressTest {
 				address.country().code());
 	}
 
-	private static String valueOf(AddressLine line) {
+	private static String valueOf(AddressLine2 line) {
 		return line == null ? null : line.value();
 	}
 

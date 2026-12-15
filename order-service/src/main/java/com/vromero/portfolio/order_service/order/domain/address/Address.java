@@ -26,14 +26,14 @@ public final class Address {
 	private static final String POSTAL_CODE = "postalCode";
 	private static final String COUNTRY = "country";
 
-	private final AddressLine line1;
-	private final AddressLine line2;
+	private final AddressLine1 line1;
+	private final AddressLine2 line2;
 	private final City city;
 	private final Region region;
 	private final PostalCode postalCode;
 	private final ShippingCountry country;
 
-	private Address(AddressLine line1, AddressLine line2, City city, Region region, PostalCode postalCode,
+	private Address(AddressLine1 line1, AddressLine2 line2, City city, Region region, PostalCode postalCode,
 			ShippingCountry country) {
 		this.line1 = requireNonNull(ValueUtils.of(LINE1, line1));
 		this.line2 = line2;
@@ -44,7 +44,7 @@ public final class Address {
 		country.validatePostalCode(postalCode);
 	}
 
-	public static Address of(AddressLine line1, AddressLine line2, City city, Region region, PostalCode postalCode,
+	public static Address of(AddressLine1 line1, AddressLine2 line2, City city, Region region, PostalCode postalCode,
 			ShippingCountry country) {
 		return new Address(line1, line2, city, region, postalCode, country);
 	}
@@ -57,15 +57,15 @@ public final class Address {
 	 */
 	public static Address of(String line1, String line2, String city, String region, String postalCode,
 			String country) {
-		return of(AddressLine.of(line1), AddressLine.of(line2), City.of(city), Region.of(region),
+		return of(AddressLine1.of(line1), AddressLine2.of(line2), City.of(city), Region.of(region),
 				PostalCode.of(postalCode), ShippingCountry.of(country));
 	}
 
-	public AddressLine line1() {
+	public AddressLine1 line1() {
 		return line1;
 	}
 
-	public AddressLine line2() {
+	public AddressLine2 line2() {
 		return line2;
 	}
 

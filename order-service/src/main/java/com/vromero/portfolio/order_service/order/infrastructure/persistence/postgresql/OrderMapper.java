@@ -8,7 +8,8 @@ import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
-import com.vromero.portfolio.order_service.order.domain.address.AddressLine;
+import com.vromero.portfolio.order_service.order.domain.address.AddressLine1;
+import com.vromero.portfolio.order_service.order.domain.address.AddressLine2;
 import com.vromero.portfolio.order_service.order.domain.address.City;
 import com.vromero.portfolio.order_service.order.domain.address.PostalCode;
 import com.vromero.portfolio.order_service.order.domain.address.Region;
@@ -90,8 +91,8 @@ final class OrderMapper {
 	}
 
 	private static Address toAddress(OrderEntity entity) {
-		return Address.of(AddressLine.of(entity.getShippingLine1()),
-				AddressLine.of(entity.getShippingLine2()), City.of(entity.getShippingCity()),
+		return Address.of(AddressLine1.of(entity.getShippingLine1()),
+				AddressLine2.of(entity.getShippingLine2()), City.of(entity.getShippingCity()),
 				Region.of(entity.getShippingRegion()), PostalCode.of(entity.getShippingPostalCode()),
 				ShippingCountry.of(entity.getShippingCountry()));
 	}

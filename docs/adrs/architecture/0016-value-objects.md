@@ -60,7 +60,7 @@ if (city == null || city.isBlank()) { throw ... }   // repeated in every caller
 
 ## Real world examples
 
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/Address.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/Address.java): composite value object made of `AddressLine`, `City`, `Region`, `PostalCode` and `ShippingCountry`.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/Address.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/Address.java): composite value object made of `AddressLine1`, `AddressLine2`, `City`, `Region`, `PostalCode` and `ShippingCountry`.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/ShippingCountry.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/ShippingCountry.java): owns the postal code format of each country and validates it when `Address` tells it to (*Tell, Don't Ask*).
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/PostalCode.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/PostalCode.java): text value object with its own normalization and format rule.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/line/Price.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/line/Price.java): composite that extends the shared abstract `Money` and adds its own rule (not negative).
