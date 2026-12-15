@@ -115,6 +115,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0064 - Error ids and logging](docs/adrs/infrastructure/api/rest/0064-error-ids-and-logging.md)
 - [0068 - REST adapter packages](docs/adrs/infrastructure/api/rest/0068-rest-adapter-packages.md)
 - [0069 - One controller per use case](docs/adrs/infrastructure/api/rest/0069-one-controller-per-use-case.md)
+- [0070 - Domain names in request paths](docs/adrs/infrastructure/api/rest/0070-domain-names-in-request-paths.md)
 
 ##### infrastructure/database
 
