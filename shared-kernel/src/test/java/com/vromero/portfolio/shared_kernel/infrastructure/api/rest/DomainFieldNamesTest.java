@@ -17,19 +17,19 @@ class DomainFieldNamesTest {
 	private final DomainFieldNames names = new DomainFieldNames();
 
 	@Test
-	void translatesAnAnnotatedSegmentKeepingItsPosition() {
+	void translatesAMappedNameKeepingItsPositions() {
 		// Given a request whose lines name their price unitPrice
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
 
 		// When the domain name of the amount of the price of the second line is translated
 		String path = names.toRequestPath("lines[1].price.amount", request);
 
-		// Then the price is named as in the JSON, and the rest of the path is kept
+		// Then the price is named as in the JSON, at the same position, and the rest of the path is kept
 		assertThat(path).isEqualTo("lines[1].unitPrice.amount");
 	}
 
 	@Test
-	void translatesAnyOfTheDomainNamesOfASegment() {
+	void translatesAnyOfTheOriginsOfATarget() {
 		// Given a request whose unit price has several domain names
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
 
@@ -41,7 +41,31 @@ class DomainFieldNamesTest {
 	}
 
 	@Test
-	void keepsTheSegmentsWithoutAnnotation() {
+	void translatesANameIntoAPathInsideAnotherMember() {
+		// Given a request whose city is inside its shipping address, while the domain names it alone
+		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
+
+		// When the domain name of the city is translated
+		String path = names.toRequestPath("city", request);
+
+		// Then it is placed inside the shipping address
+		assertThat(path).isEqualTo("shippingAddress.city");
+	}
+
+	@Test
+	void translatesAValueThatTheBodyDoesNotHaveIntoItsMappedTarget() {
+		// Given a request whose total, calculated by the domain, is mapped to its lines
+		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
+
+		// When the domain name of the total is translated
+		String path = names.toRequestPath("total", request);
+
+		// Then it names the lines
+		assertThat(path).isEqualTo("lines");
+	}
+
+	@Test
+	void keepsANameThatIsAPathOfTheBody() {
 		// Given a request whose quantity has the same name in the domain
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
 
@@ -53,39 +77,15 @@ class DomainFieldNamesTest {
 	}
 
 	@Test
-	void keepsANameThatIsNotInTheBody() {
-		// Given a request
+	void keepsTheNameOfAnElementOfAList() {
+		// Given a request with lines
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
 
-		// When a name that the body does not have is translated
-		String path = names.toRequestPath("lines[0].price.total", request);
+		// When the domain name of its second line is translated
+		String path = names.toRequestPath("lines[1]", request);
 
-		// Then it is kept as the domain gives it
-		assertThat(path).isEqualTo("lines[0].price.total");
-	}
-
-	@Test
-	void keepsANameDeeperThanTheBody() {
-		// Given a request whose quantity is a number
-		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
-
-		// When a name inside the quantity is translated
-		String path = names.toRequestPath("lines[0].quantity.value", request);
-
-		// Then it is kept as the domain gives it
-		assertThat(path).isEqualTo("lines[0].quantity.value");
-	}
-
-	@Test
-	void keepsAPositionOfAValueThatIsNotAList() {
-		// Given a request whose quantity is not a list
-		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
-
-		// When a position of the quantity is translated
-		String path = names.toRequestPath("lines[0].quantity[1]", request);
-
-		// Then it is kept as the domain gives it
-		assertThat(path).isEqualTo("lines[0].quantity[1]");
+		// Then it is kept, with its position
+		assertThat(path).isEqualTo("lines[1]");
 	}
 
 	@Test
@@ -113,9 +113,49 @@ class DomainFieldNamesTest {
 	}
 
 	@Test
-	void refusesTwoComponentsWithTheSameDomainName() {
-		// Given a request whose record gives the same domain name to two components
-		MockHttpServletRequest request = requestServedBy("ambiguous", AmbiguousRequest.class);
+	void refusesANameThatIsNeitherMappedNorInTheBody() {
+		// Given a request whose lines have no weight
+		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
+
+		// When the domain name of a weight is translated
+		// Then it is refused, since its mapping is missing
+		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("lines[0].weight", request));
+	}
+
+	@Test
+	void refusesANameDeeperThanTheBody() {
+		// Given a request whose quantity is a number
+		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
+
+		// When a name inside the quantity is translated
+		// Then it is refused, since the body does not have it
+		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("lines[0].quantity.value", request));
+	}
+
+	@Test
+	void refusesAPositionOfAValueThatIsNotAList() {
+		// Given a request whose quantity is not a list
+		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
+
+		// When a position of the quantity is translated
+		// Then it is refused, since the body does not have it
+		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("lines[0].quantity[1]", request));
+	}
+
+	@Test
+	void refusesATargetThatIsNotInTheBody() {
+		// Given a request mapped to a target that it does not have
+		MockHttpServletRequest request = requestServedBy("wrongTarget", WrongTargetRequest.class);
+
+		// When a name is translated
+		// Then it is refused as a programming error
+		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("price", request));
+	}
+
+	@Test
+	void refusesAnOriginMappedTwice() {
+		// Given a request that maps the same domain name to two targets
+		MockHttpServletRequest request = requestServedBy("twiceMapped", TwiceMappedRequest.class);
 
 		// When a name is translated
 		// Then it is refused as a programming error
@@ -135,16 +175,28 @@ class DomainFieldNamesTest {
 		return request;
 	}
 
-	record SampleRequest(List<SampleLineRequest> lines) {
+	@DomainName(origin = { "lines.price", "lines.cost" }, target = "lines.unitPrice")
+	@DomainName(origin = "city", target = "shippingAddress.city")
+	@DomainName(origin = "total", target = "lines")
+	record SampleRequest(List<SampleLineRequest> lines, SampleAddressRequest shippingAddress) {
 	}
 
-	record SampleLineRequest(@DomainName({ "price", "cost" }) SampleMoneyRequest unitPrice, Integer quantity) {
+	record SampleLineRequest(SampleMoneyRequest unitPrice, Integer quantity) {
 	}
 
 	record SampleMoneyRequest(BigDecimal amount, String currency) {
 	}
 
-	record AmbiguousRequest(BigDecimal price, @DomainName("price") BigDecimal unitPrice) {
+	record SampleAddressRequest(String city) {
+	}
+
+	@DomainName(origin = "price", target = "cost")
+	record WrongTargetRequest(BigDecimal price) {
+	}
+
+	@DomainName(origin = "price", target = "unitPrice")
+	@DomainName(origin = "price", target = "listPrice")
+	record TwiceMappedRequest(BigDecimal unitPrice, BigDecimal listPrice) {
 	}
 
 	static class SampleController {
@@ -155,7 +207,10 @@ class DomainFieldNamesTest {
 		public void search(String criteria) {
 		}
 
-		public void ambiguous(@RequestBody AmbiguousRequest request) {
+		public void wrongTarget(@RequestBody WrongTargetRequest request) {
+		}
+
+		public void twiceMapped(@RequestBody TwiceMappedRequest request) {
 		}
 
 	}

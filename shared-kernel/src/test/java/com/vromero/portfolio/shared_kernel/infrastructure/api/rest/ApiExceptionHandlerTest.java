@@ -228,7 +228,8 @@ class ApiExceptionHandlerTest {
 
 	}
 
-	record PricedRequest(@DomainName("price") BigDecimal unitPrice) {
+	@DomainName(origin = "price", target = "unitPrice")
+	record PricedRequest(BigDecimal unitPrice) {
 	}
 
 	static class SampleController {
