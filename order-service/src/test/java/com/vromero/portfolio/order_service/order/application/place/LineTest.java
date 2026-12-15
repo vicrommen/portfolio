@@ -47,13 +47,13 @@ class LineTest {
 	}
 
 	@Test
-	void keepsAMissingQuantityForTheDomainToReject() {
-		// Given a line without quantity
-		List<Line> lines = List.of(LineMother.withoutQuantity());
+	void keepsAMissingQuantityForTheDomainToRejectAtItsLine() {
+		// Given lines where the second one has no quantity
+		List<Line> lines = List.of(LineMother.random(), LineMother.withoutQuantity());
 
-		// When it is converted
-		// Then the order line rejects the missing quantity
-		assertRejectedAsMissing("quantity", () -> Line.toOrderLines(lines));
+		// When they are converted
+		// Then the order line rejects the missing quantity, named after the position of the line
+		assertRejectedAsMissing("lines[1].quantity", () -> Line.toOrderLines(lines));
 	}
 
 }

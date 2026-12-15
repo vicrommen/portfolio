@@ -14,12 +14,14 @@ Error messages built from class names (for example, `ShippingCountry is not supp
 - Every value object declares its public name with the `@ValueObjectName` annotation (for example, `@ValueObjectName("city")`). Enums that need the name in their own code declare it as a constant and use it in the annotation (`@ValueObjectName(ShippingCountry.NAME)`).
 - `Value.name()` returns that name. Validations and exceptions receive the value object itself and read its name and value from it (for example, `Text.require(this)`, `Uuid.requireVersion4(this)`, `InvalidPostalCodeException.malformed(this)`), so no class is passed to obtain a name.
 - Values that are not value objects get an explicit name through `ValueUtils.of(name, value)` or `ValueUtils.of(name, value, size)` and are validated in the same way. Composite value objects name their parts with constants (for example, `Address` uses `requireNonNull(ValueUtils.of(CITY, city))`). A shared composite base class, which cannot know the name of each subclass, names the parts after the value object, separated by a dot: `Money` names them `price.amount` and `price.currency` in a `Price`.
+- A value rejected while building an element of a list is named after the list and the position of the element, followed by a dot and its own name: a quantity rejected in the second line is `lines[1].quantity`. Only the code that builds the elements knows their position, so it converts them with `Lists.convert(name, elements, converter)`, which nests the rejected value in its position (`InvalidValueException.nestIn`, [ADR-0026](0026-domain-exceptions.md)). Positions count from zero, like the missing elements rejected by `Lists.requireNoNullElements` (`lines[1]`).
 - A value object without the annotation is a programming error: reading its name throws `IllegalStateException`.
 - The rule is enforced by an architecture test (`ValueObjectArchRules`, applied by a `ValueObjectArchTest` in every Java project): every concrete, top-level class in a `domain` package that extends `Value` or `Money`, directly or indirectly, must be annotated with `@ValueObjectName`.
 
 ## Consequences
 
 - Messages use deliberate, public names (`city must not be blank`) and do not reveal internal class names.
+- A value rejected in a list tells which element it belongs to (`lines[1].quantity`), not only which part.
 - Renaming a class does not change its error messages.
 - Every value object needs the annotation.
 
@@ -46,6 +48,7 @@ throw new BlankValueException(getClass().getSimpleName());   // "City must not b
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/Address.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/Address.java): parts named with constants.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/ShippingCountry.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/address/ShippingCountry.java): enum with its name as a constant.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/money/Money.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/money/Money.java): parts named after the value object (`price.amount`).
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/list/Lists.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/list/Lists.java): `convert` names a rejected element after its position.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java](../../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/ValueObjectArchRules.java): enforces the annotation.
 
 ## Related ADRs
