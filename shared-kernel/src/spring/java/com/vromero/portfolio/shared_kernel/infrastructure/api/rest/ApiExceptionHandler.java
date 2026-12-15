@@ -47,16 +47,22 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	static final String MALFORMED_BODY = "request.malformed-body";
 
 	private final Problems problems;
+	private final DomainFieldNames domainFieldNames = new DomainFieldNames();
 
 	/** @param clock the clock that stamps the error ids */
 	public ApiExceptionHandler(Clock clock) {
 		this.problems = new Problems(clock);
 	}
 
+	/**
+	 * A value rejected by the domain. Its field is translated into the JSON path of the body of the
+	 * request ({@link DomainName}); the detail is the message of the domain.
+	 */
 	@ExceptionHandler(InvalidValueException.class)
 	ProblemDetail handleInvalidValue(InvalidValueException exception, HttpServletRequest request) {
-		return problems.ofField(HttpStatus.BAD_REQUEST, exception.code(), exception.field(), exception.getMessage(),
-				request, exception);
+		String field = domainFieldNames.toRequestPath(exception.field(), request);
+		return problems.ofField(HttpStatus.BAD_REQUEST, exception.code(), field, exception.getMessage(), request,
+				exception);
 	}
 
 	@ExceptionHandler(NotFoundException.class)
