@@ -15,16 +15,15 @@ Renaming the value objects after the JSON would tie the domain to one API, and b
 - The `field` of a value rejected by the domain is the JSON path of the body of the request, and its `detail` names the value in the same way.
 - The record of a body declares the paths that the domain names in another way with `@DomainName` (shared kernel, `spring` feature, [ADR-0057](../../../architecture/0057-shared-spring-boot-configuration.md)), repeated once per target: `@DomainName(origin = "city", target = "shippingAddress.city")`. The target is a JSON path of the body, and the origin the names that the domain gives to its value, so a target may have several origins (`origin = {"price", "cost"}`).
 - Paths are written without positions. The name of the domain is looked up without them, by its longest mapped beginning, and its positions are put back in the same order in the lists of the target: with `origin = "lines.price", target = "lines.unitPrice"`, `lines[1].price.amount` becomes `lines[1].unitPrice.amount`. An origin also maps the names that start with it, so the parts of a value are not declared one by one.
-- Only the differences are declared. A name without a mapping must be a path of the body as it is (`lines[0].quantity`).
-- A name that is neither mapped nor a path of the body is a programming error: a field of the request was renamed, or a value of the domain was not mapped (for example, one that the domain calculates, such as `total`). The translation fails, so it is detected by the end-to-end tests, which check the `field` of every rejection ([ADR-0051](../../../testing/0051-end-to-end-tests.md)). A target that is not a path of the record, or an origin mapped twice, is a programming error too.
-- A request without body is not translated: its names are returned as the domain gives them (for example, the criteria of a search).
+- Only the differences are declared. A name without a mapping is returned as it is: it is a path of the body (`lines[0].quantity`), or a value that does not come from the body, such as the id of the path of the URL (`orderId`) or the criteria of a search. A mapping that is missing after a field of the request is renamed is not detected by the handler: the end-to-end tests check the `field` of every rejection ([ADR-0051](../../../testing/0051-end-to-end-tests.md)), and a renamed field changes what they expect.
+- A target that is not a path of the record, or an origin mapped twice, is a programming error, which throws `IllegalStateException`.
 - Only the handler of `InvalidValueException` translates, through `DomainFieldNames`, and composes the detail with that name (`InvalidValueException.messageNaming`, [ADR-0026](../../../architecture/0026-domain-exceptions.md)). `Problems.ofField` does not translate: the other errors with a `field` already carry a name of the request.
 
 ## Consequences
 
 - Clients get the name and the position of the member they sent, also when the domain names or nests it in another way.
 - The domain and the request records keep their own names, and the mapping of each body is declared in one place, on its record.
-- Renaming a field of a request without mapping it breaks the end-to-end tests of its rejections, instead of returning a wrong `field`.
+- A name that the handler cannot find in the body is returned as the domain gives it, so a missing mapping is only detected by the expectations of the end-to-end tests.
 - Mappings are text: a target is checked against the record when it is first read, not when it is compiled.
 - A record reused as a part of several bodies is mapped in each of them, since a target is a path from the root of the body.
 
