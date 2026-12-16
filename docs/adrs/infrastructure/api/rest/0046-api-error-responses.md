@@ -16,21 +16,21 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   |-----------|--------------------------------------------|-----------------------------------------------------------------------------------------------|
   | `code`    | Always                                     | Stable, machine-readable type of the error. Clients react to it, never to `detail`.           |
   | `errorId` | Always                                     | Identifier of this occurrence, also written to the log ([ADR-0064](0064-error-ids-and-logging.md)).                        |
-  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | The JSON path of the request (`lines[0].unitPrice`), also for values rejected by the domain, whose public name (ADR-0027) is translated ([ADR-0070](0070-domain-names-in-request-paths.md)); the name the domain gives it when it is not in the body; or the name of the header (`If-Match`). |
+  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | The JSON path of the request (`lines[0].unitPrice`), also for values rejected by the domain, whose public name (ADR-0027) is translated ([ADR-0070](0070-domain-names-in-request-paths.md)); the name of a parameter (`page`), or of the parameter of a filter of a search (`createdAt[lt]`, [ADR-0071](0071-search-query-string-syntax.md)); the name the domain gives it when it is not in the request; or the name of the header (`If-Match`). |
 
 - Controllers never build error responses: they let exceptions through, and two `@RestControllerAdvice` of the shared kernel translate them:
 
-  | Exception                                                         | Status         | `code`                                          |
-  |-------------------------------------------------------------------|----------------|-------------------------------------------------|
-  | `InvalidValueException`                                           | 400            | The code of the exception, with its `field` translated into the request (ADR-0070) |
-  | `NotFoundException`                                               | 404            | The code of the exception                       |
-  | `BusinessRuleViolationException`                                  | 409            | The code of the exception                       |
-  | `ApiException` (errors in the use of HTTP, raised by controllers) | Its own        | Its own, with its `field` if it has one         |
-  | Body or parameter of the wrong type                               | 400            | `request.invalid-format`, with the `field`      |
-  | Body that cannot be read                                          | 400            | `request.malformed-body`                        |
-  | Any other Spring MVC exception                                    | Spring's       | `request.<status>` (`request.method-not-allowed`), `server.<status>` for 5xx |
-  | `OptimisticLockingFailureException`                               | 412            | `resource.version-conflict`                     |
-  | Any other exception, including integrity violations               | 500            | `server.internal-error`                         |
+  | Exception                                                                                               | Status   | `code`                                                                             |
+  |---------------------------------------------------------------------------------------------------------|----------|------------------------------------------------------------------------------------|
+  | `InvalidValueException`                                                                                 | 400      | The code of the exception, with its `field` translated into the request (ADR-0070) |
+  | `NotFoundException`                                                                                     | 404      | The code of the exception                                                          |
+  | `BusinessRuleViolationException`                                                                        | 409      | The code of the exception                                                          |
+  | `ApiException` (errors in the use of HTTP, raised by controllers)                                       | Its own  | Its own, with its `field` if it has one                                            |
+  | Body or parameter of the wrong type, or a query parameter that breaks the syntax of a search (ADR-0071) | 400      | `request.invalid-format`, with the `field`                                         |
+  | Body that cannot be read                                                                                | 400      | `request.malformed-body`                                                           |
+  | Any other Spring MVC exception                                                                          | Spring's | `request.<status>` (`request.method-not-allowed`), `server.<status>` for 5xx       |
+  | `OptimisticLockingFailureException`                                                                     | 412      | `resource.version-conflict`                                                        |
+  | Any other exception, including integrity violations                                                     | 500      | `server.internal-error`                                                            |
 
 - `ApiExceptionHandler` translates domain, `ApiException` and Spring MVC exceptions. `PersistenceExceptionHandler` translates the conflicts that the write repositories let through ([ADR-0036](../../../architecture/0036-optimistic-locking.md)); it has the highest precedence, so the catch-all handler of `ApiExceptionHandler` never answers them with a 500.
 - Integrity violations, including a duplicated key, are bugs, never client errors: identifiers are generated by the server (UUID v4, [ADR-0018](../../../architecture/0018-identifiers.md)), so a client can neither cause a duplicate nor fix it. They are answered with a 500, and no handler inspects the database error that caused them, so the shared kernel knows nothing of the database underneath.
@@ -109,3 +109,4 @@ ProblemDetail handle(Exception exception) {
 - [ADR-0047: REST API conventions](0047-rest-api-conventions.md)
 - [ADR-0070: Domain names in request paths](0070-domain-names-in-request-paths.md)
 - [ADR-0048: ETags and conditional requests](0048-etags-and-conditional-requests.md)
+- [ADR-0071: Search query string syntax](0071-search-query-string-syntax.md)

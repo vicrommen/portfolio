@@ -22,7 +22,7 @@ Aggregates have to be listed with filters, ordered and paginated. A query method
 - Each `<Aggregate>QueryRepository` exposes `Page<Aggregate> search(Criteria)` and documents in its Javadoc the fields and operators it supports.
 - The fields a search may use are declared in a white list next to the adapter ([ADR-0062](../infrastructure/database/0062-search-field-white-lists.md)), and the order of the results is made stable ([ADR-0063](../infrastructure/database/0063-stable-search-order.md)).
 - The paging types of Spring Data (`Pageable`, `Page`) are not used.
-- How a search is received through the REST API (query string syntax) is decided when the API exists.
+- A REST API receives a search in its query string, with the syntax of [ADR-0071](../infrastructure/api/rest/0071-search-query-string-syntax.md).
 
 ## Consequences
 
@@ -71,3 +71,4 @@ public interface OrderQueryRepository {
 - [ADR-0035: Repositories](0035-repositories.md)
 - [ADR-0062: Search field white lists](../infrastructure/database/0062-search-field-white-lists.md)
 - [ADR-0063: Stable search order](../infrastructure/database/0063-stable-search-order.md)
+- [ADR-0071: Search query string syntax](../infrastructure/api/rest/0071-search-query-string-syntax.md)

@@ -18,7 +18,8 @@ Renaming the value objects after the JSON would tie the domain to one API, and b
 - Paths are written without positions. The name of the domain is looked up without them, by its longest mapped beginning, and its positions are put back in the same order in the lists of the target: with `origin = "lines.price", target = "lines.unitPrice"`, `lines[1].price.amount` becomes `lines[1].unitPrice.amount`. An origin also maps the names that start with it, so the parts of a value are not declared one by one.
 - Only the differences are declared. A name without a mapping, or whose translation the request does not have (`criteria.page.value` with the parameter `page`, which has no parts), is returned as the domain gives it. A mapping that is missing after a field of the request is renamed is not detected by the handler: the end-to-end tests check the `field` of every rejection ([ADR-0051](../../../testing/0051-end-to-end-tests.md)), and a renamed field changes what they expect.
 - A target that is not a name of the request, or an origin mapped twice in the same request (also once on the body and once on a parameter), is a programming error, which throws `IllegalStateException`.
-- Only the handler of `InvalidValueException` translates, through `DomainFieldNames`, and composes the detail with that name (`InvalidValueException.messageNaming`, [ADR-0026](../../../architecture/0026-domain-exceptions.md)). `Problems.ofField` does not translate: the other errors with a `field` already carry a name of the request.
+- A rejected filter of a search is not translated by `@DomainName`: it is named as the parameter of its query string, `createdAt[lt]`, by `FilterParameter` ([ADR-0071](0071-search-query-string-syntax.md)), so that it is told apart from another filter on the same field.
+- Only the handler of `InvalidValueException` translates, through `DomainFieldNames` or `FilterParameter`, and composes the detail with that name (`InvalidValueException.messageNaming`, [ADR-0026](../../../architecture/0026-domain-exceptions.md)). `Problems.ofField` does not translate: the other errors with a `field` already carry a name of the request.
 
 ## Consequences
 
@@ -104,3 +105,4 @@ ProblemDetail ofField(..., String field, ...) {
 - [ADR-0050: Request DTOs](0050-request-dtos.md)
 - [ADR-0051: End-to-end tests](../../../testing/0051-end-to-end-tests.md)
 - [ADR-0057: Shared Spring Boot configuration](../../../architecture/0057-shared-spring-boot-configuration.md)
+- [ADR-0071: Search query string syntax](0071-search-query-string-syntax.md)
