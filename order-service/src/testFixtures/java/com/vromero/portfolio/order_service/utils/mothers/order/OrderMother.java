@@ -34,6 +34,15 @@ public final class OrderMother {
 				VersionMother.stored());
 	}
 
+	/**
+	 * A random order with the given values of the fields that searches filter and sort by, and of the id
+	 * that breaks their ties.
+	 */
+	public static Order withSearchFields(OrderId id, CustomerId customerId, OrderStatus status,
+			CreatedAt createdAt) {
+		return withCreatedAt(withStatus(withCustomerId(withId(random(), id), customerId), status), createdAt);
+	}
+
 	public static Order withId(Order order, OrderId id) {
 		return new Order(id, order.customerId(), order.status(), order.lines(), order.total(),
 				order.shippingAddress(), order.cancellationReason(), order.rejectionReason(), order.createdAt(),

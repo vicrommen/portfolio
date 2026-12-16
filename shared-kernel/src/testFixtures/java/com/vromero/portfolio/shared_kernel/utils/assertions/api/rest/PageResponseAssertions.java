@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.function.BiConsumer;
 
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+
 import com.vromero.portfolio.shared_kernel.domain.criteria.Page;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.PageResponse;
 
@@ -13,6 +18,23 @@ import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.PageResponse;
 public final class PageResponseAssertions {
 
 	private PageResponseAssertions() {
+	}
+
+	/**
+	 * The response answers the page: {@code 200 OK}, as JSON, without an {@code ETag}, since the results
+	 * of a search have no version (ADR-0048), and a body that represents the page
+	 * ({@link #assertRepresents}). The body is read only once the status is checked, so an error fails
+	 * with its status.
+	 *
+	 * @param type the type of the body, a page of the responses of the items
+	 * @param itemAssertion checks that a response represents an item, expected then actual
+	 */
+	public static <T, R> void assertAnswers(Page<T> expected, ResponseSpec actual,
+			ParameterizedTypeReference<PageResponse<R>> type, BiConsumer<? super T, ? super R> itemAssertion) {
+		actual.expectStatus().isOk()
+				.expectHeader().contentType(MediaType.APPLICATION_JSON)
+				.expectHeader().doesNotExist(HttpHeaders.ETAG);
+		assertRepresents(expected, actual.expectBody(type).returnResult().getResponseBody(), itemAssertion);
 	}
 
 	/**

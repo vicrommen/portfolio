@@ -7,7 +7,6 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValuePars
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValueParserAssertions.assertRejectedAsUnknown;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -131,9 +130,9 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		storeCreatedHoursAgo(3);
 
 		// When they are filtered by their creation moment
-		List<String> values = new ArrayList<>(List.of(hoursAgo(hoursAgo).toString()));
+		List<String> values = new ArrayList<>(List.of(InstantMother.hoursBeforePast(hoursAgo).toString()));
 		if (otherHoursAgo != null) {
-			values.add(hoursAgo(otherHoursAgo).toString());
+			values.add(InstantMother.hoursBeforePast(otherHoursAgo).toString());
 		}
 		Filter filter = Filter.of("createdAt", operator, values);
 		Page<Order> page = orderQueryRepository.search(criteria(List.of(filter), List.of(), 0));
@@ -141,7 +140,7 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		// Then only the orders created in the range are found
 		assertThat(page.items()).extracting(order -> order.createdAt().value())
 				.containsExactlyInAnyOrderElementsOf(
-						Arrays.stream(expectedHoursAgo.split(";")).map(hours -> hoursAgo(Integer.parseInt(hours))).toList());
+						Arrays.stream(expectedHoursAgo.split(";")).map(hours -> InstantMother.hoursBeforePast(Integer.parseInt(hours))).toList());
 	}
 
 	@Test
@@ -224,12 +223,7 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 	}
 
 	private Order storeCreatedHoursAgo(int hours) {
-		return store(OrderMother.withCreatedAt(OrderMother.random(), CreatedAtMother.at(hoursAgo(hours))));
-	}
-
-	/** A moment some hours before the moment every stored order was last updated. */
-	private static Instant hoursAgo(int hours) {
-		return InstantMother.past().minus(Duration.ofHours(hours));
+		return store(OrderMother.withCreatedAt(OrderMother.random(), CreatedAtMother.at(InstantMother.hoursBeforePast(hours))));
 	}
 
 	private Criteria criteria(List<Filter> filters, List<Sort> sorts, int page) {

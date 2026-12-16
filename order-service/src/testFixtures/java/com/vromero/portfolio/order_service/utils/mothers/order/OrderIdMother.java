@@ -22,6 +22,11 @@ public final class OrderIdMother {
 		return OrderId.of(value);
 	}
 
+	/** An id that holds the given number, so that the ids of several numbers sort as their numbers. */
+	public static OrderId numbered(int number) {
+		return withValue(IdMother.numberedValue(number));
+	}
+
 	public static UUID validValue() {
 		return IdMother.validValue();
 	}
