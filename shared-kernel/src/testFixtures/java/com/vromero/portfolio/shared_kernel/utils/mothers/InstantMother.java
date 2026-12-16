@@ -37,6 +37,14 @@ public final class InstantMother {
 		return NOW.minus(Duration.ofDays(1));
 	}
 
+	/**
+	 * A moment the given hours before {@link #past()}, the moment at which the mothers update what they
+	 * create, so that it can be the creation moment of something updated then.
+	 */
+	public static Instant hoursBeforePast(int hours) {
+		return past().minus(Duration.ofHours(hours));
+	}
+
 	public static Instant future() {
 		return NOW.plus(Duration.ofSeconds(1));
 	}

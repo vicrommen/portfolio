@@ -18,6 +18,14 @@ public final class IdMother {
 		return UUID.randomUUID();
 	}
 
+	/**
+	 * A version 4 UUID that holds the given number, so that the values of several numbers sort as their
+	 * numbers, also by their text, as databases sort UUIDs: {@code 00000000-0000-4000-8000-000000000001}.
+	 */
+	public static UUID numberedValue(int number) {
+		return UUID.fromString("00000000-0000-4000-8000-%012d".formatted(number));
+	}
+
 	public static UUID nonVersion4Value() {
 		return UUID.nameUUIDFromBytes("non-version-4".getBytes(StandardCharsets.UTF_8));
 	}

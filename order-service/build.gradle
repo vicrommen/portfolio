@@ -54,6 +54,9 @@ dependencies {
 	// Expected error responses (ProblemDetail). Compile only: the suites that use them already have
 	// Spring MVC.
 	testFixturesCompileOnly libs.spring.web
+	// Responses read by the end-to-end tests (RestTestClient). Compile only: that suite already has
+	// Spring Test.
+	testFixturesCompileOnly libs.spring.test
 }
 
 // Test suites (ADR-0022): each one has its own source folder and Gradle task.

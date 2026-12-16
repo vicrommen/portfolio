@@ -19,6 +19,7 @@ spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-
 spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-web = { module = "org.springframework:spring-web" }
+spring-test = { module = "org.springframework:spring-test" }
 
 # Code generation (compile time only, ADR-0014 exception: nothing remains in the bytecode)
 record-builder-core = { module = "io.soabase.record-builder:record-builder-core", version.ref = "record-builder" }
