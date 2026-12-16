@@ -19,8 +19,7 @@ import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
 public final class Filter {
 
 	private static final String FIELD = "criteria.filter.field";
-	/** Public name of the operator, also used when it is read from text. */
-	public static final String OPERATOR = "criteria.filter.operator";
+	private static final String OPERATOR = "criteria.filter.operator";
 	private static final String VALUES = "criteria.filter.values";
 
 	private final String field;

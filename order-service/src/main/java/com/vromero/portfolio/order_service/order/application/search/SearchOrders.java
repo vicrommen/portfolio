@@ -1,7 +1,5 @@
 package com.vromero.portfolio.order_service.order.application.search;
 
-import java.util.List;
-
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -13,8 +11,9 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.Page;
 /**
  * Use case: search orders, one page at a time (ADR-0039).
  * <p>
- * Receives the search as text, builds its criteria and returns the page that the read repository
- * finds. The criteria and the read repository validate every part of the search.
+ * Receives the search as a {@link Criteria} of the shared kernel, which adapters build and validate
+ * (ADR-0043), and returns the page that the read repository finds. The read repository checks the
+ * fields, operators and values of the search against its white list (ADR-0062).
  */
 @Service
 public class SearchOrders {
@@ -26,16 +25,14 @@ public class SearchOrders {
 	}
 
 	/**
-	 * The page of orders that meet every filter, sorted by the sorts and then by id. Pages start at 0;
-	 * the size is between 1 and 100. The searchable fields are those of
-	 * {@link OrderQueryRepository#search}.
+	 * The page of orders that meet every filter of the criteria, sorted by its sorts and then by id.
+	 * The searchable fields are those of {@link OrderQueryRepository#search}.
 	 *
-	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the filters, the
-	 * sorts, the page or the size are missing or invalid
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if a filter or a sort
+	 * uses a field, an operator or a value that the read repository does not accept
 	 */
 	@Transactional(readOnly = true)
-	public Page<Order> search(List<SearchFilter> filters, List<SearchSort> sorts, int page, int size) {
-		Criteria criteria = Criteria.of(SearchFilter.toFilters(filters), SearchSort.toSorts(sorts), page, size);
+	public Page<Order> search(Criteria criteria) {
 		return orderQueryRepository.search(criteria);
 	}
 
