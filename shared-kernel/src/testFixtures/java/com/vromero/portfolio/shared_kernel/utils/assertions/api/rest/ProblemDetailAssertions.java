@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
 
+import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
@@ -20,6 +22,17 @@ public final class ProblemDetailAssertions {
 	private static final String ERROR_ID = "errorId";
 
 	private ProblemDetailAssertions() {
+	}
+
+	/**
+	 * The response answers the expected problem: its status, as {@code application/problem+json}, and a
+	 * body that is the expected problem ({@link #assertProblem}). The body is read only once the status
+	 * is checked, so an unexpected answer fails with its status.
+	 */
+	public static void assertAnswers(ProblemDetail expected, ResponseSpec actual) {
+		actual.expectStatus().isEqualTo(expected.getStatus())
+				.expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON);
+		assertProblem(expected, actual.expectBody(ProblemDetail.class).returnResult().getResponseBody());
 	}
 
 	/**

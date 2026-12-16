@@ -13,7 +13,20 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailM
  */
 public final class OrderProblemDetailMother {
 
+	/** The path of the search of orders, the instance of its problems. */
+	private static final String SEARCH = "/api/v1/orders";
+
 	private OrderProblemDetailMother() {
+	}
+
+	/** A search of orders with a part of its query string of a wrong format, named as it was sent. */
+	public static ProblemDetail searchWithInvalidFormat(String field) {
+		return ProblemDetailMother.invalidFormat(field, SEARCH);
+	}
+
+	/** A search of orders with a value of its query string that breaks a rule of the domain. */
+	public static ProblemDetail searchWithInvalidValue(String code, String field, String detail) {
+		return ProblemDetailMother.invalidValue(code, field, detail, SEARCH);
 	}
 
 	/**
@@ -21,8 +34,7 @@ public final class OrderProblemDetailMother {
 	 * answered to a request to the given path. It is named as the variable of the path.
 	 */
 	public static ProblemDetail idNotVersion4(UUID id, String instance) {
-		return ProblemDetailMother.ofField(HttpStatus.BAD_REQUEST, "value.invalid-uuid", "id",
-				"id must be a version 4 UUID, but was version " + id.version() + ": " + id, instance);
+		return ProblemDetailMother.notVersion4Uuid("id", id, instance);
 	}
 
 	/** The order with the given id does not exist, answered to a request to the given path. */
