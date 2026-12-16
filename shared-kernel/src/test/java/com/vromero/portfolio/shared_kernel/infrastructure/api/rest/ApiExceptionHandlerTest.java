@@ -29,8 +29,11 @@ import org.springframework.web.servlet.HandlerMapping;
 
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
+import com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator;
+import com.vromero.portfolio.shared_kernel.domain.criteria.InvalidFilterException;
 import com.vromero.portfolio.shared_kernel.domain.number.NegativeValueException;
 import com.vromero.portfolio.shared_kernel.domain.text.BlankValueException;
+import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
@@ -71,6 +74,34 @@ class ApiExceptionHandlerTest {
 		// Then the field and the detail name it as the body does
 		assertFieldProblem(HttpStatus.BAD_REQUEST, NegativeValueException.CODE, "unitPrice",
 				"unitPrice must not be negative: -1", problem);
+	}
+
+	@Test
+	void namesARejectedFilterAsTheParameterOfTheQueryString() {
+		// Given a value of a filter rejected by the domain, named by the domain after its field
+		InvalidFilterException exception = new InvalidFilterException("createdAt", FilterOperator.LT,
+				new InvalidInstantException("createdAt", "yesterday"));
+
+		// When it is handled
+		ProblemDetail problem = handler.handleInvalidValue(exception, REQUEST);
+
+		// Then the field and the detail name the parameter of the filter, as the client sent it
+		assertFieldProblem(HttpStatus.BAD_REQUEST, InvalidInstantException.CODE, "createdAt[lt]",
+				"createdAt[lt] must be an ISO-8601 instant, such as 2026-01-01T00:00:00Z, but was yesterday",
+				problem);
+	}
+
+	@Test
+	void answersAQueryParameterOfAWrongSyntaxAsAnInvalidFormat() {
+		// Given a filter of a search sent without its operator
+		InvalidQueryParameterException exception = new InvalidQueryParameterException("status");
+
+		// When it is handled
+		ProblemDetail problem = handler.handleApi(exception, REQUEST);
+
+		// Then the response is a bad request of an invalid format that names the parameter
+		assertFieldProblem(HttpStatus.BAD_REQUEST, "request.invalid-format", "status", "status has an invalid format",
+				problem);
 	}
 
 	@Test
