@@ -14,7 +14,8 @@ import com.vromero.portfolio.shared_kernel.domain.text.TextSize;
  * converts each value with the value object of the field (ADR-0039).
  * <p>
  * Invariants: the field is a single-line text of at most {@link TextSize#SHORT} characters, the
- * operator is mandatory, and the values are as many as the operator takes, none of them null.
+ * operator is mandatory, and the values are as many as the operator takes, none of them null. A wrong
+ * number of values is rejected with an {@link InvalidFilterException}.
  */
 public final class Filter {
 
@@ -29,16 +30,17 @@ public final class Filter {
 	private Filter(String field, FilterOperator operator, List<String> values) {
 		this.field = ValueUtils.of(FIELD, field, TextSize.SHORT).value();
 		this.operator = Validations.requireNonNull(ValueUtils.of(OPERATOR, operator));
-		this.values = requireValuesAcceptedBy(operator, values);
+		this.values = requireValuesAcceptedBy(this.field, operator, values);
 	}
 
 	/**
 	 * Returns an immutable copy of the values, rejecting them if they are null, have a null element or
-	 * are not as many as the operator takes.
+	 * are not as many as the operator takes. A wrong number of values is rejected in the filter
+	 * ({@link InvalidFilterException}), so that it tells which filter it was.
 	 */
-	private static List<String> requireValuesAcceptedBy(FilterOperator operator, List<String> values) {
+	private static List<String> requireValuesAcceptedBy(String field, FilterOperator operator, List<String> values) {
 		List<String> required = Lists.require(ValueUtils.of(VALUES, values));
-		operator.requireAccepts(VALUES, required);
+		operator.requireAccepts(field, VALUES, required);
 		return required;
 	}
 

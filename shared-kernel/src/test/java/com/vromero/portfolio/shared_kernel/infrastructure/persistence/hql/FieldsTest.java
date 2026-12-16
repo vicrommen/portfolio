@@ -1,5 +1,6 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql;
 
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.InvalidFilterExceptionAssertions.assertRejectedInFilter;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnknownFilterField;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnsupportedOperator;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnsupportedSortField;
@@ -39,7 +40,8 @@ class FieldsTest {
 
 		// When the white list is asked for its field
 		// Then it is rejected as unknown
-		assertRejectedAsUnknownFilterField("password", () -> whiteList.requireFilterable(filter));
+		assertRejectedInFilter("password", FilterOperator.EQ,
+				cause -> assertRejectedAsUnknownFilterField("password", cause), () -> whiteList.requireFilterable(filter));
 	}
 
 	@Test
@@ -49,7 +51,8 @@ class FieldsTest {
 
 		// When the white list is asked for its field
 		// Then it is rejected as unsupported, with the operators the field supports
-		assertRejectedAsUnsupportedOperator(FilterMother.field(), "[EQ, NE, IN, NIN]", FilterOperator.CONTAINS,
+		assertRejectedInFilter(FilterMother.field(), FilterOperator.CONTAINS,
+				cause -> assertRejectedAsUnsupportedOperator("[EQ, NE, IN, NIN]", FilterOperator.CONTAINS, cause),
 				() -> whiteList.requireFilterable(filter));
 	}
 

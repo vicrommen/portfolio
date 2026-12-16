@@ -1,6 +1,7 @@
 package com.vromero.portfolio.order_service.order.infrastructure.persistence.postgresql;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertSameState;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.InvalidFilterExceptionAssertions.assertRejectedInFilter;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnknownFilterField;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValueParserAssertions.assertRejectedAsMalformedUuid;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValueParserAssertions.assertRejectedAsUnknown;
@@ -187,8 +188,8 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		Filter filter = Filter.of("total", FilterOperator.EQ, "10");
 
 		// When orders are searched with it
-		// Then the search is rejected as unknown
-		assertRejectedAsUnknownFilterField("total",
+		// Then the search is rejected in that filter, as unknown
+		assertRejectedInFilter("total", FilterOperator.EQ, cause -> assertRejectedAsUnknownFilterField("total", cause),
 				() -> orderQueryRepository.search(criteria(List.of(filter), List.of(), 0)));
 	}
 
@@ -198,8 +199,9 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		Filter filter = Filter.of("customerId", FilterOperator.EQ, "not-a-uuid");
 
 		// When orders are searched with it
-		// Then the search is rejected as malformed, named after the field
-		assertRejectedAsMalformedUuid("customerId", "not-a-uuid",
+		// Then the search is rejected in that filter, as malformed, named after the field
+		assertRejectedInFilter("customerId", FilterOperator.EQ,
+				cause -> assertRejectedAsMalformedUuid("customerId", "not-a-uuid", cause),
 				() -> orderQueryRepository.search(Criteria.of(List.of(filter), List.of(), 0, SIZE)));
 	}
 
@@ -209,9 +211,11 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		Filter filter = Filter.of("status", FilterOperator.EQ, "pending");
 
 		// When orders are searched with it
-		// Then the search is rejected as unknown, with the existing statuses
-		assertRejectedAsUnknown("status", "[PENDING, CONFIRMED, REJECTED, CANCELLATION_REQUESTED, CANCELLED]",
-				"pending", () -> orderQueryRepository.search(criteria(List.of(filter), List.of(), 0)));
+		// Then the search is rejected in that filter, as unknown, with the existing statuses
+		assertRejectedInFilter("status", FilterOperator.EQ,
+				cause -> assertRejectedAsUnknown("status",
+						"[PENDING, CONFIRMED, REJECTED, CANCELLATION_REQUESTED, CANCELLED]", "pending", cause),
+				() -> orderQueryRepository.search(criteria(List.of(filter), List.of(), 0)));
 	}
 
 	/** Stores the order as a new order of the customer of the test. */

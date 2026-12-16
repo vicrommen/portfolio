@@ -6,6 +6,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.vromero.portfolio.shared_kernel.domain.criteria.Filter;
+import com.vromero.portfolio.shared_kernel.domain.criteria.InvalidFilterException;
 import com.vromero.portfolio.shared_kernel.domain.criteria.Sort;
 import com.vromero.portfolio.shared_kernel.domain.criteria.UnknownFilterFieldException;
 import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedFilterOperatorException;
@@ -37,17 +38,19 @@ public final class Fields {
 
 	/**
 	 * The field of the filter, rejecting the filter if its field is not in the white list or does not
-	 * support its operator.
+	 * support its operator. The rejection tells the filter ({@link InvalidFilterException}).
 	 *
-	 * @throws UnknownFilterFieldException if the field is not in the white list
-	 * @throws UnsupportedFilterOperatorException if the field does not support the operator
+	 * @throws InvalidFilterException wrapping an {@link UnknownFilterFieldException} if the field is
+	 * not in the white list, or an {@link UnsupportedFilterOperatorException} if the field does not
+	 * support the operator
 	 */
 	public Field requireFilterable(Filter filter) {
 		Field field = byName.get(filter.field());
 		if (field == null) {
-			throw new UnknownFilterFieldException(FILTER_FIELD, filter.field());
+			throw new InvalidFilterException(filter.field(), filter.operator(),
+					new UnknownFilterFieldException(FILTER_FIELD, filter.field()));
 		}
-		field.requireSupports(filter.operator());
+		field.requireSupports(filter);
 		return field;
 	}
 

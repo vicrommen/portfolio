@@ -4,6 +4,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.format.DateTimeParseException;
+
+import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 
 /**
  * Creates clocks and raw {@link Instant} inputs for tests. Every moment is relative to a fixed
@@ -36,6 +39,22 @@ public final class InstantMother {
 
 	public static Instant future() {
 		return NOW.plus(Duration.ofSeconds(1));
+	}
+
+	/**
+	 * The instant written in the text, rejecting a malformed text as the domain does, named after the
+	 * given name. It reads instants like the parsers of the white lists ({@code ValueParser.instant}),
+	 * without a value object, so it can stand in for them in tests ({@code InstantMother::parse}).
+	 *
+	 * @throws InvalidInstantException if the text is not an ISO-8601 instant
+	 */
+	public static Instant parse(String name, String text) {
+		try {
+			return Instant.parse(text);
+		}
+		catch (DateTimeParseException malformed) {
+			throw new InvalidInstantException(name, text);
+		}
 	}
 
 }

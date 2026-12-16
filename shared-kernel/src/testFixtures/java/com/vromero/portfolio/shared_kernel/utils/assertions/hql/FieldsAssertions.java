@@ -28,11 +28,11 @@ public final class FieldsAssertions {
 	}
 
 	/** {@code supported} is written as the set prints it, for example {@code [EQ, IN]}. */
-	public static void assertRejectedAsUnsupportedOperator(String field, String supported, FilterOperator operator,
+	public static void assertRejectedAsUnsupportedOperator(String supported, FilterOperator operator,
 			ThrowingCallable search) {
 		ValueObjectAssertions.assertRejected(UnsupportedFilterOperatorException.class,
 				UnsupportedFilterOperatorException.CODE, FILTER_OPERATOR,
-				FILTER_OPERATOR + " of " + field + " must be one of " + supported + ", but was " + operator, search);
+				FILTER_OPERATOR + " must be one of " + supported + ", but was " + operator, search);
 	}
 
 	public static void assertRejectedAsUnsupportedSortField(String field, ThrowingCallable search) {

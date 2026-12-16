@@ -121,8 +121,8 @@ class FilterTest {
 		List<String> values = FilterMother.values(1);
 
 		// When a filter between values is created with it
-		// Then it is rejected because between takes two
-		assertRejectedAsWrongNumberOfValues("2", FilterOperator.BETWEEN, 1,
+		// Then it is rejected in that filter, because between takes two
+		assertRejectedAsWrongNumberOfValues(FilterMother.field(), FilterOperator.BETWEEN, "2", 1,
 				() -> Filter.of(FilterMother.field(), FilterOperator.BETWEEN, values));
 	}
 
@@ -132,8 +132,8 @@ class FilterTest {
 		List<String> values = FilterMother.values(FilterOperator.MAX_LIST_VALUES + 1);
 
 		// When a filter in those values is created
-		// Then it is rejected because of the number of values
-		assertRejectedAsWrongNumberOfValues("between 1 and 100", FilterOperator.IN, values.size(),
+		// Then it is rejected in that filter, because of the number of values
+		assertRejectedAsWrongNumberOfValues(FilterMother.field(), FilterOperator.IN, "between 1 and 100", values.size(),
 				() -> Filter.of(FilterMother.field(), FilterOperator.IN, values));
 	}
 

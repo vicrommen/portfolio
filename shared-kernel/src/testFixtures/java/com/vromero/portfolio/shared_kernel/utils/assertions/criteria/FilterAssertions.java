@@ -56,9 +56,10 @@ public final class FilterAssertions {
 		ListsAssertions.assertRejectedAsNullElement(VALUES, index, creation);
 	}
 
-	public static void assertRejectedAsWrongNumberOfValues(String expectedCount, FilterOperator operator,
+	/** A wrong number of values is rejected in the filter, which tells its field and operator. */
+	public static void assertRejectedAsWrongNumberOfValues(String field, FilterOperator operator, String expectedCount,
 			int actualCount, ThrowingCallable creation) {
-		FilterOperatorAssertions.assertRejectedAsWrongNumberOfValues(VALUES, expectedCount, operator, actualCount,
+		FilterOperatorAssertions.assertRejectedAsWrongNumberOfValues(field, operator, VALUES, expectedCount, actualCount,
 				creation);
 	}
 
