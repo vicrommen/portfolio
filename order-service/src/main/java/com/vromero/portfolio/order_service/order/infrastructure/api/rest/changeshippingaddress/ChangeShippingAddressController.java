@@ -16,6 +16,7 @@ import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderRe
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponseAssembler;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.ShippingAddressRequest;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiV1Controller;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.DomainName;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETaggedResponses;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETags;
 
@@ -37,7 +38,7 @@ public class ChangeShippingAddressController extends ApiV1Controller {
 	}
 
 	@PatchMapping("/orders/{id}/shipping-address")
-	public ResponseEntity<OrderResponse> change(@PathVariable UUID id,
+	public ResponseEntity<OrderResponse> change(@PathVariable @DomainName(origin = "orderId", target = "id") UUID id,
 			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch,
 			@RequestBody ShippingAddressRequest request) {
 		Order order = changeShippingAddress.change(id, ETags.versionFromIfMatch(ifMatch), request.line1(),

@@ -17,6 +17,7 @@ import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
 /**
  * Use case: a client gets an order, {@code GET /api/v1/orders/{id}} (ADR-0051).
@@ -104,6 +105,25 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is not found, naming the order
 		assertProblem(OrderProblemDetailMother.notFound(id, ORDERS + "/" + id), problem);
+	}
+
+	@Test
+	void rejectsAnIdThatIsNotOfVersion4NamingTheVariableOfThePath() {
+		// Given a UUID that is not of version 4, as the ids of orders are
+		UUID id = IdMother.nonVersion4Value();
+
+		// When the order is requested with it
+		ProblemDetail problem = client.get()
+				.uri(ORDERS + "/" + id)
+				.exchange()
+				.expectStatus().isBadRequest()
+				.expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.expectBody(ProblemDetail.class)
+				.returnResult()
+				.getResponseBody();
+
+		// Then it is rejected, naming the variable of the path
+		assertProblem(OrderProblemDetailMother.idNotVersion4(id, ORDERS + "/" + id), problem);
 	}
 
 	/** Places a new order through the API and reads it back, as it is stored. */

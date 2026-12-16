@@ -6,10 +6,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
-/** The {@link DomainName} mappings of the record of a body, declared by repeating the annotation. */
+/** The {@link DomainName} mappings of a record of a body or a parameter, declared by repeating the annotation. */
 @Documented
 @Retention(RetentionPolicy.RUNTIME)
-@Target(ElementType.TYPE)
+@Target({ ElementType.TYPE, ElementType.PARAMETER })
 public @interface DomainNames {
 
 	DomainName[] value();
