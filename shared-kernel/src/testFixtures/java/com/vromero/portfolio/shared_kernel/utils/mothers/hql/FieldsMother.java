@@ -11,10 +11,9 @@ import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator
 import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator.NE;
 import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator.NIN;
 
-import java.time.Instant;
-
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.Field;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql.Fields;
+import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 /**
  * Creates white list fields for tests. Their names match the fields of {@code FilterMother} and
@@ -35,9 +34,9 @@ public final class FieldsMother {
 		return Field.filterable("status", "o.status", (name, text) -> text, EQ, NE, IN, NIN);
 	}
 
-	/** Filterable by range and sortable, its values read as instants. */
+	/** Filterable by range and sortable, its values read as instants and rejected as the domain does when malformed. */
 	public static Field createdAt() {
-		return Field.filterable("createdAt", "o.createdAt", (name, text) -> Instant.parse(text), GT, GTE, LT, LTE, BETWEEN).andSortable();
+		return Field.filterable("createdAt", "o.createdAt", InstantMother::parse, GT, GTE, LT, LTE, BETWEEN).andSortable();
 	}
 
 	/** Text compared ignoring case. */

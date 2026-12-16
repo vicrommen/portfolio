@@ -14,11 +14,17 @@ public final class FilterOperatorAssertions {
 	private FilterOperatorAssertions() {
 	}
 
-	public static void assertRejectedAsWrongNumberOfValues(String name, String expectedCount, FilterOperator operator,
-			int actualCount, ThrowingCallable creation) {
-		ValueObjectAssertions.assertRejected(WrongNumberOfFilterValuesException.class,
-				WrongNumberOfFilterValuesException.CODE, name,
-				name + " of " + operator + " must have " + expectedCount + " values, but had " + actualCount, creation);
+	/**
+	 * A wrong number of values is rejected in the filter of the given field and operator, named after
+	 * the given name.
+	 */
+	public static void assertRejectedAsWrongNumberOfValues(String field, FilterOperator operator, String name,
+			String expectedCount, int actualCount, ThrowingCallable creation) {
+		InvalidFilterExceptionAssertions.assertRejectedInFilter(field, operator,
+				cause -> ValueObjectAssertions.assertRejected(WrongNumberOfFilterValuesException.class,
+						WrongNumberOfFilterValuesException.CODE, name,
+						name + " must have " + expectedCount + " values, but had " + actualCount, cause),
+				creation);
 	}
 
 }

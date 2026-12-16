@@ -1,10 +1,14 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql;
 
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
+import com.vromero.portfolio.shared_kernel.domain.criteria.Filter;
 import com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator;
+import com.vromero.portfolio.shared_kernel.domain.criteria.InvalidFilterException;
 import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedFilterOperatorException;
 import com.vromero.portfolio.shared_kernel.domain.criteria.UnsupportedSortFieldException;
 
@@ -53,13 +57,16 @@ public final class Field {
 	}
 
 	/**
-	 * Rejects the operator if the field does not support it.
+	 * Rejects the filter if the field does not support its operator. The rejection tells the filter
+	 * ({@link InvalidFilterException}).
 	 *
-	 * @throws UnsupportedFilterOperatorException if the operator is not supported
+	 * @throws InvalidFilterException wrapping an {@link UnsupportedFilterOperatorException} if the
+	 * operator is not supported
 	 */
-	public void requireSupports(FilterOperator operator) {
-		if (!operators.contains(operator)) {
-			throw new UnsupportedFilterOperatorException(FILTER_OPERATOR, name, EnumSet.copyOf(operators), operator);
+	public void requireSupports(Filter filter) {
+		if (!operators.contains(filter.operator())) {
+			throw new InvalidFilterException(filter.field(), filter.operator(),
+					new UnsupportedFilterOperatorException(FILTER_OPERATOR, EnumSet.copyOf(operators), filter.operator()));
 		}
 	}
 
@@ -75,11 +82,19 @@ public final class Field {
 	}
 
 	/**
-	 * The parameter to bind for a raw value, read and validated by the parser of the field. Invalid
-	 * values fail with the exceptions of the domain.
+	 * The parameters to bind for the values of the filter, in the same order, each one read and
+	 * validated by the parser of the field. An invalid value fails with the exception of the domain,
+	 * reported in the filter ({@link InvalidFilterException}).
+	 *
+	 * @throws InvalidFilterException wrapping the rejection of the first invalid value
 	 */
-	public Object convert(String value) {
-		return parser.parse(name, value);
+	public List<Object> convert(Filter filter) {
+		try {
+			return filter.values().stream().map(value -> parser.parse(name, value)).toList();
+		}
+		catch (InvalidValueException rejected) {
+			throw new InvalidFilterException(filter.field(), filter.operator(), rejected);
+		}
 	}
 
 	public String name() {

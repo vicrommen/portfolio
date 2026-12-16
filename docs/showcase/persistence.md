@@ -135,7 +135,7 @@ Aggregates are listed with filters, sorts and pages through a single `search(Cri
 ### How it is used
 
 - A `Criteria` holds filters (all of them must be met), sorts, a page (from 0) and a size (1 to 100). Operators: `EQ`, `NE`, `GT`, `GTE`, `LT`, `LTE`, `CONTAINS`, `IN`, `NIN` (at most 100 values) and `BETWEEN`.
-- The white list declares, per field, its public name, its HQL path, the operators it supports, whether it can be sorted by and whether text ignores case. A field or operator outside it is rejected with an error code (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`, `criteria.sort.field-unsupported`).
+- The white list declares, per field, its public name, its HQL path, the operators it supports, whether it can be sorted by and whether text ignores case. A field or operator outside it is rejected with an error code (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`, `criteria.sort.field-unsupported`). The white list reports every rejection of a filter with the field and operator of that filter (`InvalidFilterException`), keeping its code, so it tells which filter was rejected.
 - Values arrive as text and are validated with the value objects of the domain through a `ValueParser`: for example, `ValueParser.uuid(CustomerId::of)` reads a UUID and validates it as a customer id. Invalid values fail with domain codes such as `value.invalid-uuid` or `value.unknown`.
 - `HqlSearch` translates the criteria into HQL with bound parameters: every value is a parameter, never concatenated, `CONTAINS` escapes its wildcards, and the id is always the last sort, so pages neither repeat nor skip items. The adapter runs the page and the total with the same parameters.
 
@@ -148,7 +148,7 @@ Aggregates are listed with filters, sorts and pages through a single `search(Cri
    ./gradlew test --tests '*.hql.*'
    ```
 
-   Expected: `BUILD SUCCESSFUL`, even with Docker stopped. The report in `build/reports/tests/test/index.html` shows the HQL produced for each operator in `HqlSearchTest`, and the rejections in `FieldsTest` and `ValueParserTest`.
+   Expected: `BUILD SUCCESSFUL`, even with Docker stopped. The report in `build/reports/tests/test/index.html` shows the HQL produced for each operator in `HqlSearchTest`, and the rejections in `FieldsTest`, `FieldTest` and `ValueParserTest`, each one reported in its filter.
 
 2. Run the search against PostgreSQL, with Docker running:
 

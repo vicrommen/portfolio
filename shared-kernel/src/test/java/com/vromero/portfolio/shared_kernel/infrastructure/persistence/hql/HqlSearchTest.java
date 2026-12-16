@@ -1,7 +1,10 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql;
 
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.InvalidFilterExceptionAssertions.assertRejectedInFilter;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnknownFilterField;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnsupportedOperator;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnsupportedSortField;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValueParserAssertions.assertRejectedAsMalformedInstant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
@@ -192,8 +195,34 @@ class HqlSearchTest {
 		Criteria criteria = criteria(List.of(Filter.of("password", FilterOperator.EQ, "secret")), List.of());
 
 		// When it is translated
-		// Then it is rejected as unknown
-		assertRejectedAsUnknownFilterField("password", () -> search.translate(criteria));
+		// Then it is rejected in that filter, as unknown
+		assertRejectedInFilter("password", FilterOperator.EQ,
+				cause -> assertRejectedAsUnknownFilterField("password", cause), () -> search.translate(criteria));
+	}
+
+	@Test
+	void rejectsAFilterWithAnOperatorItsFieldDoesNotSupport() {
+		// Given a filter on a field of the white list, with an operator it does not support
+		Criteria criteria = criteria(List.of(Filter.of("status", FilterOperator.GT, "PENDING")), List.of());
+
+		// When it is translated
+		// Then it is rejected in that filter, as unsupported
+		assertRejectedInFilter("status", FilterOperator.GT,
+				cause -> assertRejectedAsUnsupportedOperator("[EQ, NE, IN, NIN]", FilterOperator.GT, cause),
+				() -> search.translate(criteria));
+	}
+
+	@Test
+	void rejectsAValueThatIsNotValidForItsField() {
+		// Given a valid filter and a filter whose value is not valid for its field
+		Criteria criteria = criteria(List.of(Filter.of("createdAt", FilterOperator.GTE, JANUARY),
+				Filter.of("createdAt", FilterOperator.LT, "yesterday")), List.of());
+
+		// When it is translated
+		// Then it is rejected in the filter of that value, as its field rejects it
+		assertRejectedInFilter("createdAt", FilterOperator.LT,
+				cause -> assertRejectedAsMalformedInstant("createdAt", "yesterday", cause),
+				() -> search.translate(criteria));
 	}
 
 	@Test

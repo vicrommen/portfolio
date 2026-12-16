@@ -41,16 +41,18 @@ public enum FilterOperator {
 	}
 
 	/**
-	 * Rejects the values if the operator does not take that many. The error is named after the given
-	 * name.
+	 * Rejects the values of a filter if the operator does not take that many. The rejection is
+	 * reported in the filter of the given field and this operator, and named after the given name.
 	 *
-	 * @throws WrongNumberOfFilterValuesException if there are fewer or more values than the operator
-	 *         takes
+	 * @param field the field of the filter (for example, {@code createdAt})
+	 * @param name public name of the values, used to name the rejection
+	 * @throws InvalidFilterException wrapping a {@link WrongNumberOfFilterValuesException} if there
+	 *         are fewer or more values than the operator takes
 	 */
-	public void requireAccepts(String name, List<?> values) {
+	public void requireAccepts(String field, String name, List<?> values) {
 		int count = values.size();
 		if (count < minValues || count > maxValues) {
-			throw new WrongNumberOfFilterValuesException(name, this, count);
+			throw new InvalidFilterException(field, this, new WrongNumberOfFilterValuesException(name, this, count));
 		}
 	}
 

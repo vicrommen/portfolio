@@ -41,7 +41,9 @@ public final class HqlSearch {
 
 	/**
 	 * The queries of the criteria, rejecting it if a filter or sort is not allowed by the white list,
-	 * or if a value is not valid for its field.
+	 * or if a value is not valid for its field. A rejected filter is reported in an
+	 * {@link com.vromero.portfolio.shared_kernel.domain.criteria.InvalidFilterException}, which
+	 * tells its field and operator.
 	 */
 	public HqlQuery translate(Criteria criteria) {
 		Map<String, Object> parameters = new HashMap<>();
@@ -66,7 +68,7 @@ public final class HqlSearch {
 	private String condition(Filter filter, Map<String, Object> parameters) {
 		Field field = fields.requireFilterable(filter);
 		String path = field.isIgnoringCase() ? "lower(" + field.path() + ")" : field.path();
-		List<Object> values = filter.values().stream().map(value -> parameter(field, value)).toList();
+		List<Object> values = field.convert(filter).stream().map(value -> parameter(field, value)).toList();
 		return switch (filter.operator()) {
 			case EQ -> path + " = " + bind(values.getFirst(), parameters);
 			case NE -> path + " <> " + bind(values.getFirst(), parameters);
@@ -84,8 +86,7 @@ public final class HqlSearch {
 	}
 
 	/** The value converted by the field, in lower case when the field ignores case. */
-	private static Object parameter(Field field, String value) {
-		Object converted = field.convert(value);
+	private static Object parameter(Field field, Object converted) {
 		if (field.isIgnoringCase() && converted instanceof String text) {
 			return text.toLowerCase(Locale.ROOT);
 		}
