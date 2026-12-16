@@ -114,6 +114,7 @@ Every use case has an exhaustive end-to-end test that calls the running service 
 - They test behaviour, not the contract, which is left to contract testing: requests are built with the request DTOs and their object mothers, each rejected request changes one value of a valid one (`withLine(valid, 0, line -> withQuantity(line, 0))`), the response is checked against the stored order with its custom assertions, and codes, fields and details are literals. They send no raw JSON: how Jackson reads a value of the wrong type is not tested per endpoint.
 - Every error response is checked completely: status, media type, `title`, `detail`, `instance`, `code`, `field` and `errorId`.
 - Rejections are parameterized tests, one named case per scenario, so the report reads as the list of rules of the endpoint.
+- The data a test needs before its request may be stored directly with the repositories and the domain mothers, since the API does not reach every state (a confirmed order, a given customer or creation moment). The request under test always goes through the API.
 - A refactoring never changes what an end-to-end test expects: if an expectation must change, the behaviour changed.
 
 ### How to verify
