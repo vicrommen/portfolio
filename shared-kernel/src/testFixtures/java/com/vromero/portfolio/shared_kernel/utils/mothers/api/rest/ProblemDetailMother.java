@@ -1,6 +1,7 @@
 package com.vromero.portfolio.shared_kernel.utils.mothers.api.rest;
 
 import java.net.URI;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -32,6 +33,26 @@ public final class ProblemDetailMother {
 		ProblemDetail problem = of(status, code, detail, instance);
 		problem.setProperty(FIELD, field);
 		return problem;
+	}
+
+	/**
+	 * A part of the request that cannot be read as what it must be, such as a query parameter with a
+	 * wrong syntax or a number that is not a number, named as the client sent it.
+	 */
+	public static ProblemDetail invalidFormat(String field, String instance) {
+		return ofField(HttpStatus.BAD_REQUEST, "request.invalid-format", field, field + " has an invalid format",
+				instance);
+	}
+
+	/** A value of the request that is a UUID, but not of version 4, as identifiers are (ADR-0018). */
+	public static ProblemDetail notVersion4Uuid(String field, UUID value, String instance) {
+		return ofField(HttpStatus.BAD_REQUEST, "value.invalid-uuid", field,
+				field + " must be a version 4 UUID, but was version " + value.version() + ": " + value, instance);
+	}
+
+	/** A value of the request rejected by a rule of the domain, named as the client sent it. */
+	public static ProblemDetail invalidValue(String code, String field, String detail, String instance) {
+		return ofField(HttpStatus.BAD_REQUEST, code, field, detail, instance);
 	}
 
 	/** A change of a resource sent without {@code If-Match} (ADR-0048). */
