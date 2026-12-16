@@ -16,6 +16,7 @@ The shape of the API (paths, member names, types) is the contract, and it will b
 
 - Every use case exposed by an API has an end-to-end test class, `<UseCase>EndToEndTest`, in its own suite: `src/endToEndTest`, task `endToEndTest` ([ADR-0022](0022-separate-test-suites.md)). The integration suite keeps the tests of the adapters against their infrastructure.
 - They test the microservice alone, as a black box: the whole application on a random port, called through its real HTTP API, with its own infrastructure in Testcontainers (shared singleton containers, [ADR-0013](0013-shared-containers-for-integration-tests.md), in `AbstractEndToEndTest`) and the communications with other services mocked. No class of the service is mocked.
+- The data that a test needs before its request may be stored directly with the repositories of the service (its write ports) and the object mothers of the domain, as the test finds convenient. The API does not reach every state (a confirmed order, the orders of a given customer, a given moment of creation), and storing the data is a precondition of the test, not the behaviour under test: the request under test always goes through the API.
 - They test behaviour, not the contract. Requests are built with the request DTOs and their object mothers, and responses are read as the response DTOs and checked with their custom assertions ([ADR-0020](0020-object-mothers.md), [ADR-0021](0021-custom-assertions.md)). Each rejected request is a valid one with one value changed by a `with...` method of its mother.
 - They are exhaustive. Each class covers every behaviour a client can observe:
   - Success: status, headers (`Location`, `ETag`) and the complete body.
@@ -34,6 +35,7 @@ The shape of the API (paths, member names, types) is the contract, and it will b
 - The tests are short: requests and expected responses come from the mothers and assertions already used by the unit tests, and each rejection is one line.
 - A renamed member of a request or response DTO changes the test too, so these tests do not detect a change of the contract. That is the job of contract testing in the pipeline, and until it exists it is not checked automatically.
 - A configuration of the service that changes how values are read (for example, rejecting decimals where an integer is expected) is not checked here and needs its own test.
+- Data stored with a repository skips the use cases that would create it, so a test can start from states that the API does not reach yet, and must only store states that the domain allows (the mothers build valid aggregates).
 - The orchestration of the application services is tested here ([ADR-0045](0045-application-service-tests.md)).
 - They are slower than unit tests and need Docker. The context and the containers start once per suite, so each extra case costs little.
 
@@ -54,6 +56,17 @@ assertFieldProblem(HttpStatus.BAD_REQUEST, expectedCode, expectedField, expected
 OrderResponse response = result.getResponseBody();
 Order stored = orderQueryRepository.findById(OrderId.of(response.id())).orElseThrow();
 assertRepresents(stored, response);
+```
+
+### Good: The data of a search stored with the repository, and the search through the API
+
+```java
+Order confirmed = orderRepository.save(OrderMother.withVersion(
+        OrderMother.withStatus(OrderMother.random(), OrderStatus.CONFIRMED), null));
+
+PageResponse<OrderResponse> page = client.get().uri("/api/v1/orders?status[eq]=CONFIRMED")...;
+
+assertRepresents(Page.of(List.of(confirmed), 0, 20, 1), page);
 ```
 
 ### Bad: Only the happy path
@@ -90,6 +103,7 @@ refactor: split the validation of the address
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): every behaviour of a use case, with parameterized rejections.
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/place/PlaceOrderRequestMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/place/PlaceOrderRequestMother.java): valid requests, and copies with one value changed.
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/api/rest/OrderResponseAssertions.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/api/rest/OrderResponseAssertions.java): checks that a response represents an order.
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/PageResponseAssertions.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/PageResponseAssertions.java): checks that the response of a search represents the expected page.
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java): checks a complete error response.
 
 ## Related ADRs
@@ -103,3 +117,5 @@ refactor: split the validation of the address
 - [ADR-0020: Object mothers](0020-object-mothers.md)
 - [ADR-0021: Custom assertions](0021-custom-assertions.md)
 - [ADR-0050: Request DTOs](../infrastructure/api/rest/0050-request-dtos.md)
+- [ADR-0052: Test data isolation](0052-test-data-isolation.md)
+- [ADR-0035: Repositories](../architecture/0035-repositories.md)

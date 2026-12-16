@@ -7,7 +7,10 @@ import com.vromero.portfolio.order_service.order.domain.status.CancellationReaso
 import com.vromero.portfolio.order_service.order.domain.status.RejectionReason;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.criteria.Page;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.PageResponse;
 import com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.MoneyResponseAssertions;
+import com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.PageResponseAssertions;
 
 /**
  * Reusable assertions for {@link OrderResponse}.
@@ -35,6 +38,14 @@ public final class OrderResponseAssertions {
 				.isEqualTo(ValueUtils.ofNullable(expected.rejectionReason(), RejectionReason::value));
 		assertThat(actual.createdAt()).isEqualTo(expected.createdAt().value());
 		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt().value());
+	}
+
+	/**
+	 * The response represents the page of orders: each order represented by the response in the same
+	 * position, and the same page, size, total of items and number of pages.
+	 */
+	public static void assertRepresents(Page<Order> expected, PageResponse<OrderResponse> actual) {
+		PageResponseAssertions.assertRepresents(expected, actual, OrderResponseAssertions::assertRepresents);
 	}
 
 	/** The responses are of different orders. */
