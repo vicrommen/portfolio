@@ -70,6 +70,8 @@ dependencies {
 	springCompileOnly libs.spring.boot.jackson
 	// The error handlers read the path of the request, for the instance of their responses.
 	springCompileOnly libs.jakarta.servlet.api
+	// Tomcat accepts the brackets of the filters of a search in the query string.
+	springCompileOnly libs.spring.boot.tomcat
 }
 
 testing {
@@ -90,6 +92,7 @@ testing {
 				implementation libs.jackson.databind
 				implementation libs.spring.boot.jackson
 				implementation libs.jakarta.servlet.api
+				implementation libs.spring.boot.tomcat
 			}
 		}
 

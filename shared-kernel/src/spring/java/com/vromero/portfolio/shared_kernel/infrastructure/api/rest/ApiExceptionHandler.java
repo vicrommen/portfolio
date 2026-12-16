@@ -19,6 +19,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
+import com.vromero.portfolio.shared_kernel.domain.criteria.InvalidFilterException;
 
 import jakarta.servlet.http.HttpServletRequest;
 import tools.jackson.core.JacksonException;
@@ -55,14 +56,27 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	/**
-	 * A value rejected by the domain. Its name is translated into the JSON path of the body of the
-	 * request ({@link DomainName}), and both the field and the detail name it so.
+	 * A value rejected by the domain, named as the request holds it ({@link #requestNameOf}), in both the
+	 * field and the detail.
 	 */
 	@ExceptionHandler(InvalidValueException.class)
 	ProblemDetail handleInvalidValue(InvalidValueException exception, HttpServletRequest request) {
-		String field = domainFieldNames.toRequestPath(exception.field(), request);
+		String field = requestNameOf(exception, request);
 		return problems.ofField(HttpStatus.BAD_REQUEST, exception.code(), field, exception.messageNaming(field),
 				request, exception);
+	}
+
+	/**
+	 * The name of the request that holds a value rejected by the domain. A rejected filter of a search is
+	 * named as the parameter of its query string ({@link FilterParameter}), such as {@code createdAt[lt]},
+	 * so that it is told apart from the other filters on the same field. Any other value has its name
+	 * translated into the request ({@link DomainName}).
+	 */
+	private String requestNameOf(InvalidValueException exception, HttpServletRequest request) {
+		if (exception instanceof InvalidFilterException filter) {
+			return new FilterParameter(filter.filterField(), filter.operator()).name();
+		}
+		return domainFieldNames.toRequestPath(exception.field(), request);
 	}
 
 	@ExceptionHandler(NotFoundException.class)

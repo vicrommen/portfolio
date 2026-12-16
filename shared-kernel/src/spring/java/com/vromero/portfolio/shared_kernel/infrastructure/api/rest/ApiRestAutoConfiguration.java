@@ -44,6 +44,19 @@ public class ApiRestAutoConfiguration {
 
 	}
 
+	/** Only in the microservices that run on Tomcat. */
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(name = "org.springframework.boot.tomcat.TomcatConnectorCustomizer")
+	static class TomcatConfiguration {
+
+		@Bean
+		@ConditionalOnMissingBean
+		QueryStringBracketsCustomizer queryStringBracketsCustomizer() {
+			return new QueryStringBracketsCustomizer();
+		}
+
+	}
+
 	/** Only in the microservices that use Spring's data access exceptions. */
 	@Configuration(proxyBeanMethods = false)
 	@ConditionalOnClass(name = "org.springframework.dao.DataIntegrityViolationException")
