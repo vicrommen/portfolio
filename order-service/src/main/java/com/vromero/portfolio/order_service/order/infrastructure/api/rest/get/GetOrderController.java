@@ -12,6 +12,7 @@ import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponseAssembler;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiV1Controller;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.DomainName;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETaggedResponses;
 
 /**
@@ -30,7 +31,7 @@ public class GetOrderController extends ApiV1Controller {
 	}
 
 	@GetMapping("/orders/{id}")
-	public ResponseEntity<OrderResponse> get(@PathVariable UUID id) {
+	public ResponseEntity<OrderResponse> get(@PathVariable @DomainName(origin = "orderId", target = "id") UUID id) {
 		Order order = getOrder.get(id);
 		return ETaggedResponses.ok(order.version(), OrderResponseAssembler.toResponse(order));
 	}

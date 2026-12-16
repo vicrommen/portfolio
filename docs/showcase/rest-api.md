@@ -71,7 +71,7 @@ Each use case of the order service is exposed by its own endpoint, under the maj
     ./gradlew endToEndTest
     ```
 
-    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (31 cases), `GetOrderEndToEndTest` (4), `ChangeShippingAddressEndToEndTest` (18) and `RequestOrderCancellationEndToEndTest` (10).
+    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (31 cases), `GetOrderEndToEndTest` (5), `ChangeShippingAddressEndToEndTest` (19) and `RequestOrderCancellationEndToEndTest` (11).
 
 ## Error responses (RFC 9457)
 
@@ -95,7 +95,7 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 ### Where it is used
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiExceptionHandler.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiExceptionHandler.java): domain exceptions, HTTP protocol errors and Spring MVC errors, including JSON values of the wrong type, named by their path (`lines[0].productId`).
-- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java) and [DomainName.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainName.java): the translation of the names of the domain into the JSON paths of the request, declared on the record of each body (`PlaceOrderRequest`).
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java) and [DomainName.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainName.java): the translation of the names of the domain into the names of the request, declared on the record of each body (`PlaceOrderRequest`) or on the parameters of the handler.
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/PersistenceExceptionHandler.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/PersistenceExceptionHandler.java): version conflicts (412).
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java): registers the handlers in every servlet microservice.
 - [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/](../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest): unit tests of every translation.
@@ -103,7 +103,7 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 ### How it is used
 
 - Controllers never build error bodies: the domain throws its exceptions with their code and the public name of the rejected value, and the `@RestControllerAdvice` translates them (400 for invalid values, 409 for business rules).
-- The domain names each rejected value, with its position in a list (`lines[1].price`), and keeps that name apart from the reason. The record of the body declares only the paths that the domain names in another way, such as `@DomainName(origin = "lines.price", target = "lines.unitPrice")` or `@DomainName(origin = "city", target = "shippingAddress.city")`, and the handler translates the name keeping its positions. Neither the domain nor the requests change their names. Names that are not in the body, such as the id of the URL or the criteria of a search, are kept as the domain gives them.
+- The domain names each rejected value, with its position in a list (`lines[1].price`), and keeps that name apart from the reason. The record of the body declares only the paths that the domain names in another way, such as `@DomainName(origin = "lines.price", target = "lines.unitPrice")` or `@DomainName(origin = "city", target = "shippingAddress.city")`, and the handler translates the name keeping its positions. Neither the domain nor the requests change their names. The parameters of the query string, the path or the headers are mapped in the same way, with `@DomainName` on the parameter of the handler (`@DomainName(origin = "criteria.page", target = "page")`). Names without a mapping are kept as the domain gives them.
 - The handlers live in the `spring` feature of the shared kernel and are registered by an auto-configuration. Spring MVC, Spring's data access exceptions and Jackson are compile-only: each handler is only registered when its library is present, so the shared kernel adds no library to a microservice.
 - Only version conflicts are client errors among the persistence failures (412): a duplicated key or any other integrity violation is a 500, because identifiers are generated by the server and the client cannot fix it. No handler inspects database errors, so the shared kernel stays independent of the database.
 - The `errorId` is stamped with the application clock, and the error is logged with it: 5xx with the stack trace, 4xx in one line.
@@ -117,7 +117,7 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
    ./gradlew test --tests '*infrastructure.api.rest*'
    ```
 
-   Expected: `BUILD SUCCESSFUL`. The report lists, among others, `answersAnInvalidValueWithBadRequestNamingTheField`, `namesAnInvalidValueAsTheBodyOfTheRequestDoes`, `answersAValueOfTheWrongTypeNamingItsJsonPath`, `answersAnUnexpectedExceptionWithoutExposingIt` and `answersAVersionConflictWithPreconditionFailed`, and and `DomainFieldNamesTest` with `translatesAMappedNameKeepingItsPositions`, `translatesANameIntoAPathInsideAnotherMember` and `keepsANameThatIsNeitherMappedNorInTheBody`.
+   Expected: `BUILD SUCCESSFUL`. The report lists, among others, `answersAnInvalidValueWithBadRequestNamingTheField`, `namesAnInvalidValueAsTheBodyOfTheRequestDoes`, `answersAValueOfTheWrongTypeNamingItsJsonPath`, `answersAnUnexpectedExceptionWithoutExposingIt` and `answersAVersionConflictWithPreconditionFailed`, and `DomainFieldNamesTest` with `translatesAMappedNameKeepingItsPositions`, `translatesANameIntoAPathInsideAnotherMember`, `translatesAMappedNameIntoAQueryParameter`, `translatesTheNamesOfTheBodyAndOfAParameterOfTheSameRequest` and `keepsANameThatIsNeitherMappedNorInTheBody`.
 2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and place an order whose second line has a negative unit price:
 
    ```bash

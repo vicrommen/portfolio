@@ -16,6 +16,15 @@ public final class OrderProblemDetailMother {
 	private OrderProblemDetailMother() {
 	}
 
+	/**
+	 * The id of the path of the request is a UUID, but not of version 4, as the ids of orders are,
+	 * answered to a request to the given path. It is named as the variable of the path.
+	 */
+	public static ProblemDetail idNotVersion4(UUID id, String instance) {
+		return ProblemDetailMother.ofField(HttpStatus.BAD_REQUEST, "value.invalid-uuid", "id",
+				"id must be a version 4 UUID, but was version " + id.version() + ": " + id, instance);
+	}
+
 	/** The order with the given id does not exist, answered to a request to the given path. */
 	public static ProblemDetail notFound(UUID id, String instance) {
 		return ProblemDetailMother.of(HttpStatus.NOT_FOUND, "order.not-found", "order " + id + " does not exist",

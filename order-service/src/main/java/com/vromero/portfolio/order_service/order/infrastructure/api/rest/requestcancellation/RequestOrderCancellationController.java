@@ -15,6 +15,7 @@ import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponseAssembler;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiV1Controller;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.DomainName;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETaggedResponses;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETags;
 
@@ -36,7 +37,7 @@ public class RequestOrderCancellationController extends ApiV1Controller {
 	}
 
 	@PostMapping("/orders/{id}/cancel")
-	public ResponseEntity<OrderResponse> request(@PathVariable UUID id,
+	public ResponseEntity<OrderResponse> request(@PathVariable @DomainName(origin = "orderId", target = "id") UUID id,
 			@RequestHeader(name = HttpHeaders.IF_MATCH, required = false) String ifMatch,
 			@RequestBody RequestOrderCancellationRequest request) {
 		Order order = requestOrderCancellation.request(id, ETags.versionFromIfMatch(ifMatch),

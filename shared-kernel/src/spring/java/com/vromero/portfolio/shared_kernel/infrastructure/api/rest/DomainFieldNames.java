@@ -1,5 +1,7 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.api.rest;
 
+import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.RecordComponent;
 import java.lang.reflect.Type;
@@ -9,68 +11,207 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.StringJoiner;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.springframework.core.DefaultParameterNameDiscoverer;
 import org.springframework.core.MethodParameter;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * Translates the public name that the domain gives to a rejected value (ADR-0027) into the JSON path
- * of the body of the request (ADR-0070), so that the {@code field} of an error points to the JSON
- * that the client sent (ADR-0046).
+ * Translates the public name that the domain gives to a rejected value (ADR-0027) into the name of
+ * the request that holds it (ADR-0070), so that the {@code field} of an error points to what the
+ * client sent (ADR-0046): a JSON path of the body, or the name of a parameter of the query string,
+ * the path or the headers.
  * <p>
- * The name is looked up without its positions in the {@link DomainName} mappings of the record of
- * the body, by its longest mapped beginning, and the positions are put back in the same order:
- * {@code lines[1].price.amount} becomes {@code lines[1].unitPrice.amount}. A name without a mapping,
- * or that is not a path of the body (for example, a value of the path of the URL), is returned as
- * the domain gives it, like the names of a request without body.
- * <p> The mappings of each record are read and checked once,
- * and cached.
+ * The mappings of a request are the {@link DomainName} annotations of the handler that served it: on
+ * the record of its body and on any of its parameters, which mean the same. The name is looked up
+ * without its positions, by its longest mapped beginning, and the positions are put back in the same
+ * order: {@code lines[1].price.amount} becomes {@code lines[1].unitPrice.amount}. A name without a
+ * mapping, or whose translation the request does not have, is returned as the domain gives it.
+ * <p>
+ * The names of a request are the paths of its body and the names of its parameters; a parameter that
+ * receives the whole query string ({@code @RequestParam MultiValueMap}) has every name. The mappings
+ * and names of each handler are read and checked once, and cached.
  */
 final class DomainFieldNames {
 
 	/** A segment of a name: a name followed by its positions, such as {@code lines[1]}. */
 	private static final Pattern SEGMENT = Pattern.compile("([^.\\[\\]]+)((?:\\[\\d+\\])*)");
 
-	private final Map<Class<?>, Map<String, String>> mappingsByBody = new ConcurrentHashMap<>();
+	private final Map<Method, RequestNames> namesByHandler = new ConcurrentHashMap<>();
 
 	/**
-	 * The JSON path of the body of the request that holds the value named by the domain, or the name
-	 * unchanged if it is not in the body.
+	 * The name of the request that holds the value named by the domain, or the name unchanged if the
+	 * request does not have it.
 	 *
-	 * @throws IllegalStateException if the mappings of the body are wrong, which is a programming error
+	 * @throws IllegalStateException if the mappings of the handler are wrong, which is a programming
+	 * error
 	 */
 	String toRequestPath(String domainField, HttpServletRequest request) {
-		return bodyTypeOf(request)
-				.map(bodyType -> translate(domainField, bodyType))
+		return handlerOf(request)
+				.map(handler -> namesByHandler.computeIfAbsent(handler.getMethod(), method -> RequestNames.of(handler)))
+				.map(names -> names.translate(domainField))
 				.orElse(domainField);
 	}
 
-	private String translate(String domainField, Type bodyType) {
-		List<String> names = new ArrayList<>();
-		Deque<String> positions = new ArrayDeque<>();
-		for (String segment : domainField.split("\\.", -1)) {
-			Matcher matcher = SEGMENT.matcher(segment);
-			if (!matcher.matches()) {
+	/** The handler that served the request, if any. */
+	private static Optional<HandlerMethod> handlerOf(HttpServletRequest request) {
+		if (request != null
+				&& request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE) instanceof HandlerMethod handler) {
+			return Optional.of(handler);
+		}
+		return Optional.empty();
+	}
+
+	/**
+	 * The names of the request served by a handler and its mappings, from each origin to its target.
+	 *
+	 * @param body the type of the body, or {@code null} if the handler reads none
+	 * @param parameters the names of the parameters of the query string, the path and the headers
+	 * @param anyParameter whether a parameter receives the whole query string, so every name is one
+	 */
+	private record RequestNames(Type body, Set<String> parameters, boolean anyParameter,
+			Map<String, String> mappings) {
+
+		/**
+		 * Reads the names and the mappings of the handler, checking that every target is a name of the
+		 * request and that no origin is mapped twice.
+		 */
+		static RequestNames of(HandlerMethod handler) {
+			Type body = null;
+			Set<String> parameters = new HashSet<>();
+			boolean anyParameter = false;
+			List<DomainName> declared = new ArrayList<>();
+			MethodParameter[] methodParameters = handler.getMethodParameters();
+			Parameter[] reflected = handler.getMethod().getParameters();
+			for (int index = 0; index < methodParameters.length; index++) {
+				MethodParameter parameter = methodParameters[index];
+				if (parameter.hasParameterAnnotation(RequestBody.class)) {
+					body = parameter.getGenericParameterType();
+					declared.addAll(Arrays.asList(parameter.getParameterType().getAnnotationsByType(DomainName.class)));
+				}
+				else if (receivesTheQueryString(parameter)) {
+					anyParameter = true;
+				}
+				else {
+					requestNameOf(parameter).ifPresent(parameters::add);
+				}
+				declared.addAll(Arrays.asList(reflected[index].getAnnotationsByType(DomainName.class)));
+			}
+			RequestNames withoutMappings = new RequestNames(body, Set.copyOf(parameters), anyParameter, Map.of());
+			return withoutMappings.withMappings(withoutMappings.mappingsOf(declared, handler));
+		}
+
+		private RequestNames withMappings(Map<String, String> mappings) {
+			return new RequestNames(body, parameters, anyParameter, mappings);
+		}
+
+		private Map<String, String> mappingsOf(List<DomainName> declared, HandlerMethod handler) {
+			Map<String, String> mappings = new HashMap<>();
+			for (DomainName domainName : declared) {
+				if (!has(segmentsOf(domainName.target()))) {
+					throw new IllegalStateException("The target of @DomainName must be a name of the request of "
+							+ handler.getShortLogMessage() + ": " + domainName.target());
+				}
+				for (String origin : domainName.origin()) {
+					if (mappings.putIfAbsent(origin, domainName.target()) != null) {
+						throw new IllegalStateException("The origin of @DomainName must be mapped once in the request of "
+								+ handler.getShortLogMessage() + ": " + origin);
+					}
+				}
+			}
+			return Map.copyOf(mappings);
+		}
+
+		/** Whether the names, without positions, are a name of the request. */
+		private boolean has(List<String> names) {
+			return (body != null && isPathOf(body, names)) || isParameter(String.join(".", names));
+		}
+
+		private boolean isParameter(String name) {
+			return anyParameter || parameters.contains(name);
+		}
+
+		/** The name of the request for the name of the domain, or the name unchanged. */
+		String translate(String domainField) {
+			List<String> names = new ArrayList<>();
+			Deque<String> positions = new ArrayDeque<>();
+			for (String segment : domainField.split("\\.", -1)) {
+				Matcher matcher = SEGMENT.matcher(segment);
+				if (!matcher.matches()) {
+					return domainField;
+				}
+				names.add(matcher.group(1));
+				if (!matcher.group(2).isEmpty()) {
+					positions.add(matcher.group(2));
+				}
+			}
+			List<String> mapped = mapped(names, mappings);
+			if (mapped == names) {
 				return domainField;
 			}
-			names.add(matcher.group(1));
-			if (!matcher.group(2).isEmpty()) {
-				positions.add(matcher.group(2));
+			if (body != null) {
+				Optional<String> path = pathIn(body, mapped, new ArrayDeque<>(positions));
+				if (path.isPresent()) {
+					return path.get();
+				}
 			}
+			String parameter = String.join(".", mapped);
+			return positions.isEmpty() && isParameter(parameter) ? parameter : domainField;
 		}
-		List<String> mapped = mapped(names, mappingsOf(bodyType));
-		return pathIn(bodyType, mapped, positions).orElse(domainField);
+
+	}
+
+	/** Whether the parameter receives the whole query string ({@code @RequestParam Map}, without a name). */
+	private static boolean receivesTheQueryString(MethodParameter parameter) {
+		RequestParam requestParam = parameter.getParameterAnnotation(RequestParam.class);
+		return requestParam != null && Map.class.isAssignableFrom(parameter.getParameterType())
+				&& !StringUtils.hasText(requestParam.name()) && !StringUtils.hasText(requestParam.value());
+	}
+
+	/** The name of a parameter of the query string, the path or the headers, if the parameter is one. */
+	private static Optional<String> requestNameOf(MethodParameter parameter) {
+		RequestParam requestParam = parameter.getParameterAnnotation(RequestParam.class);
+		if (requestParam != null) {
+			return nameOf(parameter, requestParam.name(), requestParam.value());
+		}
+		PathVariable pathVariable = parameter.getParameterAnnotation(PathVariable.class);
+		if (pathVariable != null) {
+			return nameOf(parameter, pathVariable.name(), pathVariable.value());
+		}
+		RequestHeader requestHeader = parameter.getParameterAnnotation(RequestHeader.class);
+		if (requestHeader != null) {
+			return nameOf(parameter, requestHeader.name(), requestHeader.value());
+		}
+		return Optional.empty();
+	}
+
+	/** The name given in the annotation, or else the name of the parameter in the code, if it is known. */
+	private static Optional<String> nameOf(MethodParameter parameter, String name, String value) {
+		if (StringUtils.hasText(name)) {
+			return Optional.of(name);
+		}
+		if (StringUtils.hasText(value)) {
+			return Optional.of(value);
+		}
+		parameter.initParameterNameDiscovery(new DefaultParameterNameDiscoverer());
+		return Optional.ofNullable(parameter.getParameterName());
 	}
 
 	/** The names with their longest mapped beginning replaced by its target. */
@@ -115,33 +256,6 @@ final class DomainFieldNames {
 		return positions.isEmpty() ? Optional.of(path.toString()) : Optional.empty();
 	}
 
-	/** The mappings of the record of a body, from each origin to its target. */
-	private Map<String, String> mappingsOf(Type bodyType) {
-		Class<?> body = rawClassOf(bodyType);
-		return body == null ? Map.of() : mappingsByBody.computeIfAbsent(body, DomainFieldNames::readMappings);
-	}
-
-	/**
-	 * Reads the mappings of a record, checking that every target is a path of it and that no origin is
-	 * mapped twice.
-	 */
-	private static Map<String, String> readMappings(Class<?> body) {
-		Map<String, String> mappings = new HashMap<>();
-		for (DomainName domainName : body.getAnnotationsByType(DomainName.class)) {
-			if (!isPathOf(body, segmentsOf(domainName.target()))) {
-				throw new IllegalStateException("The target of @DomainName must be a path of " + body.getName()
-						+ ": " + domainName.target());
-			}
-			for (String origin : domainName.origin()) {
-				if (mappings.putIfAbsent(origin, domainName.target()) != null) {
-					throw new IllegalStateException(
-							"The origin of @DomainName must be mapped once in " + body.getName() + ": " + origin);
-				}
-			}
-		}
-		return Map.copyOf(mappings);
-	}
-
 	/** Whether the names are a path of the type, walking into the elements of its lists. */
 	private static boolean isPathOf(Type type, List<String> names) {
 		Type current = type;
@@ -169,18 +283,6 @@ final class DomainFieldNames {
 
 	private static List<String> segmentsOf(String path) {
 		return List.of(path.split("\\.", -1));
-	}
-
-	/** The type of the {@link RequestBody} of the handler that served the request, if it has one. */
-	private static Optional<Type> bodyTypeOf(HttpServletRequest request) {
-		if (request == null
-				|| !(request.getAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE) instanceof HandlerMethod handler)) {
-			return Optional.empty();
-		}
-		return Arrays.stream(handler.getMethodParameters())
-				.filter(parameter -> parameter.hasParameterAnnotation(RequestBody.class))
-				.map(MethodParameter::getGenericParameterType)
-				.findFirst();
 	}
 
 	private static Class<?> rawClassOf(Type type) {

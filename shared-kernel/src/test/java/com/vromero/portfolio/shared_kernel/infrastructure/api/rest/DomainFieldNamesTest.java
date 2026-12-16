@@ -5,10 +5,14 @@ import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
 
@@ -149,6 +153,97 @@ class DomainFieldNamesTest {
 	}
 
 	@Test
+	void translatesAMappedNameIntoAQueryParameter() {
+		// Given a request whose page is a parameter of the query string, named criteria.page by the domain
+		MockHttpServletRequest request = requestServedBy("search", MultiValueMap.class, Integer.class);
+
+		// When the domain name of the page is translated
+		String path = names.toRequestPath("criteria.page", request);
+
+		// Then it is named as the parameter
+		assertThat(path).isEqualTo("page");
+	}
+
+	@Test
+	void translatesAMappedNameIntoAParameterOfTheWholeQueryString() {
+		// Given a request that receives its sorts in the whole query string, mapped to sort
+		MockHttpServletRequest request = requestServedBy("search", MultiValueMap.class, Integer.class);
+
+		// When the domain name of the field of a sort is translated
+		String path = names.toRequestPath("criteria.sort.field", request);
+
+		// Then it is named as the parameter
+		assertThat(path).isEqualTo("sort");
+	}
+
+	@Test
+	void translatesAMappedNameIntoAPathVariable() {
+		// Given a request whose id is a variable of the path, named orderId by the domain
+		MockHttpServletRequest request = requestServedBy("get", UUID.class);
+
+		// When the domain name of the id is translated
+		String path = names.toRequestPath("orderId", request);
+
+		// Then it is named as the variable
+		assertThat(path).isEqualTo("id");
+	}
+
+	@Test
+	void translatesTheNamesOfTheBodyAndOfAParameterOfTheSameRequest() {
+		// Given a request with a variable of the path and a body, each with its mappings
+		MockHttpServletRequest request = requestServedBy("change", UUID.class, SampleRequest.class);
+
+		// When a name of each one is translated
+		// Then each one is named as in the request
+		assertThat(names.toRequestPath("orderId", request)).isEqualTo("id");
+		assertThat(names.toRequestPath("city", request)).isEqualTo("shippingAddress.city");
+	}
+
+	@Test
+	void translatesAMappingDeclaredOnTheParameterOfTheBody() {
+		// Given a request whose body declares its mapping on the parameter instead of its record
+		MockHttpServletRequest request = requestServedBy("price", PriceRequest.class);
+
+		// When the mapped name is translated
+		String path = names.toRequestPath("price", request);
+
+		// Then it is translated as if it were declared on the record
+		assertThat(path).isEqualTo("unitPrice");
+	}
+
+	@Test
+	void keepsATranslationThatTheParameterDoesNotHave() {
+		// Given a request whose page is a parameter, which has no parts
+		MockHttpServletRequest request = requestServedBy("page", Integer.class);
+
+		// When a name inside the page is translated
+		String path = names.toRequestPath("criteria.page.value", request);
+
+		// Then it is kept as the domain gives it
+		assertThat(path).isEqualTo("criteria.page.value");
+	}
+
+	@Test
+	void refusesATargetThatIsNotTheNameOfItsParameter() {
+		// Given a request whose parameter is mapped to a name that the request does not have
+		MockHttpServletRequest request = requestServedBy("wrongParameter", Integer.class);
+
+		// When a name is translated
+		// Then it is refused as a programming error
+		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("criteria.page", request));
+	}
+
+	@Test
+	void refusesAnOriginMappedInTheBodyAndInAParameter() {
+		// Given a request that maps the same domain name on its body and on a parameter
+		MockHttpServletRequest request = requestServedBy("twiceMappedInParameter", String.class, SampleRequest.class);
+
+		// When a name is translated
+		// Then it is refused as a programming error
+		assertThatIllegalStateException().isThrownBy(() -> names.toRequestPath("city", request));
+	}
+
+	@Test
 	void refusesATargetThatIsNotInTheBody() {
 		// Given a request mapped to a target that it does not have
 		MockHttpServletRequest request = requestServedBy("wrongTarget", WrongTargetRequest.class);
@@ -169,10 +264,10 @@ class DomainFieldNamesTest {
 	}
 
 	/** A request served by the given method of {@link SampleController}. */
-	private static MockHttpServletRequest requestServedBy(String method, Class<?> parameterType) {
+	private static MockHttpServletRequest requestServedBy(String method, Class<?>... parameterTypes) {
 		MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/v1/samples");
 		try {
-			HandlerMethod handler = new HandlerMethod(new SampleController(), method, parameterType);
+			HandlerMethod handler = new HandlerMethod(new SampleController(), method, parameterTypes);
 			request.setAttribute(HandlerMapping.BEST_MATCHING_HANDLER_ATTRIBUTE, handler);
 		}
 		catch (NoSuchMethodException exception) {
@@ -205,7 +300,37 @@ class DomainFieldNamesTest {
 	record TwiceMappedRequest(BigDecimal unitPrice, BigDecimal listPrice) {
 	}
 
+	record PriceRequest(BigDecimal unitPrice) {
+	}
+
 	static class SampleController {
+
+		public void search(
+				@RequestParam @DomainName(origin = "criteria.sort.field", target = "sort") MultiValueMap<String, String> params,
+				@RequestParam("page") @DomainName(origin = "criteria.page", target = "page") Integer page) {
+		}
+
+		public void get(@PathVariable("id") @DomainName(origin = "orderId", target = "id") UUID id) {
+		}
+
+		public void change(@PathVariable("id") @DomainName(origin = "orderId", target = "id") UUID id,
+				@RequestBody SampleRequest request) {
+		}
+
+		public void price(@RequestBody @DomainName(origin = "price", target = "unitPrice") PriceRequest request) {
+		}
+
+		public void page(@RequestParam("page") @DomainName(origin = "criteria.page", target = "page") Integer page) {
+		}
+
+		public void wrongParameter(
+				@RequestParam("page") @DomainName(origin = "criteria.page", target = "pages") Integer page) {
+		}
+
+		public void twiceMappedInParameter(
+				@RequestParam("city") @DomainName(origin = "city", target = "city") String city,
+				@RequestBody SampleRequest request) {
+		}
 
 		public void place(@RequestBody SampleRequest request) {
 		}

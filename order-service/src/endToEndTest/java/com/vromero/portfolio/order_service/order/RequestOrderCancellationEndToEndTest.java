@@ -32,6 +32,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderPro
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation.RequestOrderCancellationRequestMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
 /**
  * Use case: a customer requests the cancellation of an order, {@code POST /api/v1/orders/{id}/cancel}
@@ -184,6 +185,19 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is not found, naming the order
 		assertProblem(OrderProblemDetailMother.notFound(id, cancelPath(id)), problem);
+	}
+
+	@Test
+	void rejectsAnIdThatIsNotOfVersion4NamingTheVariableOfThePath() {
+		// Given a UUID that is not of version 4, as the ids of orders are
+		UUID id = IdMother.nonVersion4Value();
+
+		// When the cancellation of the order with that id is requested
+		ProblemDetail problem = rejected(cancel(id, "\"0\"", RequestOrderCancellationRequestMother.random()),
+				HttpStatus.BAD_REQUEST);
+
+		// Then it is rejected, naming the variable of the path
+		assertProblem(OrderProblemDetailMother.idNotVersion4(id, cancelPath(id)), problem);
 	}
 
 	private ResponseSpec cancel(UUID id, String ifMatch, RequestOrderCancellationRequest request) {

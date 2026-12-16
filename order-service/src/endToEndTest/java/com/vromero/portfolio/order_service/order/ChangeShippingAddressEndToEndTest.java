@@ -40,6 +40,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestc
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
 /**
  * Use case: a customer changes the shipping address of an order,
@@ -240,6 +241,19 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is not found, naming the order
 		assertProblem(OrderProblemDetailMother.notFound(id, shippingAddressPath(id)), problem);
+	}
+
+	@Test
+	void rejectsAnIdThatIsNotOfVersion4NamingTheVariableOfThePath() {
+		// Given a UUID that is not of version 4, as the ids of orders are
+		UUID id = IdMother.nonVersion4Value();
+
+		// When the address of the order with that id is changed
+		ProblemDetail problem = rejected(change(id, "\"0\"", ShippingAddressRequestMother.random()),
+				HttpStatus.BAD_REQUEST);
+
+		// Then it is rejected, naming the variable of the path
+		assertProblem(OrderProblemDetailMother.idNotVersion4(id, shippingAddressPath(id)), problem);
 	}
 
 	private ResponseSpec change(UUID id, String ifMatch, ShippingAddressRequest request) {
