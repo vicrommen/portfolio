@@ -18,6 +18,7 @@ Aggregates have a version that persistence checks before storing a change ([ADR-
   - An `If-Match` with an outdated version is rejected by persistence with `412 Precondition Failed` (`resource.version-conflict`, [ADR-0046](0046-api-error-responses.md)).
 - Requests that create a resource send no `If-Match`: there is no state to have read.
 - Reads accept `If-None-Match`: when it matches the ETag of the response, Spring MVC answers `304 Not Modified` without a body. No controller code is needed for it.
+- The results of a search carry no ETag, neither for the page nor for each item: a page is not a resource with a version, and the items carry no version in their body. A client that changes an item of a page gets it first (`GET`), to read its ETag ([ADR-0071](0071-search-query-string-syntax.md)).
 - The header errors are `ApiException`s ([ADR-0046](0046-api-error-responses.md)), and name the header in their `field`.
 
 ## Consequences
@@ -77,3 +78,4 @@ requestOrderCancellation.request(id, current.version().value(), request.reason()
 - [ADR-0046: API error responses](0046-api-error-responses.md)
 - [ADR-0047: REST API conventions](0047-rest-api-conventions.md)
 - [ADR-0043: Application service input and output](../../../architecture/application/0043-application-service-input-and-output.md)
+- [ADR-0071: Search query string syntax](0071-search-query-string-syntax.md)

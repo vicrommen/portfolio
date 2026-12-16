@@ -1,6 +1,6 @@
 # REST API
 
-How the microservices expose their use cases over HTTP: versioned paths, one controller per use case, one standard format for every error, versions as ETags and one JSON type per value.
+How the microservices expose their use cases over HTTP: versioned paths, one controller per use case, one standard format for every error, versions as ETags, searches in the query string and one JSON type per value.
 
 ## Endpoints, one per use case
 
@@ -12,6 +12,7 @@ Each use case of the order service is exposed by its own endpoint, under the maj
 |---|---|---|
 | Place an order | `POST /api/v1/orders` | `201` with `Location` and `ETag` |
 | Get an order | `GET /api/v1/orders/{id}` | `200` with `ETag`, or `304` with `If-None-Match` |
+| Search orders | `GET /api/v1/orders?status[eq]=PENDING&sort=createdAt,desc` | `200` with a page of orders, without `ETag` |
 | Change its shipping address | `PATCH /api/v1/orders/{id}/shipping-address` with `If-Match` | `200` with the new `ETag` |
 | Request its cancellation | `POST /api/v1/orders/{id}/cancel` with `If-Match` | `200` with the new `ETag` |
 
@@ -71,7 +72,7 @@ Each use case of the order service is exposed by its own endpoint, under the maj
     ./gradlew endToEndTest
     ```
 
-    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (31 cases), `GetOrderEndToEndTest` (5), `ChangeShippingAddressEndToEndTest` (19) and `RequestOrderCancellationEndToEndTest` (11).
+    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (31 cases), `GetOrderEndToEndTest` (5), `SearchOrdersEndToEndTest` (45), `ChangeShippingAddressEndToEndTest` (19) and `RequestOrderCancellationEndToEndTest` (11).
 
 ## Error responses (RFC 9457)
 
@@ -171,6 +172,72 @@ If-Match: "3"
 
    Expected: `BUILD SUCCESSFUL`. The report lists `ETagsTest` (among others, `requiresTheIfMatchHeader` and `rejectsAnIfMatchHeaderThatIsNotTheETagOfAVersion`, with a weak ETag, `*` and a list among its cases) and `ETaggedResponsesTest` (among others, `aReadOfTheSameVersionIsNotModified`).
 
+## Searches in the query string
+
+### Overview
+
+A search receives its filters, sorts and page in the query string, with one syntax for every endpoint of every microservice. A filter writes its operator next to its field, `createdAt[gte]=...`, so a range on one field or a list of values needs no other convention, and every filter must be met. The syntax is read once, in the shared kernel, into the criteria of the domain, which keeps applying its own rules: an endpoint only declares its parameters. Errors name the parameter as the client wrote it, operator included, and an unknown parameter is rejected instead of ignored, so a typo never answers a search without its filter.
+
+| Part | Syntax | Default |
+|---|---|---|
+| Filter | `field[operator]=value`: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `contains`, `in`, `nin`, `between` | none |
+| Several values | `status[in]=CONFIRMED&status[in]=CANCELLED`; `createdAt[between]=<from>,<to>` | |
+| Sort | `sort=field` or `sort=field,asc\|desc`, repeated in order | the id, ascending, always last |
+| Page | `page` (from `0`) and `size` (`1` to `100`) | `0` and `20` |
+
+### Where it is used
+
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/CriteriaQueryString.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/CriteriaQueryString.java): reads the query string into the criteria, and rejects a parameter that breaks the syntax.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/FilterParameter.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/FilterParameter.java): the only place that knows how a filter is written, to read it and to name it in an error.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/QueryStringBracketsCustomizer.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/QueryStringBracketsCustomizer.java): lets Tomcat accept the brackets unencoded, as `curl -g` sends them.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/search/SearchOrdersController.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/search/SearchOrdersController.java): a search endpoint.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/SearchOrdersEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/SearchOrdersEndToEndTest.java): every part of the syntax over a fixed set of orders, and every rejection.
+
+### How it is used
+
+- The controller receives the whole query string as a `MultiValueMap`, and `page` and `size` with their defaults, and passes them to `CriteriaQueryString.parse`. `@DomainName` on those parameters names the errors of the domain as the request does (`criteria.page` is `page`).
+- A syntax error (an unknown parameter, a filter without operator, an operator in capitals, a malformed sort) is `400` `request.invalid-format`, with the parameter in `field`.
+- The rules of the criteria and of the white list of the read repository (the fields, operators and values it accepts) are applied by the domain, with their own codes; a rejected filter is named as its parameter, `createdAt[lt]`.
+- The answer is the page of orders, with its total of items and pages, and without an ETag: a client gets an order before changing it.
+
+### How to verify
+
+1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`.
+2. Keep the current moment, `SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)`, and place two orders as in step 2 of [Endpoints](#how-to-verify), the second one a second later and with `"productName": "Wireless mouse"`.
+3. Search the orders placed since then, newest first, one per page (`-g` sends the brackets as they are):
+
+   ```bash
+   curl -g -i "http://localhost:8080/api/v1/orders?createdAt[gte]=$SINCE&sort=createdAt,desc&size=1"
+   ```
+
+   Expected: `200` without an `ETag`, with the `Wireless mouse` order in `items` and `"page":0,"size":1,"totalItems":2,"totalPages":2`.
+4. Ask for the second page, adding `&page=1`. Expected: the `Mechanical keyboard` order, with `"page":1`.
+5. Filter by a list of statuses, repeating the parameter:
+
+   ```bash
+   curl -g "http://localhost:8080/api/v1/orders?createdAt[gte]=$SINCE&status[in]=PENDING&status[in]=CANCELLED"
+   ```
+
+   Expected: both orders, `"totalItems":2`.
+6. Use an operator that the field does not support: `curl -g -i "http://localhost:8080/api/v1/orders?status[gt]=PENDING"`. Expected: `400` with `"code":"criteria.filter.operator-unsupported"`, `"field":"status[gt]"` and `"detail":"status[gt] must be one of [EQ, NE, IN, NIN], but was GT"`.
+7. Send an unknown parameter: `curl -g "http://localhost:8080/api/v1/orders?color=red"`. Expected: `400` with `"code":"request.invalid-format"` and `"field":"color"`.
+8. Run the unit tests of the syntax and of the errors (no Docker needed):
+
+   ```bash
+   cd shared-kernel
+   ./gradlew test --tests '*CriteriaQueryStringTest' --tests '*FilterParameterTest' --tests '*QueryStringBracketsCustomizerTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report lists cases such as `the two values of between, separated by a comma`, `a comma in the value of another operator, as part of the value` and `an operator in capitals`.
+9. Run the end-to-end tests of the search (Docker needed):
+
+   ```bash
+   cd order-service
+   ./gradlew endToEndTest --tests '*SearchOrdersEndToEndTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`, with 45 cases, such as `filtered, sorted and paged`, `sorted descending, ties by id`, `an unknown parameter` and `a filter with fewer values than its operator needs`.
+
 ## JSON types
 
 ### Overview
@@ -215,6 +282,8 @@ Every value of the APIs has one JSON type, in requests and responses alike. Deci
 - [ADR-0053: JSON types](../adrs/infrastructure/api/rest/0053-json-types.md)
 - [ADR-0026: Domain exceptions](../adrs/architecture/0026-domain-exceptions.md)
 - [ADR-0070: Domain names in request paths](../adrs/infrastructure/api/rest/0070-domain-names-in-request-paths.md)
+- [ADR-0071: Search query string syntax](../adrs/infrastructure/api/rest/0071-search-query-string-syntax.md)
+- [ADR-0039: Search criteria](../adrs/architecture/0039-search-criteria.md)
 - [ADR-0027: Public names in error messages](../adrs/architecture/0027-public-names-in-error-messages.md)
 - [ADR-0017: Shared kernel](../adrs/architecture/0017-shared-kernel.md)
 - [ADR-0064: Error ids and logging](../adrs/infrastructure/api/rest/0064-error-ids-and-logging.md)
