@@ -57,6 +57,19 @@ public class ApiRestAutoConfiguration {
 
 	}
 
+	/** Only in the microservices that are OAuth 2.0 resource servers. */
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(name = "org.springframework.security.oauth2.core.OAuth2AuthenticationException")
+	static class AuthenticationConfiguration {
+
+		@Bean
+		@ConditionalOnMissingBean
+		AuthenticationExceptionHandler authenticationExceptionHandler(Clock clock) {
+			return new AuthenticationExceptionHandler(clock);
+		}
+
+	}
+
 	/** Only in the microservices that use Spring's data access exceptions. */
 	@Configuration(proxyBeanMethods = false)
 	@ConditionalOnClass(name = "org.springframework.dao.DataIntegrityViolationException")

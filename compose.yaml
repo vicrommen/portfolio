@@ -22,10 +22,15 @@ services:
       - 'SPRING_DATASOURCE_URL=jdbc:postgresql://order-service-db:5432/order_service'
       - 'SPRING_DATASOURCE_USERNAME=${ORDER_SERVICE_DB_USER:?ORDER_SERVICE_DB_USER is not set, copy .env.example to .env}'
       - 'SPRING_DATASOURCE_PASSWORD=${ORDER_SERVICE_DB_PASSWORD:?ORDER_SERVICE_DB_PASSWORD is not set, copy .env.example to .env}'
+      # Tokens issued by Keycloak at its public URL (iss), whose keys are downloaded inside the network.
+      - 'SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8180/realms/portfolio'
+      - 'SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/portfolio/protocol/openid-connect/certs'
     ports:
       - '8080:8080'
     depends_on:
       order-service-db:
+        condition: service_healthy
+      keycloak:
         condition: service_healthy
 
   keycloak-db:
