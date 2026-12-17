@@ -18,6 +18,7 @@ Spring reuses a test context only when the test configuration is identical. Diff
 - The base class is annotated with `@SpringBootTest(webEnvironment = RANDOM_PORT)`, so subclasses test the application through its real HTTP port.
 - Container images are defined once, as plain names in a `ContainerImages` class of the test fixtures (`utils/containers/`), and used by both base classes and by the Testcontainers configuration of `bootTestRun`. The fixtures do not depend on Testcontainers, so the unit tests do not get it.
 - Tests must not modify shared infrastructure in a way that affects other tests (for example, dropping tables). How tests isolate their data is defined in [ADR-0052](0052-test-data-isolation.md).
+- Exception: an integration test of an adapter that needs only part of the application and an infrastructure that the rest of the suite does not use (for example, the security of the API against Keycloak) does not extend `AbstractIntegrationTest`. It loads only the slice under test (for example, `@WebMvcTest` with the controller and the security configuration), mocks what lies behind it, and declares its own container as a `static final` field started in a static initializer, with its image in `ContainerImages`. So the rest of the suite does not pay for that container, and the test does not start the database.
 
 ## Consequences
 
@@ -25,6 +26,7 @@ Spring reuses a test context only when the test configuration is identical. Diff
 - Subclasses can use different Spring configurations without paying for new containers.
 - Container versions are defined in a single place.
 - Tests share state in the same containers, so they must isolate their data ([ADR-0052](0052-test-data-isolation.md)).
+- A test that uses the exception starts its own container and Spring context, which costs extra time once per test class; it is reserved for infrastructure that no other test of the suite needs.
 
 ## Examples
 
@@ -44,6 +46,24 @@ public abstract class AbstractIntegrationTest {
 
 class CreateOrderTest extends AbstractIntegrationTest {
     // ...
+}
+```
+
+### Good: The exception, a slice with its own container
+
+```java
+@WebMvcTest(PlaceOrderController.class)
+@Import(SecurityConfiguration.class)
+class KeycloakAccessTokenIntegrationTest {
+
+    private static final PortfolioRealmContainer KEYCLOAK = new PortfolioRealmContainer();
+
+    static {
+        KEYCLOAK.start();
+    }
+
+    @MockitoBean
+    private PlaceOrder placeOrder;
 }
 ```
 
@@ -67,6 +87,7 @@ class CreateOrderWithFeatureTest {
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java)
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/containers/ContainerImages.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/containers/ContainerImages.java)
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/OrderServiceApplicationIntegrationTest.java)
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java): the exception, with its own Keycloak container.
 
 ## Related ADRs
 
