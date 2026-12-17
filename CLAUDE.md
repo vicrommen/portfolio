@@ -118,6 +118,15 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0070 - Domain names in request paths](docs/adrs/infrastructure/api/rest/0070-domain-names-in-request-paths.md)
 - [0071 - Search query string syntax](docs/adrs/infrastructure/api/rest/0071-search-query-string-syntax.md)
 
+##### infrastructure/security/oauth2
+
+- [0072 - Authentication with access tokens](docs/adrs/infrastructure/security/oauth2/0072-authentication-with-access-tokens.md)
+- [0073 - Access token contract](docs/adrs/infrastructure/security/oauth2/0073-access-token-contract.md)
+
+##### infrastructure/security/keycloak
+
+- [0074 - Keycloak realm as code](docs/adrs/infrastructure/security/keycloak/0074-keycloak-realm-as-code.md)
+
 ##### infrastructure/database
 
 - [0033 - Schema migrations with Flyway](docs/adrs/infrastructure/database/0033-schema-migrations-with-flyway.md)
@@ -142,6 +151,8 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0051 - End-to-end tests](docs/adrs/testing/0051-end-to-end-tests.md)
 - [0052 - Test data isolation](docs/adrs/testing/0052-test-data-isolation.md)
 - [0061 - Adapter tests against real infrastructure](docs/adrs/testing/0061-adapter-tests-against-real-infrastructure.md)
+- [0075 - Access tokens in end-to-end tests](docs/adrs/testing/0075-access-tokens-in-end-to-end-tests.md)
+- [0076 - Authentication tested for every endpoint](docs/adrs/testing/0076-authentication-tested-for-every-endpoint.md)
 
 ### order-service
 

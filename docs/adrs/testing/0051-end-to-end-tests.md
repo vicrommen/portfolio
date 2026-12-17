@@ -16,6 +16,7 @@ The shape of the API (paths, member names, types) is the contract, and it will b
 
 - Every use case exposed by an API has an end-to-end test class, `<UseCase>EndToEndTest`, in its own suite: `src/endToEndTest`, task `endToEndTest` ([ADR-0022](0022-separate-test-suites.md)). The integration suite keeps the tests of the adapters against their infrastructure.
 - They test the microservice alone, as a black box: the whole application on a random port, called through its real HTTP API, with its own infrastructure in Testcontainers (shared singleton containers, [ADR-0013](0013-shared-containers-for-integration-tests.md), in `AbstractEndToEndTest`) and the communications with other services mocked. No class of the service is mocked.
+- Requests are authenticated with access tokens that the tests sign themselves ([ADR-0075](0075-access-tokens-in-end-to-end-tests.md)): `client` sends the token of a new user, `anonymousClient` sends none, and a test whose behaviour depends on the user sends the token of that user. Missing and invalid tokens are not tested per use case, but once for every endpoint ([ADR-0076](0076-authentication-tested-for-every-endpoint.md)).
 - The data that a test needs before its request may be stored directly with the repositories of the service (its write ports) and the object mothers of the domain, as the test finds convenient. The API does not reach every state (a confirmed order, the orders of a given customer, a given moment of creation), and storing the data is a precondition of the test, not the behaviour under test: the request under test always goes through the API.
 - They test behaviour, not the contract. Requests are built with the request DTOs and their object mothers, and responses are read as the response DTOs and checked with their custom assertions ([ADR-0020](0020-object-mothers.md), [ADR-0021](0021-custom-assertions.md)). Each rejected request is a valid one with one value changed by a `with...` method of its mother.
 - They are exhaustive. Each class covers every behaviour a client can observe:
@@ -119,3 +120,5 @@ refactor: split the validation of the address
 - [ADR-0050: Request DTOs](../infrastructure/api/rest/0050-request-dtos.md)
 - [ADR-0052: Test data isolation](0052-test-data-isolation.md)
 - [ADR-0035: Repositories](../architecture/0035-repositories.md)
+- [ADR-0075: Access tokens in end-to-end tests](0075-access-tokens-in-end-to-end-tests.md)
+- [ADR-0076: Authentication tested for every endpoint](0076-authentication-tested-for-every-endpoint.md)
