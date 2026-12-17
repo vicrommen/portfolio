@@ -159,7 +159,7 @@ Containers are shared singletons: they start once per test run and are reused by
 - `@ServiceConnection` on the container fields makes Spring Boot configure the datasource connection from the running containers. No URLs, ports or credentials are written in test properties.
 - The base class starts the application on a random port (`@SpringBootTest(webEnvironment = RANDOM_PORT)`), so subclasses test it through its real HTTP interface.
 - Image versions live in `ContainerImages` and are used both by the tests and by `bootTestRun`. The PostgreSQL image is pinned (`postgres:18`), the same version used by the Docker Compose environment.
-- `./gradlew bootTestRun` runs the application locally with its containers. This is the day-to-day development workflow: one command starts the service with its infrastructure, with no database to install and no credentials to configure.
+- `./gradlew bootTestRun` runs the application locally with its containers. This is the day-to-day development workflow: one command starts the service with its infrastructure, with no database or identity provider to install and no credentials to configure. Keycloak is started before the application, because its URLs decide which auto-configurations of Spring Boot apply, and its URL is logged, since its port changes on every start.
 
 ### How to verify
 
@@ -171,7 +171,7 @@ Containers are shared singletons: they start once per test run and are reused by
    ./gradlew integrationTest --info | grep "Creating container for image"
    ```
 
-   Expected: one line per image (`postgres:18` and the `testcontainers/ryuk` cleanup container), regardless of how many test classes run.
+   Expected: one line per image (`postgres:18`, `quay.io/keycloak/keycloak:26.8` and the `testcontainers/ryuk` cleanup container), regardless of how many test classes run. Keycloak is started only by the test of its tokens, a slice of the application with its own container.
 
 3. Run the application locally with its Testcontainers infrastructure:
 
@@ -180,6 +180,48 @@ Containers are shared singletons: they start once per test run and are reused by
    ```
 
    In another terminal, `curl http://localhost:8080/actuator/health` returns `"status":"UP"`. Stop it with `Ctrl+C`.
+
+## Access tokens in tests
+
+### Overview
+
+Every request needs an access token. The end-to-end tests do not ask Keycloak for them: they sign their own, with a key generated for the run, and a small HTTP server publishes its public key, so the service validates every token with its real configuration (signature, type, issuer, audience and expiration). This way they also get the tokens that Keycloak never issues and that must be rejected: expired, for another service, from another issuer, an ID token, signed with another key, unsigned, signed with HMAC using the public key, or not a JWT.
+
+The rejections are not repeated in the test of each use case: one test discovers every endpoint of the running application, Actuator included, and checks each one without a token and with every invalid token. A new endpoint is tested without writing anything, and one made public by mistake fails until it is declared public in the test, by method and path.
+
+One integration test checks the other side: the tokens that a real Keycloak issues with the realm of the environment are accepted, and their subject is the user.
+
+### Where it is used
+
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/security/AccessTokenMother.java](../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/security/AccessTokenMother.java): valid tokens, and invalid ones, each a valid token with one value changed.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java) and [JwksServer.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/JwksServer.java): the server of the public key, a client with the token of a new user and a client without a token.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/infrastructure/security/AuthenticationEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/infrastructure/security/AuthenticationEndToEndTest.java) and [EndpointMother.java](../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/api/rest/EndpointMother.java): every endpoint, discovered from the application, against every invalid token.
+- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java): the tokens of a real Keycloak, against the controller with its use case mocked.
+
+### How it is used
+
+- The two clients of the end-to-end tests: `client` sends the token of a new user, created before each test, and `anonymousClient` sends none, for the tests that send their own token. A test whose behaviour depends on the user creates the token of that user, such as the customer of the order it places.
+- The dynamic tests are named after the endpoint and the token (`POST /api/v1/orders with a token expired`), and the test fails if it finds no protected endpoint.
+- The Keycloak test starts only the controller, the security and the error responses of the shared kernel, with its own container, instead of the whole application.
+
+### How to verify
+
+1. Make sure Docker is running.
+2. Run the end-to-end tests of authentication:
+
+   ```bash
+   cd order-service
+   ./gradlew endToEndTest --tests '*AuthenticationEndToEndTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`, with 55 cases: the 6 protected endpoints (`GET /actuator` and the five of the API) without a token and with each of the 8 invalid tokens, and the health of the service answering without one. The report in `build/reports/tests/endToEndTest/index.html` names each case, such as `PATCH /api/v1/orders/{id}/shipping-address with a token issued for another audience`.
+3. Run the test against a real Keycloak:
+
+   ```bash
+   ./gradlew integrationTest --tests '*KeycloakAccessTokenIntegrationTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`, with the tokens of `alice`, `admin` and `portfolio-service` accepted, each order placed for the subject of its token, and a request without a token rejected.
 
 ## Related ADRs
 
@@ -194,3 +236,5 @@ Containers are shared singletons: they start once per test run and are reused by
 - [ADR-0051: End-to-end tests](../adrs/testing/0051-end-to-end-tests.md)
 - [ADR-0052: Test data isolation](../adrs/testing/0052-test-data-isolation.md)
 - [ADR-0061: Adapter tests against real infrastructure](../adrs/testing/0061-adapter-tests-against-real-infrastructure.md)
+- [ADR-0075: Access tokens in end-to-end tests](../adrs/testing/0075-access-tokens-in-end-to-end-tests.md)
+- [ADR-0076: Authentication tested for every endpoint](../adrs/testing/0076-authentication-tested-for-every-endpoint.md)
