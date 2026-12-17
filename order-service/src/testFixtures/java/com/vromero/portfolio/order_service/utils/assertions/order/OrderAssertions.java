@@ -59,11 +59,13 @@ public final class OrderAssertions {
 	}
 
 	/**
-	 * The order is a newly placed one as stored: pending, at its first version, with the given lines
-	 * and shipping address, the total of its lines, no reasons, and created and updated at the same
-	 * moment.
+	 * The order is a newly placed one as stored: of the given customer, pending, at its first version,
+	 * with the given lines and shipping address, the total of its lines, no reasons, and created and
+	 * updated at the same moment.
 	 */
-	public static void assertStoredAsPlaced(OrderLines lines, Address shippingAddress, Order actual) {
+	public static void assertStoredAsPlaced(CustomerId customerId, OrderLines lines, Address shippingAddress,
+			Order actual) {
+		assertThat(actual.customerId()).isEqualTo(customerId);
 		assertThat(actual.status()).isEqualTo(OrderStatus.PENDING);
 		assertThat(actual.lines()).isEqualTo(lines);
 		assertThat(actual.total()).isEqualTo(lines.total());
