@@ -51,6 +51,9 @@ dependencies {
 			requireFeature('spring')
 		}
 	}
+	// Signed access tokens (JWT) for the end-to-end tests, with Nimbus, the library that validates them.
+	// Through Spring Security, which manages its version.
+	testFixturesApi libs.spring.security.oauth2.jose
 	// Expected error responses (ProblemDetail). Compile only: the suites that use them already have
 	// Spring MVC.
 	testFixturesCompileOnly libs.spring.web

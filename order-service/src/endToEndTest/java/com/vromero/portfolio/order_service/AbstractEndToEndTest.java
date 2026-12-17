@@ -7,16 +7,23 @@ import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTe
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
+import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
 
 /**
  * Base class for end-to-end tests (ADR-0051): the whole service on a random port, called through its
  * HTTP API by {@link #client}, with its own infrastructure in shared singleton containers (ADR-0052).
  * External services, when the service calls any, are mocked.
+ * <p>
+ * The identity provider (Keycloak) is one of them: the access tokens are signed by
+ * {@link AccessTokenMother}, and {@link JwksServer} serves their public keys to the service, which
+ * validates them as in production.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
@@ -25,8 +32,16 @@ public abstract class AbstractEndToEndTest {
 	@ServiceConnection
 	static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(ContainerImages.POSTGRES);
 
+	private static final JwksServer JWKS = JwksServer.start();
+
 	static {
 		Startables.deepStart(POSTGRES).join();
+	}
+
+	@DynamicPropertySource
+	static void identityProvider(DynamicPropertyRegistry registry) {
+		registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> AccessTokenMother.ISSUER);
+		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", JWKS::jwkSetUri);
 	}
 
 	@Autowired
