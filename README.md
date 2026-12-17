@@ -14,8 +14,9 @@ Each entry links to a page explaining how it is used in this repository and how 
 | Domain-Driven Design | Immutable aggregates, domain events, value objects, shared kernel, domain exceptions with error codes | order-service, shared-kernel | [Read more](docs/showcase/domain-driven-design.md) |
 | Java and Spring | Java 25 and virtual threads, Spring Boot 4, shared auto-configuration | order-service | [Read more](docs/showcase/java-and-spring.md) |
 | REST API | Versioned endpoints, one controller and one package per use case; standard error responses (RFC 9457) with error codes, error ids and the JSON path of the rejected value, translated from the names of the domain; resource versions as ETags with conditional requests (`If-Match`, `If-None-Match`); searches with filters, sorts and pages in the query string (`status[in]=CONFIRMED&sort=createdAt,desc`); one JSON type per value, with decimals as strings and no silent conversions | shared-kernel, order-service | [Read more](docs/showcase/rest-api.md) |
+| Security | OAuth 2.0 resource servers validating JWT access tokens (RFC 9068) issued by Keycloak: protected by default, only `at+jwt` signed with `RS256` for the audience of the service; the user taken from the token; `401` in the standard error format without telling why a token was rejected; Keycloak realm as code, with authorization code with PKCE, device flow and client credentials | shared-kernel, order-service, whole repository | [Read more](docs/showcase/security.md) |
 | Persistence | PostgreSQL with Spring Data JPA, Flyway migrations, optimistic locking, search criteria with a white list | order-service, shared-kernel | [Read more](docs/showcase/persistence.md) |
-| Testing | Separate unit, integration, end-to-end and architecture test suites, exhaustive end-to-end tests of every use case as a refactoring safety net, object mothers and custom assertions, Testcontainers | order-service, shared-kernel | [Read more](docs/showcase/testing.md) |
+| Testing | Separate unit, integration, end-to-end and architecture test suites, exhaustive end-to-end tests of every use case as a refactoring safety net, self-signed access tokens and the authentication of every endpoint tested automatically, object mothers and custom assertions, Testcontainers | order-service, shared-kernel | [Read more](docs/showcase/testing.md) |
 | Build and containers | Gradle version catalog, Docker multi-stage images, Docker Compose | order-service, whole repository | [Read more](docs/showcase/build-and-containers.md) |
 | Engineering practices | Architecture Decision Records | Whole repository | [Read more](docs/showcase/engineering-practices.md) |
 
@@ -23,8 +24,8 @@ Each entry links to a page explaining how it is used in this repository and how 
 
 | Module | Description |
 |---|---|
-| [order-service](order-service) | Order management service: Spring Boot 4, Java 25 with virtual threads, Testcontainers and a multi-stage Docker image. Its domain model contains the order aggregate, with its lifecycle, its domain events and its value objects (lines, prices, shipping address), and its application layer the use cases of placing an order, getting it, searching orders, changing their shipping address and requesting their cancellation. Placing, getting, searching, changing the shipping address and requesting the cancellation are exposed through a versioned REST API, with ETags. Orders are stored in PostgreSQL, with Flyway migrations, optimistic locking and searches by customer, status and creation date. |
-| [shared-kernel](shared-kernel) | Thin layer of building blocks shared by the Java microservices: base classes for aggregates, value objects, identifiers and money, operation results and domain events, shared validations, domain exceptions, search criteria and their translation to HQL, the Spring Boot auto-configuration shared by every microservice (such as the clock, the standard error responses of the REST APIs, their ETags and their JSON types), and the test and architecture fixtures reused by every microservice. |
+| [order-service](order-service) | Order management service: Spring Boot 4, Java 25 with virtual threads, Testcontainers and a multi-stage Docker image. Its domain model contains the order aggregate, with its lifecycle, its domain events and its value objects (lines, prices, shipping address), and its application layer the use cases of placing an order, getting it, searching orders, changing their shipping address and requesting their cancellation. Placing, getting, searching, changing the shipping address and requesting the cancellation are exposed through a versioned REST API, with ETags, authenticated with access tokens issued by Keycloak. Orders are stored in PostgreSQL, with Flyway migrations, optimistic locking and searches by customer, status and creation date. |
+| [shared-kernel](shared-kernel) | Thin layer of building blocks shared by the Java microservices: base classes for aggregates, value objects, identifiers and money, operation results and domain events, shared validations, domain exceptions, search criteria and their translation to HQL, the Spring Boot auto-configuration shared by every microservice (such as the clock, the standard error responses of the REST APIs, their ETags, their JSON types and their authentication with access tokens), and the test and architecture fixtures reused by every microservice. |
 
 ## Prerequisites
 
@@ -41,9 +42,13 @@ docker compose up -d --build
 curl http://localhost:8080/actuator/health
 ```
 
+Keycloak, which issues the access tokens of the APIs, answers at `http://localhost:8180`. To call an API, get a token as shown in [Security](docs/showcase/security.md#how-to-verify).
+
 Run a single microservice for development, with its infrastructure provided by Testcontainers:
 
 ```bash
 cd order-service
 ./gradlew bootTestRun
 ```
+
+It also starts Keycloak with the same realm, and logs its URL and the password of its users.

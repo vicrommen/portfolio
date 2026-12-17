@@ -32,11 +32,11 @@ Each use case of the order service is exposed by its own endpoint, under the maj
 
 ### How to verify
 
-1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`.
+1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`, and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). A token lasts five minutes: when a request answers `401` with `authentication.invalid-token`, get a new one.
 2. Place an order:
 
    ```bash
-   curl -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{
+   curl -i -X POST http://localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
      "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
                 "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2}],
      "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
@@ -45,12 +45,12 @@ Each use case of the order service is exposed by its own endpoint, under the maj
 
    Expected: `201` with `ETag: "0"`, a `Location` header with the URL of the order, and the order as `PENDING`, with a total of `"179.80"` EUR.
 3. Keep the URL of the order: `ORDER=<the value of Location>`.
-4. Read it: `curl -i $ORDER`. Expected: `200` with `ETag: "0"` and the same order.
-5. Read it again with the ETag you have: `curl -i $ORDER -H 'If-None-Match: "0"'`. Expected: `304` without a body.
+4. Read it: `curl -i $ORDER -H "Authorization: Bearer $TOKEN"`. Expected: `200` with `ETag: "0"` and the same order.
+5. Read it again with the ETag you have: `curl -i $ORDER -H "Authorization: Bearer $TOKEN" -H 'If-None-Match: "0"'`. Expected: `304` without a body.
 6. Change its shipping address, based on the version you read:
 
    ```bash
-   curl -i -X PATCH $ORDER/shipping-address -H 'Content-Type: application/json' -H 'If-Match: "0"' \
+   curl -i -X PATCH $ORDER/shipping-address -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'If-Match: "0"' \
      -d '{"line1": "Rue de Rivoli 10", "city": "Paris", "postalCode": "75001", "country": "FR"}'
    ```
 
@@ -58,7 +58,7 @@ Each use case of the order service is exposed by its own endpoint, under the maj
 7. Request its cancellation with the version you read before the change:
 
    ```bash
-   curl -i -X POST $ORDER/cancel -H 'Content-Type: application/json' -H 'If-Match: "0"' \
+   curl -i -X POST $ORDER/cancel -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'If-Match: "0"' \
      -d '{"cancellationReason": "Ordered by mistake"}'
    ```
 
@@ -98,6 +98,7 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiExceptionHandler.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiExceptionHandler.java): domain exceptions, HTTP protocol errors and Spring MVC errors, including JSON values of the wrong type, named by their path (`lines[0].productId`).
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainFieldNames.java) and [DomainName.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/DomainName.java): the translation of the names of the domain into the names of the request, declared on the record of each body (`PlaceOrderRequest`) or on the parameters of the handler.
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/PersistenceExceptionHandler.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/PersistenceExceptionHandler.java): version conflicts (412).
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/AuthenticationExceptionHandler.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/AuthenticationExceptionHandler.java): requests without a valid access token (401).
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java): registers the handlers in every servlet microservice.
 - [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/](../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest): unit tests of every translation.
 
@@ -107,6 +108,7 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 - The domain names each rejected value, with its position in a list (`lines[1].price`), and keeps that name apart from the reason. The record of the body declares only the paths that the domain names in another way, such as `@DomainName(origin = "lines.price", target = "lines.unitPrice")` or `@DomainName(origin = "city", target = "shippingAddress.city")`, and the handler translates the name keeping its positions. Neither the domain nor the requests change their names. The parameters of the query string, the path or the headers are mapped in the same way, with `@DomainName` on the parameter of the handler (`@DomainName(origin = "criteria.page", target = "page")`). Names without a mapping are kept as the domain gives them.
 - The handlers live in the `spring` feature of the shared kernel and are registered by an auto-configuration. Spring MVC, Spring's data access exceptions and Jackson are compile-only: each handler is only registered when its library is present, so the shared kernel adds no library to a microservice.
 - Only version conflicts are client errors among the persistence failures (412): a duplicated key or any other integrity violation is a 500, because identifiers are generated by the server and the client cannot fix it. No handler inspects database errors, so the shared kernel stays independent of the database.
+- A request without an access token, or with one that is not valid, is answered in the same format, with `401` and the codes `authentication.required` or `authentication.invalid-token`, although it is rejected by the security filters before Spring MVC (see [Security](security.md)).
 - The `errorId` is stamped with the application clock, and the error is logged with it: 5xx with the stack trace, 4xx in one line.
 
 ### How to verify
@@ -119,10 +121,10 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
    ```
 
    Expected: `BUILD SUCCESSFUL`. The report lists, among others, `answersAnInvalidValueWithBadRequestNamingTheField`, `namesAnInvalidValueAsTheBodyOfTheRequestDoes`, `answersAValueOfTheWrongTypeNamingItsJsonPath`, `answersAnUnexpectedExceptionWithoutExposingIt` and `answersAVersionConflictWithPreconditionFailed`, and `DomainFieldNamesTest` with `translatesAMappedNameKeepingItsPositions`, `translatesANameIntoAPathInsideAnotherMember`, `translatesAMappedNameIntoAQueryParameter`, `translatesTheNamesOfTheBodyAndOfAParameterOfTheSameRequest` and `keepsANameThatIsNeitherMappedNorInTheBody`.
-2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and place an order whose second line has a negative unit price:
+2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify), and place an order whose second line has a negative unit price:
 
    ```bash
-   curl -i -X POST http://localhost:8080/api/v1/orders -H 'Content-Type: application/json' -d '{
+   curl -i -X POST http://localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
      "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
                 "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2},
                {"productId": "7a1d4c2e-9b3f-4e6a-8c5d-0f1e2d3c4b5a", "productName": "Mouse",
@@ -202,12 +204,12 @@ A search receives its filters, sorts and page in the query string, with one synt
 
 ### How to verify
 
-1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`.
+1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`, and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). A token lasts five minutes: when a request answers `401` with `authentication.invalid-token`, get a new one.
 2. Keep the current moment, `SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)`, and place two orders as in step 2 of [Endpoints](#how-to-verify), the second one a second later and with `"productName": "Wireless mouse"`.
 3. Search the orders placed since then, newest first, one per page (`-g` sends the brackets as they are):
 
    ```bash
-   curl -g -i "http://localhost:8080/api/v1/orders?createdAt[gte]=$SINCE&sort=createdAt,desc&size=1"
+   curl -g -i "http://localhost:8080/api/v1/orders?createdAt[gte]=$SINCE&sort=createdAt,desc&size=1" -H "Authorization: Bearer $TOKEN"
    ```
 
    Expected: `200` without an `ETag`, with the `Wireless mouse` order in `items` and `"page":0,"size":1,"totalItems":2,"totalPages":2`.
@@ -215,12 +217,12 @@ A search receives its filters, sorts and page in the query string, with one synt
 5. Filter by a list of statuses, repeating the parameter:
 
    ```bash
-   curl -g "http://localhost:8080/api/v1/orders?createdAt[gte]=$SINCE&status[in]=PENDING&status[in]=CANCELLED"
+   curl -g "http://localhost:8080/api/v1/orders?createdAt[gte]=$SINCE&status[in]=PENDING&status[in]=CANCELLED" -H "Authorization: Bearer $TOKEN"
    ```
 
    Expected: both orders, `"totalItems":2`.
-6. Use an operator that the field does not support: `curl -g -i "http://localhost:8080/api/v1/orders?status[gt]=PENDING"`. Expected: `400` with `"code":"criteria.filter.operator-unsupported"`, `"field":"status[gt]"` and `"detail":"status[gt] must be one of [EQ, NE, IN, NIN], but was GT"`.
-7. Send an unknown parameter: `curl -g "http://localhost:8080/api/v1/orders?color=red"`. Expected: `400` with `"code":"request.invalid-format"` and `"field":"color"`.
+6. Use an operator that the field does not support: `curl -g -i "http://localhost:8080/api/v1/orders?status[gt]=PENDING" -H "Authorization: Bearer $TOKEN"`. Expected: `400` with `"code":"criteria.filter.operator-unsupported"`, `"field":"status[gt]"` and `"detail":"status[gt] must be one of [EQ, NE, IN, NIN], but was GT"`.
+7. Send an unknown parameter: `curl -g "http://localhost:8080/api/v1/orders?color=red" -H "Authorization: Bearer $TOKEN"`. Expected: `400` with `"code":"request.invalid-format"` and `"field":"color"`.
 8. Run the unit tests of the syntax and of the errors (no Docker needed):
 
    ```bash
@@ -289,3 +291,4 @@ Every value of the APIs has one JSON type, in requests and responses alike. Deci
 - [ADR-0064: Error ids and logging](../adrs/infrastructure/api/rest/0064-error-ids-and-logging.md)
 - [ADR-0068: REST adapter packages](../adrs/infrastructure/api/rest/0068-rest-adapter-packages.md)
 - [ADR-0069: One controller per use case](../adrs/infrastructure/api/rest/0069-one-controller-per-use-case.md)
+- [ADR-0072: Authentication with access tokens](../adrs/infrastructure/security/oauth2/0072-authentication-with-access-tokens.md)
