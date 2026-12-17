@@ -6,6 +6,7 @@ assertj = { prefer = "3.27.7" }
 archunit = { prefer = "1.5.1" }
 spring-boot = { prefer = "4.2.0" }
 spring-framework = { prefer = "7.1.0" }
+spring-security = { prefer = "7.2.0" }
 jackson = { prefer = "3.1.8" }
 jakarta-servlet = { prefer = "6.1.0" }
 # Used only by the shared kernel's own tests.
@@ -20,5 +21,9 @@ spring-boot-tomcat = { module = "org.springframework.boot:spring-boot-tomcat", v
 spring-webmvc = { module = "org.springframework:spring-webmvc", version.ref = "spring-framework" }
 spring-tx = { module = "org.springframework:spring-tx", version.ref = "spring-framework" }
 spring-test = { module = "org.springframework:spring-test", version.ref = "spring-framework" }
+spring-security-config = { module = "org.springframework.security:spring-security-config", version.ref = "spring-security" }
+spring-security-web = { module = "org.springframework.security:spring-security-web", version.ref = "spring-security" }
+spring-security-oauth2-resource-server = { module = "org.springframework.security:spring-security-oauth2-resource-server", version.ref = "spring-security" }
+spring-security-oauth2-jose = { module = "org.springframework.security:spring-security-oauth2-jose", version.ref = "spring-security" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
 jakarta-servlet-api = { module = "jakarta.servlet:jakarta.servlet-api", version.ref = "jakarta-servlet" }

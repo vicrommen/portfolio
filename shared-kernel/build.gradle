@@ -54,6 +54,9 @@ dependencies {
 	// Assertions for the JSON of the APIs (JsonAssertions). Compile only: the microservices that use them
 	// already have Jackson.
 	testFixturesCompileOnly libs.jackson.databind
+	// Mothers of the failures of authentication. Compile only: the microservices that use them already
+	// have Spring Security.
+	testFixturesCompileOnly libs.spring.security.oauth2.resource.server
 
 	architectureFixturesApi libs.archunit.junit5
 
@@ -72,6 +75,12 @@ dependencies {
 	springCompileOnly libs.jakarta.servlet.api
 	// Tomcat accepts the brackets of the filters of a search in the query string.
 	springCompileOnly libs.spring.boot.tomcat
+	// Authentication of the APIs with access tokens (JWT). Compile only, like Spring MVC: activated only
+	// in the microservices that are OAuth 2.0 resource servers.
+	springCompileOnly libs.spring.security.config
+	springCompileOnly libs.spring.security.web
+	springCompileOnly libs.spring.security.oauth2.resource.server
+	springCompileOnly libs.spring.security.oauth2.jose
 }
 
 testing {
@@ -93,6 +102,8 @@ testing {
 				implementation libs.spring.boot.jackson
 				implementation libs.jakarta.servlet.api
 				implementation libs.spring.boot.tomcat
+				implementation libs.spring.security.web
+				implementation libs.spring.security.oauth2.resource.server
 			}
 		}
 

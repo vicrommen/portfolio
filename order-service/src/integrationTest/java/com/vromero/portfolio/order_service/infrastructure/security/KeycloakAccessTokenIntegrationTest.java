@@ -17,20 +17,23 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.vromero.portfolio.order_service.order.application.place.PlaceOrder;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.place.PlaceOrderController;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiRestAutoConfiguration;
+import com.vromero.portfolio.shared_kernel.infrastructure.security.ApiSecurityAutoConfiguration;
+import com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfiguration;
 
 /**
  * The access tokens that Keycloak issues with the realm of the Compose environment are accepted by the
@@ -38,12 +41,15 @@ import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.Pl
  * <p>
  * Exception to ADR-0013: it does not extend {@code AbstractIntegrationTest}. It tests the security of
  * the API against a real Keycloak, its own container, with the use case mocked behind the controller,
- * so it starts neither the database nor the rest of the application. {@code POST /api/v1/orders} is the
+ * so it starts neither the database nor the rest of the application: only the controller and the
+ * security, error responses and clock that the shared kernel gives every microservice. {@code POST /api/v1/orders} is the
  * endpoint used, because it is the one that reads the subject of the token. Rejections of invalid
  * tokens, which Keycloak does not issue, are tested by the end-to-end tests.
  */
 @WebMvcTest(PlaceOrderController.class)
-@Import(SecurityConfiguration.class)
+@ImportAutoConfiguration({ ClockAutoConfiguration.class, ApiRestAutoConfiguration.class,
+		ApiSecurityAutoConfiguration.class })
+@AutoConfigureRestTestClient
 class KeycloakAccessTokenIntegrationTest {
 
 	private static final PortfolioRealmContainer KEYCLOAK = new PortfolioRealmContainer();
@@ -61,12 +67,9 @@ class KeycloakAccessTokenIntegrationTest {
 	@MockitoBean
 	private PlaceOrder placeOrder;
 
-	private final RestTestClient client;
-
+	/** Bound to MockMvc, with the JSON policy of the service (ADR-0053). */
 	@Autowired
-	KeycloakAccessTokenIntegrationTest(MockMvc mockMvc) {
-		this.client = RestTestClient.bindTo(mockMvc).build();
-	}
+	private RestTestClient client;
 
 	static Stream<Arguments> tokens() {
 		return Stream.of(

@@ -13,3 +13,10 @@ spring:
   # Migrations older than the last applied one are rejected (ADR-0034).
   flyway:
     out-of-order: false
+  # Access tokens (JWT) issued for this service: their audience (aud) must contain it. Where they come
+  # from (issuer-uri and jwk-set-uri) is set by each environment.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: order-service

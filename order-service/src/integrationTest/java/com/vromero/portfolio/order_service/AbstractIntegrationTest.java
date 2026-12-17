@@ -6,6 +6,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
@@ -27,6 +29,20 @@ public abstract class AbstractIntegrationTest {
 
 	static {
 		Startables.deepStart(POSTGRES).join();
+	}
+
+	/**
+	 * An identity provider that does not exist, only for the application to start: it validates access
+	 * tokens, so it needs to know where they come from. These tests send no token to its API, so nothing
+	 * is ever requested from this address.
+	 */
+	private static final String UNUSED_ISSUER = "http://identity-provider.unused/realms/portfolio";
+
+	@DynamicPropertySource
+	static void identityProvider(DynamicPropertyRegistry registry) {
+		registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> UNUSED_ISSUER);
+		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri",
+				() -> UNUSED_ISSUER + "/protocol/openid-connect/certs");
 	}
 
 	@Autowired

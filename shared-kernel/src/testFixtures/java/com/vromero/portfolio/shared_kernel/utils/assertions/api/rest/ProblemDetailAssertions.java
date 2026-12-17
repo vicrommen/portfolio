@@ -4,8 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.URI;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
@@ -33,6 +36,18 @@ public final class ProblemDetailAssertions {
 		actual.expectStatus().isEqualTo(expected.getStatus())
 				.expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON);
 		assertProblem(expected, actual.expectBody(ProblemDetail.class).returnResult().getResponseBody());
+	}
+
+	/**
+	 * The response rejects the request as unauthenticated: a 401 as {@code application/problem+json},
+	 * with the expected challenge in {@code WWW-Authenticate} and the expected problem as its body.
+	 */
+	public static void assertUnauthorized(String expectedChallenge, ProblemDetail expected,
+			ResponseEntity<ProblemDetail> actual) {
+		assertThat(actual.getStatusCode()).isEqualTo(HttpStatus.UNAUTHORIZED);
+		assertThat(actual.getHeaders().getFirst(HttpHeaders.WWW_AUTHENTICATE)).isEqualTo(expectedChallenge);
+		assertThat(actual.getHeaders().getContentType()).isEqualTo(MediaType.APPLICATION_PROBLEM_JSON);
+		assertProblem(expected, actual.getBody());
 	}
 
 	/**
