@@ -103,6 +103,8 @@ class AuthenticationEndToEndTest extends AbstractEndToEndTest {
 				named("issued by another issuer", AccessTokenMother.withIssuer("http://another-issuer.test/realms/portfolio")),
 				named("that is not an access token (an ID token)", AccessTokenMother.withType("JWT")),
 				named("signed with an unknown key", AccessTokenMother.signedWithAnotherKey()),
+				named("without a signature (algorithm none)", AccessTokenMother.withoutSignature()),
+				named("signed with HMAC using the public key", AccessTokenMother.signedWithHmacUsingThePublicKey()),
 				named("that is not a JWT", AccessTokenMother.malformedValue()));
 	}
 

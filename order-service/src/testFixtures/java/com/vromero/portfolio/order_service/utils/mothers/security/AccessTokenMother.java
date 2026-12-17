@@ -10,11 +10,14 @@ import com.nimbusds.jose.JOSEException;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
+import com.nimbusds.jose.PlainHeader;
+import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.RSASSASigner;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
+import com.nimbusds.jwt.PlainJWT;
 import com.nimbusds.jwt.SignedJWT;
 
 /**
@@ -88,6 +91,28 @@ public final class AccessTokenMother {
 	/** A token of a new user signed with a key that the service does not know. */
 	public static String signedWithAnotherKey() {
 		return sign(header(), claims(UUID.randomUUID(), "USER").build(), ANOTHER_KEY);
+	}
+
+	/** A token of a new user without a signature: its header declares the algorithm {@code none}. */
+	public static String withoutSignature() {
+		PlainHeader header = new PlainHeader.Builder().type(ACCESS_TOKEN_TYPE).build();
+		return new PlainJWT(header, claims(UUID.randomUUID(), "USER").build()).serialize();
+	}
+
+	/**
+	 * A token of a new user signed with a symmetric algorithm ({@code HS256}) whose secret is the public
+	 * key of the service, which anyone can download: the attack of the confusion of algorithms.
+	 */
+	public static String signedWithHmacUsingThePublicKey() {
+		JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.HS256).type(ACCESS_TOKEN_TYPE)
+				.keyID(KEY.getKeyID()).build();
+		try {
+			SignedJWT jwt = new SignedJWT(header, claims(UUID.randomUUID(), "USER").build());
+			jwt.sign(new MACSigner(KEY.toRSAPublicKey().getEncoded()));
+			return jwt.serialize();
+		} catch (JOSEException e) {
+			throw new IllegalStateException("The test access token could not be signed", e);
+		}
 	}
 
 	/** A value that is not a JWT. */

@@ -20,3 +20,6 @@ spring:
       resourceserver:
         jwt:
           audiences: order-service
+          # Only signatures with the private key of the issuer. Spring Boot's default, made explicit: a
+          # token without a signature (none) or signed with a symmetric algorithm (HS256) is rejected.
+          jws-algorithms: RS256
