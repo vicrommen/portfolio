@@ -27,15 +27,15 @@ import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
  * {@code portfolio-cli} also accepts the password grant, only in this container: its tokens are the
  * same as those of the device flow.
  */
-final class PortfolioRealmContainer extends GenericContainer<PortfolioRealmContainer> {
+public final class PortfolioRealmContainer extends GenericContainer<PortfolioRealmContainer> {
 
 	private static final Path REALM_FILE = Path.of("../keycloak/portfolio-realm.json");
 	private static final String REALM = "portfolio";
-	private static final String PASSWORD = "integration-test";
+	public static final String PASSWORD = "integration-test";
 	private static final int HTTP_PORT = 8080;
 	private static final int MANAGEMENT_PORT = 9000;
 
-	PortfolioRealmContainer() {
+	public PortfolioRealmContainer() {
 		super(DockerImageName.parse(ContainerImages.KEYCLOAK));
 		withCommand("start-dev", "--import-realm");
 		withCopyFileToContainer(MountableFile.forHostPath(REALM_FILE), "/opt/keycloak/data/import/portfolio-realm.json");
@@ -52,12 +52,12 @@ final class PortfolioRealmContainer extends GenericContainer<PortfolioRealmConta
 	}
 
 	/** Issuer ({@code iss}) of the tokens: the realm at the URL they are requested from. */
-	String issuerUri() {
+	public String issuerUri() {
 		return baseUrl() + "/realms/" + REALM;
 	}
 
 	/** Public keys of the realm (JWKS). */
-	String jwkSetUri() {
+	public String jwkSetUri() {
 		return issuerUri() + "/protocol/openid-connect/certs";
 	}
 
