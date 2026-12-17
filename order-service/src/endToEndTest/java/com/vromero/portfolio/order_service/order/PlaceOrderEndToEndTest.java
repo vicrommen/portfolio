@@ -41,6 +41,7 @@ import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
+import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.Order;
@@ -49,8 +50,10 @@ import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.place.PlaceOrderRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.CustomerIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
+import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
 /**
@@ -69,22 +72,28 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
-		// Given the request of an order with two lines, shipped to an address with every part
+		// Given a customer authenticated with an access token
+		CustomerId customerId = CustomerIdMother.random();
+		String accessToken = AccessTokenMother.ofUser(customerId.value());
+
+		// And the request of an order with two lines, shipped to an address with every part
 		OrderLines lines = OrderLinesMother.random();
 		Address shippingAddress = AddressMother.inSpain();
 
 		// When it is placed
-		EntityExchangeResult<OrderResponse> result = place(PlaceOrderRequestMother.from(lines, shippingAddress))
+		EntityExchangeResult<OrderResponse> result = place(PlaceOrderRequestMother.from(lines, shippingAddress),
+				accessToken)
 				.expectStatus().isCreated()
 				.expectHeader().valueEquals("ETag", "\"0\"")
 				.expectHeader().contentType(MediaType.APPLICATION_JSON)
 				.expectBody(OrderResponse.class)
 				.returnResult();
 
-		// Then it is stored as a new pending order, with the lines and the address of the request
+		// Then it is stored as a new pending order of the subject of the token, with the lines and the
+		// address of the request
 		OrderResponse response = result.getResponseBody();
 		Order stored = orderQueryRepository.findById(OrderId.of(response.id())).orElseThrow();
-		assertStoredAsPlaced(lines, shippingAddress, stored);
+		assertStoredAsPlaced(customerId, lines, shippingAddress, stored);
 
 		// And the response is the stored order, and points to it
 		assertRepresents(stored, response);
@@ -199,9 +208,15 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		return PlaceOrderRequestMother.from(OrderLinesMother.random(), AddressMother.inSpain());
 	}
 
+	/** Places the order as a new customer. */
 	private ResponseSpec place(PlaceOrderRequest request) {
+		return place(request, AccessTokenMother.random());
+	}
+
+	private ResponseSpec place(PlaceOrderRequest request, String accessToken) {
 		return client.post()
 				.uri(ORDERS)
+				.headers(headers -> headers.setBearerAuth(accessToken))
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(request)
 				.exchange();

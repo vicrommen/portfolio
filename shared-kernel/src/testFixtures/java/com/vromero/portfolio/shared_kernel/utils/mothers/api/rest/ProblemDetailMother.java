@@ -55,6 +55,21 @@ public final class ProblemDetailMother {
 		return ofField(HttpStatus.BAD_REQUEST, code, field, detail, instance);
 	}
 
+	/** A request sent without an access token. */
+	public static ProblemDetail authenticationRequired(String instance) {
+		return of(HttpStatus.UNAUTHORIZED, "authentication.required",
+				"An access token is required: send it in the Authorization header as Bearer <token>", instance);
+	}
+
+	/**
+	 * A request sent with an access token that is not valid, for any reason: the reason is not told to
+	 * the client.
+	 */
+	public static ProblemDetail invalidAccessToken(String instance) {
+		return of(HttpStatus.UNAUTHORIZED, "authentication.invalid-token",
+				"The access token is not valid: request a new one", instance);
+	}
+
 	/** A change of a resource sent without {@code If-Match} (ADR-0048). */
 	public static ProblemDetail ifMatchRequired(String instance) {
 		return ofField(HttpStatus.PRECONDITION_REQUIRED, "if-match.required", "If-Match",
