@@ -9,6 +9,8 @@ public final class ContainerImages {
 
 	public static final String POSTGRES = "postgres:18";
 
+	public static final String KEYCLOAK = "quay.io/keycloak/keycloak:26.8";
+
 	private ContainerImages() {
 	}
 

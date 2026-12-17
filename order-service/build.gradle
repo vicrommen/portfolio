@@ -85,6 +85,8 @@ testing {
 				implementation libs.spring.boot.starter.security.test
 				implementation libs.spring.boot.starter.webmvc.test
 				implementation libs.spring.boot.testcontainers
+				// Containers without a module of their own, such as Keycloak
+				implementation libs.testcontainers
 				implementation libs.testcontainers.junit.jupiter
 				implementation libs.testcontainers.postgresql
 			}
