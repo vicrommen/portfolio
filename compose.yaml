@@ -46,7 +46,11 @@ services:
   keycloak:
     # Keycloak publishes no tag per major version: the minor version is the widest one (ADR-0010).
     image: 'quay.io/keycloak/keycloak:26.8'
-    command: ['start-dev']
+    # The realm is imported only if it does not exist: apply a change of its file with
+    # `docker compose down -v`.
+    command: ['start-dev', '--import-realm']
+    volumes:
+      - './keycloak:/opt/keycloak/data/import:ro'
     environment:
       - 'KC_DB=postgres'
       - 'KC_DB_URL=jdbc:postgresql://keycloak-db:5432/keycloak'
@@ -58,6 +62,11 @@ services:
       # reach Keycloak at keycloak:8080 inside the network.
       - 'KC_HOSTNAME=http://localhost:8180'
       - 'KC_HEALTH_ENABLED=true'
+      # Placeholders of the realm file (keycloak/portfolio-realm.json)
+      - 'KEYCLOAK_REALM_ADMIN_PASSWORD=${KEYCLOAK_REALM_ADMIN_PASSWORD:?KEYCLOAK_REALM_ADMIN_PASSWORD is not set, copy .env.example to .env}'
+      - 'KEYCLOAK_REALM_ALICE_PASSWORD=${KEYCLOAK_REALM_ALICE_PASSWORD:?KEYCLOAK_REALM_ALICE_PASSWORD is not set, copy .env.example to .env}'
+      - 'KEYCLOAK_REALM_BOB_PASSWORD=${KEYCLOAK_REALM_BOB_PASSWORD:?KEYCLOAK_REALM_BOB_PASSWORD is not set, copy .env.example to .env}'
+      - 'KEYCLOAK_PORTFOLIO_SERVICE_CLIENT_SECRET=${KEYCLOAK_PORTFOLIO_SERVICE_CLIENT_SECRET:?KEYCLOAK_PORTFOLIO_SERVICE_CLIENT_SECRET is not set, copy .env.example to .env}'
     ports:
       - '8180:8080'
     healthcheck:
