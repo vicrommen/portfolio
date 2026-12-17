@@ -8,9 +8,11 @@ Accepted
 
 Container images referenced with the `latest` tag change without notice when a new version is published. This makes environments non-reproducible and can introduce incompatibilities; for example, `postgres:latest` moved to a PostgreSQL version that Flyway had not been verified with.
 
+The opposite extreme, an exact patch version, never receives security fixes unless someone upgrades it by hand. Not every image publishes a tag per major version: Keycloak only publishes `26.8`, not `26`.
+
 ## Decision
 
-- Infrastructure images are referenced with an explicit major version tag (for example, `postgres:18`), never with `latest`.
+- Images use the newest stable version through the widest floating tag that does not cross a major version (`postgres:18`; `keycloak:26.8` when the image publishes no major tag), so security patches are received with `docker compose pull`. Never `latest`, never an exact patch version.
 - The same image version is used in the Compose development environment and in Testcontainers, so tests run against the same version as the local environment. In tests, image versions are defined once in a `ContainerImages` class.
 - Upgrading an image version is a deliberate change applied to both places at once.
 
@@ -18,7 +20,7 @@ Container images referenced with the `latest` tag change without notice when a n
 
 - Environments and tests are reproducible over time.
 - Upgrades are explicit and can be tested before being adopted.
-- Minor and patch updates within the pinned major version are still received.
+- Security patches are received without changing any file: minor and patch updates within the major version (or within the minor version, when the image has no major tag).
 - Versions must be reviewed and upgraded manually.
 
 ## Examples
@@ -34,11 +36,25 @@ Container images referenced with the `latest` tag change without notice when a n
 static final DockerImageName POSTGRES = DockerImageName.parse("postgres:18");
 ```
 
-### Bad: Floating tag
+### Good: The widest tag that an image publishes within its major version
+
+```yaml
+  keycloak:
+    image: 'quay.io/keycloak/keycloak:26.8'   # no 26 tag exists
+```
+
+### Bad: A tag that crosses major versions
 
 ```yaml
   order-service-db:
     image: 'postgres:latest'
+```
+
+### Bad: An exact patch version
+
+```yaml
+  order-service-db:
+    image: 'postgres:18.1'   # never receives security fixes
 ```
 
 ## Real world examples

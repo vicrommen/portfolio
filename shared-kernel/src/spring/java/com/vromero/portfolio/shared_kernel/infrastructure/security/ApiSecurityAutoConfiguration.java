@@ -7,6 +7,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication.Type;
 import org.springframework.context.annotation.Bean;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
@@ -39,7 +40,10 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 		"org.springframework.web.servlet.HandlerExceptionResolver" })
 public class ApiSecurityAutoConfiguration {
 
-	/** Endpoints that answer without an access token: the health of the service and its groups. */
+	/**
+	 * Paths that answer a {@code GET} without an access token: the health of the service and its groups
+	 * (ADR-0072). Any other method on them needs one.
+	 */
 	private static final String[] PUBLIC = { "/actuator/health", "/actuator/health/**" };
 
 	/**
@@ -68,7 +72,7 @@ public class ApiSecurityAutoConfiguration {
 	SecurityFilterChain apiSecurityFilterChain(HttpSecurity http, ApiAuthenticationEntryPoint entryPoint) {
 		return http
 				.authorizeHttpRequests(requests -> requests
-						.requestMatchers(PUBLIC).permitAll()
+						.requestMatchers(HttpMethod.GET, PUBLIC).permitAll()
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(resourceServer -> resourceServer
 						.authenticationEntryPoint(entryPoint)
