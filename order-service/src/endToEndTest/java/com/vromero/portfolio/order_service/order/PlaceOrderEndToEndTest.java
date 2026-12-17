@@ -208,11 +208,16 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		return PlaceOrderRequestMother.from(OrderLinesMother.random(), AddressMother.inSpain());
 	}
 
-	/** Places the order as a new customer. */
+	/** Places the order as the new user of the test. */
 	private ResponseSpec place(PlaceOrderRequest request) {
-		return place(request, AccessTokenMother.random());
+		return client.post()
+				.uri(ORDERS)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(request)
+				.exchange();
 	}
 
+	/** Places the order as the user of the given access token. */
 	private ResponseSpec place(PlaceOrderRequest request, String accessToken) {
 		return client.post()
 				.uri(ORDERS)

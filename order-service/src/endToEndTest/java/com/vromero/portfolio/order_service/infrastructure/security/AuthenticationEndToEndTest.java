@@ -70,13 +70,13 @@ class AuthenticationEndToEndTest extends AbstractEndToEndTest {
 	void theHealthOfTheServiceAnswersWithoutAnAccessToken() {
 		// When the health of the service is requested without an access token
 		// Then it answers, for the probes of the platform
-		client.get().uri(HEALTH).exchange().expectStatus().isOk();
+		anonymousClient.get().uri(HEALTH).exchange().expectStatus().isOk();
 	}
 
 	private void rejectsWithoutAnAccessToken(Endpoint endpoint) {
 		// Given a request to the endpoint without an access token
 		// When it is sent
-		ResponseSpec response = client.method(endpoint.method()).uri(endpoint.uri()).exchange();
+		ResponseSpec response = anonymousClient.method(endpoint.method()).uri(endpoint.uri()).exchange();
 
 		// Then it is rejected as unauthenticated, asking for a bearer token
 		response.expectHeader().valueEquals(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
@@ -86,7 +86,7 @@ class AuthenticationEndToEndTest extends AbstractEndToEndTest {
 	private void rejectsAnInvalidAccessToken(Endpoint endpoint, String accessToken) {
 		// Given a request to the endpoint with an access token that is not valid
 		// When it is sent
-		ResponseSpec response = client.method(endpoint.method())
+		ResponseSpec response = anonymousClient.method(endpoint.method())
 				.uri(endpoint.uri())
 				.headers(headers -> headers.setBearerAuth(accessToken))
 				.exchange();
