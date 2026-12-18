@@ -12,7 +12,7 @@ HQL works on the mapped entities and Hibernate validates it, but it only covers 
 
 - Queries are written in HQL by default: Spring Data derived methods, `@Query`, or HQL built by the adapter.
 - Native SQL is allowed when it uses a feature of the database that HQL cannot express, or cannot express in a way that uses an index: for example, `jsonb` operators (`@>`), full-text search, recursive CTEs, window functions or `ON CONFLICT`. A comment next to the query explains why it is native.
-- Values are always bound as parameters, never concatenated. Dynamic parts of the query (columns, sort order) only come from a white list ([ADR-0062](0062-search-field-white-lists.md)).
+- Values are always bound as parameters, never concatenated. Dynamic parts of the query (columns, sort order) only come from a white list ([ADR-0062](../../architecture/application/0062-search-field-white-lists.md)).
 - Native queries only live in the adapters. Their result is mapped to the entity, and then to the aggregate with its mapper ([ADR-0037](0037-persistence-mappers.md)), or to a projection of the adapter. Raw rows never leave the adapter.
 - Every native query is covered by an integration test against the real database ([ADR-0061](../../testing/0061-adapter-tests-against-real-infrastructure.md)), since nothing validates it at startup.
 

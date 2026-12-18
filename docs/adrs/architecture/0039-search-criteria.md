@@ -18,9 +18,9 @@ Aggregates have to be listed with filters, ordered and paginated. A query method
   - `Page<T>`: items, page, size and total number of items.
 - Every filter must be met (AND). Pages start at 0. The size is between 1 and 100, and `IN` and `NIN` take at most 100 values, so a single search cannot return or scan a whole table.
 - A criteria with an invalid shape is rejected with subclasses of `InvalidValueException` ([ADR-0026](0026-domain-exceptions.md)). The rules of every value reuse the shared exceptions (for example, a missing or blank field is `value.blank`), named after the part (`criteria.filter.field`). Only the rules of the search have their own `criteria.*` codes: a negative page (`criteria.page.negative`), a size out of range (`criteria.size.out-of-range`) and a wrong number of values for an operator (`criteria.filter.values-count`).
-- A rejection of a filter, by its own rules or by the white list of the adapter ([ADR-0062](../infrastructure/database/0062-search-field-white-lists.md)), is an `InvalidFilterException`: it wraps the rejection, keeping its code, name and reason, and tells the field and the operator of the filter, so that callers can tell which filter was rejected (for example, `createdAt LT` among two filters on `createdAt`).
+- A rejection of a filter, by its own rules or by the white list of the adapter ([ADR-0062](application/0062-search-field-white-lists.md)), is an `InvalidFilterException`: it wraps the rejection, keeping its code, name and reason, and tells the field and the operator of the filter, so that callers can tell which filter was rejected (for example, `createdAt LT` among two filters on `createdAt`).
 - Each `<Aggregate>QueryRepository` exposes `Page<Aggregate> search(Criteria)` and documents in its Javadoc the fields and operators it supports.
-- The fields a search may use are declared in a white list next to the adapter ([ADR-0062](../infrastructure/database/0062-search-field-white-lists.md)), and the order of the results is made stable ([ADR-0063](../infrastructure/database/0063-stable-search-order.md)).
+- The fields a search may use are declared in a white list next to the adapter ([ADR-0062](application/0062-search-field-white-lists.md)), and the order of the results is made stable ([ADR-0063](../infrastructure/database/0063-stable-search-order.md)).
 - The paging types of Spring Data (`Pageable`, `Page`) are not used.
 - A REST API receives a search in its query string, with the syntax of [ADR-0071](../infrastructure/api/rest/0071-search-query-string-syntax.md).
 
@@ -69,6 +69,6 @@ public interface OrderQueryRepository {
 - [ADR-0017: Shared kernel](0017-shared-kernel.md)
 - [ADR-0026: Domain exceptions](0026-domain-exceptions.md)
 - [ADR-0035: Repositories](0035-repositories.md)
-- [ADR-0062: Search field white lists](../infrastructure/database/0062-search-field-white-lists.md)
+- [ADR-0062: Search field white lists](application/0062-search-field-white-lists.md)
 - [ADR-0063: Stable search order](../infrastructure/database/0063-stable-search-order.md)
 - [ADR-0071: Search query string syntax](../infrastructure/api/rest/0071-search-query-string-syntax.md)

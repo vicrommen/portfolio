@@ -171,6 +171,6 @@ Aggregates are listed with filters, sorts and pages through a single `search(Cri
 - [ADR-0037: Persistence mappers](../adrs/infrastructure/database/0037-persistence-mappers.md)
 - [ADR-0038: Native queries](../adrs/infrastructure/database/0038-native-queries.md)
 - [ADR-0041: Spring Data repositories](../adrs/infrastructure/database/0041-spring-data-repositories.md)
-- [ADR-0062: Search field white lists](../adrs/infrastructure/database/0062-search-field-white-lists.md)
+- [ADR-0062: Search field white lists](../adrs/architecture/application/0062-search-field-white-lists.md)
 - [ADR-0063: Stable search order](../adrs/infrastructure/database/0063-stable-search-order.md)
 - [ADR-0066: Database naming](../adrs/infrastructure/database/0066-database-naming.md)

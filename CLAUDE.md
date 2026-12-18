@@ -91,6 +91,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0042 - Application services](docs/adrs/architecture/application/0042-application-services.md)
 - [0043 - Application service input and output](docs/adrs/architecture/application/0043-application-service-input-and-output.md)
 - [0044 - Transactional application services](docs/adrs/architecture/application/0044-transactional-application-services.md)
+- [0062 - Search field white lists](docs/adrs/architecture/application/0062-search-field-white-lists.md)
 - [0065 - Domain enums as application input](docs/adrs/architecture/application/0065-domain-enums-as-application-input.md)
 
 #### infrastructure
@@ -134,7 +135,6 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0037 - Persistence mappers](docs/adrs/infrastructure/database/0037-persistence-mappers.md)
 - [0038 - Native queries](docs/adrs/infrastructure/database/0038-native-queries.md)
 - [0041 - Spring Data repositories](docs/adrs/infrastructure/database/0041-spring-data-repositories.md)
-- [0062 - Search field white lists](docs/adrs/infrastructure/database/0062-search-field-white-lists.md)
 - [0063 - Stable search order](docs/adrs/infrastructure/database/0063-stable-search-order.md)
 - [0066 - Database naming](docs/adrs/infrastructure/database/0066-database-naming.md)
 

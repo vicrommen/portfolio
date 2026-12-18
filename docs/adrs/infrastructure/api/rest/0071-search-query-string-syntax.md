@@ -23,7 +23,7 @@ The syntax must say which operator each filter uses, allow several filters on th
 - The controller receives the whole query string as a `@RequestParam MultiValueMap<String, String>`, and `page` and `size` as `@RequestParam int` with their defaults. It maps the names of the domain to them with `@DomainName` on those parameters ([ADR-0070](0070-domain-names-in-request-paths.md)): `criteria.page` to `page`, `criteria.size` to `size` and `criteria.sort.field` to `sort`.
 - Errors ([ADR-0046](0046-api-error-responses.md)):
   - A parameter that breaks the syntax (unknown, a filter without operator, an unknown operator or one in capitals, a malformed sort) is rejected by the parser with `400` `request.invalid-format`, naming the parameter as it was sent in `field`: `status[EQ]`, `color`, `sort`.
-  - The rules of the criteria (the number of values of an operator, the page, the size) and those of the white list of the adapter (the fields, operators and values it accepts, [ADR-0062](../../database/0062-search-field-white-lists.md)) are left to the domain, which rejects them with their own codes. A rejected filter is named as its parameter (`createdAt[lt]`), so that it is told apart from another filter on the same field.
+  - The rules of the criteria (the number of values of an operator, the page, the size) and those of the white list of the adapter (the fields, operators and values it accepts, [ADR-0062](../../../architecture/application/0062-search-field-white-lists.md)) are left to the domain, which rejects them with their own codes. A rejected filter is named as its parameter (`createdAt[lt]`), so that it is told apart from another filter on the same field.
 - The brackets are accepted without encoding, as `curl -g` and people typing URLs send them: `QueryStringBracketsCustomizer` lets Tomcat accept `[` and `]` in the query string, and `ApiRestAutoConfiguration` registers it in every microservice that runs on Tomcat.
 - The answer is `200` with a `PageResponse` of the responses of the items, without an `ETag` ([ADR-0048](0048-etags-and-conditional-requests.md)).
 
@@ -102,7 +102,7 @@ public PageResponse<OrderResponse> search(@RequestParam(required = false) String
 - [ADR-0046: API error responses](0046-api-error-responses.md)
 - [ADR-0047: REST API conventions](0047-rest-api-conventions.md)
 - [ADR-0048: ETags and conditional requests](0048-etags-and-conditional-requests.md)
-- [ADR-0062: Search field white lists](../../database/0062-search-field-white-lists.md)
+- [ADR-0062: Search field white lists](../../../architecture/application/0062-search-field-white-lists.md)
 - [ADR-0063: Stable search order](../../database/0063-stable-search-order.md)
 - [ADR-0070: Domain names in request paths](0070-domain-names-in-request-paths.md)
 - [ADR-0057: Shared Spring Boot configuration](../../../architecture/0057-shared-spring-boot-configuration.md)
