@@ -3,7 +3,7 @@ package com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql;
 import java.util.Map;
 
 /**
- * A search translated to HQL by {@link HqlSearch}: the query of the page, the query of the total
+ * A search translated to HQL by {@link HqlCriteriaTranslator}: the query of the page, the query of the total
  * number of items, the parameters both of them bind, and the range of the page, to apply with
  * {@code setFirstResult} and {@code setMaxResults}.
  */
