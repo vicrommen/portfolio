@@ -69,6 +69,9 @@ dependencies {
 	// Payloads of the events of the outbox, compared as JSON. Compile only: the suites that use them
 	// already have Jackson.
 	testFixturesCompileOnly libs.jackson.databind
+	// The events of the outbox are Spring Data entities (Persistable). Compile only: the suites that use
+	// them already have Spring Data JPA.
+	testFixturesCompileOnly libs.spring.data.commons
 }
 
 // Test suites (ADR-0022): each one has its own source folder and Gradle task.

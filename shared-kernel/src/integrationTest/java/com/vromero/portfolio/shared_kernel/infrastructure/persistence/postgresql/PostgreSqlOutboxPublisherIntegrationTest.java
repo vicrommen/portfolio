@@ -1,0 +1,170 @@
+package com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.vromero.portfolio.shared_kernel.AbstractIntegrationTest;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.id.Uuid;
+
+@Import(PostgreSqlOutboxPublisherIntegrationTest.Mappers.class)
+class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
+
+	/** An event of a sample aggregate, with a mapper. */
+	record SampleCreated(UUID sampleId, Instant occurredAt) implements DomainEvent {
+	}
+
+	/** Another event of the same aggregate, with its own mapper. */
+	record SampleRenamed(UUID sampleId, String name, Instant occurredAt) implements DomainEvent {
+	}
+
+	/** An event without a mapper. */
+	record SampleDeleted(UUID sampleId, Instant occurredAt) implements DomainEvent {
+	}
+
+	@TestConfiguration
+	static class Mappers {
+
+		@Bean
+		OutboxEventMapper<SampleCreated> sampleCreatedMapper() {
+			return mapper(SampleCreated.class, event -> new OutboxEventEntity("sample", event.sampleId(),
+					"sample.created.v1", "{\"sampleId\": \"" + event.sampleId() + "\"}", event.occurredAt()));
+		}
+
+		@Bean
+		OutboxEventMapper<SampleRenamed> sampleRenamedMapper() {
+			return mapper(SampleRenamed.class, event -> new OutboxEventEntity("sample", event.sampleId(),
+					"sample.renamed.v1", "{\"name\": \"" + event.name() + "\"}", event.occurredAt()));
+		}
+
+	}
+
+	@Autowired
+	private OutboxPublisher outboxPublisher;
+
+	@Autowired
+	private OutboxEventJpaRepository outboxEventJpaRepository;
+
+	@Autowired
+	private TransactionTemplate transaction;
+
+	@Test
+	void storesTheEventAsItsMapperTranslatesIt() {
+		// Given an event of a sample aggregate
+		SampleCreated event = new SampleCreated(Uuid.generate(), now());
+
+		// When it is published in a transaction
+		transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+
+		// Then the row its mapper translated it into is stored, with a version 4 id
+		List<OutboxEventEntity> stored = storedFor(event.sampleId());
+		assertThat(stored).hasSize(1);
+		OutboxEventEntity row = stored.getFirst();
+		assertThat(row.getId().version()).isEqualTo(4);
+		assertThat(row.getAggregateType()).isEqualTo("sample");
+		assertThat(row.getAggregateId()).isEqualTo(event.sampleId());
+		assertThat(row.getType()).isEqualTo("sample.created.v1");
+		assertThat(row.getPayload()).isEqualTo("{\"sampleId\": \"" + event.sampleId() + "\"}");
+		assertThat(row.getOccurredAt()).isEqualTo(event.occurredAt());
+	}
+
+	@Test
+	void translatesEachEventWithTheMapperOfItsType() {
+		// Given two events of different types of the same aggregate
+		UUID sampleId = Uuid.generate();
+		SampleCreated created = new SampleCreated(sampleId, now());
+		SampleRenamed renamed = new SampleRenamed(sampleId, "renamed", now());
+
+		// When both are published in a transaction
+		transaction.executeWithoutResult(status -> {
+			outboxPublisher.publish(created);
+			outboxPublisher.publish(renamed);
+		});
+
+		// Then each is stored as the mapper of its type translates it
+		assertThat(storedFor(sampleId)).extracting(OutboxEventEntity::getType)
+				.containsExactlyInAnyOrder("sample.created.v1", "sample.renamed.v1");
+	}
+
+	@Test
+	void rejectsAnEventWithoutAMapper() {
+		// Given an event that no mapper translates
+		SampleDeleted event = new SampleDeleted(Uuid.generate(), now());
+
+		// When it is published in a transaction
+		// Then it is rejected as a programming error, naming the event, and nothing is stored
+		assertThatThrownBy(() -> transaction.executeWithoutResult(status -> outboxPublisher.publish(event)))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessage("No outbox event mapper translates " + SampleDeleted.class.getName());
+		assertThat(storedFor(event.sampleId())).isEmpty();
+	}
+
+	@Test
+	void rejectsAnEventPublishedOutsideATransaction() {
+		// Given an event
+		SampleCreated event = new SampleCreated(Uuid.generate(), now());
+
+		// When it is published without a transaction
+		// Then it is rejected, since it must be stored with the change that emitted it, and nothing is stored
+		assertThatThrownBy(() -> outboxPublisher.publish(event)).isInstanceOf(IllegalTransactionStateException.class);
+		assertThat(storedFor(event.sampleId())).isEmpty();
+	}
+
+	@Test
+	void rejectsTwoMappersOfTheSameEvent() {
+		// Given two mappers of the same event
+		List<OutboxEventMapper<?>> mappers = List.of(new Mappers().sampleCreatedMapper(),
+				new Mappers().sampleCreatedMapper());
+
+		// When a publisher is created with them
+		// Then it is rejected, naming the event
+		assertThatThrownBy(() -> new PostgreSqlOutboxPublisher(mappers, outboxEventJpaRepository))
+				.isInstanceOf(IllegalStateException.class)
+				.hasMessageStartingWith("Two outbox event mappers translate " + SampleCreated.class.getName());
+	}
+
+	/** The rows stored in the outbox for the given aggregate. */
+	private List<OutboxEventEntity> storedFor(UUID aggregateId) {
+		return outboxEventJpaRepository.findAll().stream()
+				.filter(event -> event.getAggregateId().equals(aggregateId))
+				.toList();
+	}
+
+	/** The current moment, with the precision of the database (ADR-0040). */
+	private static Instant now() {
+		return Instant.now().truncatedTo(ChronoUnit.MICROS);
+	}
+
+	/** A mapper of the given event, with the given translation. */
+	private static <E extends DomainEvent> OutboxEventMapper<E> mapper(Class<E> eventType,
+			java.util.function.Function<E, OutboxEventEntity> translation) {
+		return new OutboxEventMapper<>() {
+
+			@Override
+			public Class<E> eventType() {
+				return eventType;
+			}
+
+			@Override
+			public OutboxEventEntity toOutboxEvent(E event) {
+				return translation.apply(event);
+			}
+
+		};
+	}
+
+}

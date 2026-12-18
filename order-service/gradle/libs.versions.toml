@@ -20,6 +20,7 @@ spring-boot-starter-security-oauth2-resource-server = { module = "org.springfram
 spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
 spring-web = { module = "org.springframework:spring-web" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+spring-data-commons = { module = "org.springframework.data:spring-data-commons" }
 spring-test = { module = "org.springframework:spring-test" }
 
 # Code generation (compile time only, ADR-0014 exception: nothing remains in the bytecode)
