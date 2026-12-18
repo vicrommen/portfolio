@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.stream.Collector;
 import java.util.stream.Collectors;
 
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
@@ -35,10 +36,14 @@ class PostgreSqlOutboxPublisher implements OutboxPublisher {
 	}
 
 	/**
+	 * Stores the event in the transaction of the caller, together with the change of the aggregate that
+	 * emitted it: it never opens a transaction of its own.
+	 *
 	 * @throws IllegalStateException if no mapper translates the type of the event
+	 * @throws org.springframework.transaction.IllegalTransactionStateException if there is no transaction
 	 */
 	@Override
-	@Transactional
+	@Transactional(propagation = Propagation.MANDATORY)
 	public void publish(DomainEvent event) {
 		outboxEventJpaRepository.save(mapperOf(event).toOutboxEvent(event));
 	}

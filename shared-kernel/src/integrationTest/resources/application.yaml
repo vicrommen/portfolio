@@ -1,0 +1,9 @@
+spring:
+  # The schema is created only by the migrations of the features under test, as a microservice that
+  # requires them does (ADR-0033); Hibernate only checks that the entities match it.
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    locations: classpath:db/shared-kernel/outbox

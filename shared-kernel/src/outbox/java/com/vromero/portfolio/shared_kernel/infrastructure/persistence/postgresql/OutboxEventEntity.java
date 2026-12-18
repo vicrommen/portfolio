@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import org.hibernate.annotations.JdbcTypeCode;
+import org.springframework.data.domain.Persistable;
 import org.hibernate.type.SqlTypes;
 
 import jakarta.persistence.Column;
@@ -21,10 +22,13 @@ import com.vromero.portfolio.shared_kernel.domain.id.Uuid;
  * The payload is the integration event already written as JSON, stored as it is in a {@code JSONB}
  * column. Rows are only inserted, never updated, so the entity has no version. Its id is a new version 4
  * UUID, like the identifiers of the aggregates, generated when it is built.
+ * <p>
+ * It is always new ({@link Persistable}): rows are never updated, so Spring Data inserts it directly
+ * ({@code persist}) instead of looking it up by its id first ({@code merge}).
  */
 @Entity
 @Table(name = "outbox_events")
-public class OutboxEventEntity {
+public class OutboxEventEntity implements Persistable<UUID> {
 
 	@Id
 	private UUID id;
@@ -59,8 +63,15 @@ public class OutboxEventEntity {
 		this.occurredAt = occurredAt;
 	}
 
+	@Override
 	public UUID getId() {
 		return id;
+	}
+
+	/** Always {@code true}: a row of the outbox is only inserted, never updated. */
+	@Override
+	public boolean isNew() {
+		return true;
 	}
 
 	public String getAggregateType() {
