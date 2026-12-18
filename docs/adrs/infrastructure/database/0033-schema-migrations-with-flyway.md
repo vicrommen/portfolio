@@ -10,7 +10,7 @@ The database schema of each microservice changes as the code changes, and every 
 
 ## Decision
 
-- The schema of every relational database is changed only through [Flyway](https://www.red-gate.com/products/flyway/) migrations, written in SQL, in `src/main/resources/db/migration` of the microservice.
+- The schema of every relational database is changed only through [Flyway](https://www.red-gate.com/products/flyway/) migrations, written in SQL, in `src/main/resources/db/migration` of the microservice, or in a feature of the shared kernel that the microservice includes ([ADR-0079](0079-shared-kernel-migrations.md)).
 - Hibernate never creates or changes the schema: `spring.jpa.hibernate.ddl-auto` is `validate`, so the application does not start if an entity does not match the schema.
 - A migration that has been merged into `main` is never modified. Any correction is a new migration.
 - Migrations are named as defined in [ADR-0034](0034-migration-naming.md).
@@ -68,3 +68,4 @@ CREATE TABLE orders (
 - [ADR-0007: Database per microservice](../../architecture/0007-database-per-microservice.md)
 - [ADR-0012: Local development with Testcontainers](../0012-local-development-with-testcontainers.md)
 - [ADR-0034: Migration naming](0034-migration-naming.md)
+- [ADR-0079: Shared kernel migrations](0079-shared-kernel-migrations.md)

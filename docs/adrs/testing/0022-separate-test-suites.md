@@ -21,7 +21,7 @@ Each Java microservice has four test suites, declared with Gradle's JVM Test Sui
 
 - Each suite declares only the dependencies it needs: Testcontainers and the Spring Boot test starters only in `integrationTest` and `endToEndTest`, ArchUnit only in `architectureTest`.
 - Test helpers shared between suites (object mothers and custom assertions) live in `src/testFixtures`, using Gradle's `java-test-fixtures` plugin.
-- The shared kernel has the unit and architecture suites. It also publishes its reusable ArchUnit rules as a separate `architecture-fixtures` feature (`src/architectureFixtures`), consumed only by the architecture suites ([ADR-0019](0019-architecture-tests.md)).
+- The shared kernel has the unit, integration and architecture suites: its integration suite tests the adapters of its features (for example, the outbox publisher) with a test application of its own ([ADR-0013](0013-shared-containers-for-integration-tests.md)), and takes the versions of its libraries from the Spring Boot BOM. It also publishes its reusable ArchUnit rules as a separate `architecture-fixtures` feature (`src/architectureFixtures`), consumed only by the architecture suites ([ADR-0019](0019-architecture-tests.md)).
 - `check` runs every suite; `integrationTest`, `endToEndTest` and `architectureTest` run after `test`, so the fastest feedback comes first.
 - End-to-end tests are the safety net for refactoring and cover the orchestration of the application services ([ADR-0045](0045-application-service-tests.md)); how they are written is defined in [ADR-0051](0051-end-to-end-tests.md).
 
@@ -57,6 +57,7 @@ src/
 ## Real world examples
 
 - [order-service/build.gradle](../../../order-service/build.gradle): suite declarations.
+- [shared-kernel/build.gradle](../../../shared-kernel/build.gradle): the suites of the shared kernel, with its integration suite.
 - [order-service/src/](../../../order-service/src): `test`, `integrationTest`, `architectureTest` and `testFixtures` source folders.
 
 ## Related ADRs

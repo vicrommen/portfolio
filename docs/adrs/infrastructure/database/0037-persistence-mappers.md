@@ -11,6 +11,7 @@ Aggregates are immutable records built from value objects and free of frameworks
 ## Decision
 
 - Each aggregate has a persistence entity, `<Aggregate>Entity`, in the package of its adapter (`infrastructure/persistence/<technology>/`). JPA annotations appear only there. The entity is mutable, as JPA requires, has no logic and never leaves the adapter: it is package-private, so only the classes of that package (the mapper, the adapters, the Spring Data repository of [ADR-0041](0041-spring-data-repositories.md) and their tests) can use it.
+- Exception: the entity of the outbox (`OutboxEventEntity`, shared kernel) is not the persistence form of an aggregate, but a row that the mappers of the events of each microservice build ([ADR-0081](../messaging/0081-outbox-event-mappers.md)), so it is public. It still has no logic, and its repository is package-private ([ADR-0080](0080-outbox-table.md)).
 - Each aggregate has a mapper, `<Aggregate>Mapper`, in the same package: a `final` class without state, with two static methods, `toEntity(Aggregate)` and `toDomain(Entity)`. It is written by hand, without mapping libraries.
 - `toDomain` rebuilds the aggregate with its canonical constructor and the factory methods of its value objects, so every invariant is validated when it is loaded and corrupt data fails instead of entering the domain.
 - The version of the aggregate ([ADR-0036](../../architecture/0036-optimistic-locking.md)) is a `@Version Long` in the entity. The version is mapped as is, in both directions: an aggregate that has never been stored has no version, and its entity has `null`, which Spring Data treats as a new entity (`persist` instead of `merge`). A primitive version is not used: Spring Data would then decide by the id, which the domain always generates, and `merge` would silently insert an aggregate that is not stored instead of failing with a conflict.
@@ -92,3 +93,5 @@ class OrderMapper {
 - [ADR-0036: Optimistic locking](../../architecture/0036-optimistic-locking.md)
 - [ADR-0041: Spring Data repositories](0041-spring-data-repositories.md)
 - [ADR-0022: Separate test suites](../../testing/0022-separate-test-suites.md)
+- [ADR-0080: Outbox table](0080-outbox-table.md)
+- [ADR-0081: Outbox event mappers](../messaging/0081-outbox-event-mappers.md)
