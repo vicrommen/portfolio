@@ -1,0 +1,67 @@
+# ADR-0080: Outbox table
+
+## Status
+
+Accepted
+
+## Context
+
+The events of a microservice are stored in an outbox table, in the same transaction as the change that emitted them ([ADR-0078](../../architecture/0078-transactional-outbox.md)). Every microservice that publishes events needs the same table, entity and publisher, and Debezium will read the table with its outbox event router, which expects certain concepts in it (the event id, the aggregate type that routes to a topic, the aggregate id used as the message key, the event type and the payload).
+
+## Decision
+
+- The outbox lives in the `outbox` feature of the shared kernel (`src/outbox`), published as its own variant like the `spring` feature ([ADR-0057](../../architecture/0057-shared-spring-boot-configuration.md)). A microservice that publishes events requires the feature and includes its migration ([ADR-0079](0079-shared-kernel-migrations.md)).
+- The table is `outbox_events`, with the concepts of the outbox event router: `id` (UUID, the id of the event), `aggregate_type`, `aggregate_id` (UUID), `type`, `payload` (`JSONB`) and `occurred_at` (the `occurredAt` of the domain event). Rows are only inserted: no version, no index.
+- `OutboxEventEntity` is its JPA entity. It is public, unlike the entities of the aggregates ([ADR-0037](0037-persistence-mappers.md)), because the mappers of each microservice build it ([ADR-0081](../messaging/0081-outbox-event-mappers.md)). Its id is generated when it is built, with `Uuid.generate()` ([ADR-0018](../../architecture/0018-identifiers.md)). It implements `Persistable` and is always new, so Spring Data inserts it directly instead of looking it up by its id first.
+- `OutboxEventJpaRepository` and `PostgreSqlOutboxPublisher`, the adapter of `OutboxPublisher`, are package-private ([ADR-0041](0041-spring-data-repositories.md)).
+- `OutboxAutoConfiguration` registers the package of the outbox for JPA entities and Spring Data repositories (`@AutoConfigurationPackage`), so a microservice gets them without scanning the shared kernel, and creates the publisher once the microservice defines a mapper.
+- JPA, Hibernate and Spring Data are compile-only dependencies of the feature: the microservices that require it already have them.
+
+## Consequences
+
+- A microservice gets the outbox with one dependency, one Flyway location and its mappers.
+- Debezium can route and key the events by configuring only the names of the columns.
+- Every insertion is a single `INSERT`.
+- The entity is part of the public API of the feature, so a microservice that compiles against it also needs Spring Data on its compile classpath.
+
+## Examples
+
+### Good: A microservice requires the feature
+
+```groovy
+implementation(libs.shared.kernel) {
+    capabilities {
+        requireFeature('outbox')
+    }
+}
+```
+
+### Bad: A version on an entity that is never updated
+
+```java
+@Version
+private Long version;   // a row of the outbox is never updated, and a new one would be merged by its id
+```
+
+### Bad: Scanning the shared kernel to find the entity
+
+```java
+@EntityScan(basePackages = {"com.vromero.portfolio.order_service", "com.vromero.portfolio.shared_kernel"})
+```
+
+## Real world examples
+
+- [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql](../../../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql): the table.
+- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/OutboxEventEntity.java](../../../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/OutboxEventEntity.java): the entity, always new.
+- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/OutboxAutoConfiguration.java](../../../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/OutboxAutoConfiguration.java): the registration of the package and the publisher.
+- [shared-kernel/build.gradle](../../../../shared-kernel/build.gradle): the feature and its compile-only dependencies.
+
+## Related ADRs
+
+- [ADR-0018: Identifiers](../../architecture/0018-identifiers.md)
+- [ADR-0037: Persistence mappers](0037-persistence-mappers.md)
+- [ADR-0041: Spring Data repositories](0041-spring-data-repositories.md)
+- [ADR-0057: Shared Spring Boot configuration](../../architecture/0057-shared-spring-boot-configuration.md)
+- [ADR-0078: Transactional outbox](../../architecture/0078-transactional-outbox.md)
+- [ADR-0079: Shared kernel migrations](0079-shared-kernel-migrations.md)
+- [ADR-0081: Outbox event mappers](../messaging/0081-outbox-event-mappers.md)

@@ -85,6 +85,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0058 - Shared kernel library versions](docs/adrs/architecture/0058-shared-kernel-library-versions.md)
 - [0059 - Generated aggregate copies](docs/adrs/architecture/0059-generated-aggregate-copies.md)
 - [0060 - Integration events](docs/adrs/architecture/0060-integration-events.md)
+- [0078 - Transactional outbox](docs/adrs/architecture/0078-transactional-outbox.md)
 
 ##### architecture/application
 
@@ -138,6 +139,14 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0063 - Stable search order](docs/adrs/infrastructure/database/0063-stable-search-order.md)
 - [0066 - Database naming](docs/adrs/infrastructure/database/0066-database-naming.md)
 - [0077 - HQL criteria translators](docs/adrs/infrastructure/database/0077-hql-criteria-translators.md)
+- [0079 - Shared kernel migrations](docs/adrs/infrastructure/database/0079-shared-kernel-migrations.md)
+- [0080 - Outbox table](docs/adrs/infrastructure/database/0080-outbox-table.md)
+
+##### infrastructure/messaging
+
+- [0081 - Outbox event mappers](docs/adrs/infrastructure/messaging/0081-outbox-event-mappers.md)
+- [0082 - Integration event types](docs/adrs/infrastructure/messaging/0082-integration-event-types.md)
+- [0083 - Integration event payloads](docs/adrs/infrastructure/messaging/0083-integration-event-payloads.md)
 
 #### testing
 
@@ -154,6 +163,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0061 - Adapter tests against real infrastructure](docs/adrs/testing/0061-adapter-tests-against-real-infrastructure.md)
 - [0075 - Access tokens in end-to-end tests](docs/adrs/testing/0075-access-tokens-in-end-to-end-tests.md)
 - [0076 - Authentication tested for every endpoint](docs/adrs/testing/0076-authentication-tested-for-every-endpoint.md)
+- [0084 - Published event tests](docs/adrs/testing/0084-published-event-tests.md)
 
 ### order-service
 
