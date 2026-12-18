@@ -53,12 +53,14 @@ The database schema is created and changed only by versioned Flyway migrations, 
 ### Where it is used
 
 - [order-service/src/main/resources/db/migration/](../../order-service/src/main/resources/db/migration): migrations.
-- [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): `ddl-auto: validate` and `out-of-order: false`.
+- [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/](../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox): a migration of the shared kernel, for the table of the [transactional outbox](distributed-systems.md#transactional-outbox).
+- [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): the locations of the migrations, `ddl-auto: validate` and `out-of-order: false`.
 
 ### How it is used
 
 - Naming: migrations are named after the moment they were created, in UTC: `V<yyyyMMdd_HHmm>__<description>.sql` (for example, `V20261206_1340__create_orders.sql`, version `20261206.1340`), so versions sort by date and time.
 - Order: `out-of-order: false` rejects a migration older than the last applied one, so the schema history is the same in every environment.
+- Migrations of the shared kernel: a feature of the shared kernel that needs a table ships its migration in `db/shared-kernel/<feature>`, never in `db/migration`, so a microservice only gets the table when it lists that folder in `spring.flyway.locations`, next to its own. Its migrations are applied and recorded in the history of the microservice, in version order with its own.
 - Validation: `spring.jpa.hibernate.ddl-auto: validate` makes Hibernate check the entities against the migrated schema at startup.
 - Indexes follow the queries: the orders of a customer by creation date, with the id as the last sort criterion, are served by `orders_customer_id_created_at_idx`.
 
@@ -80,7 +82,7 @@ The database schema is created and changed only by versioned Flyway migrations, 
        'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version, description, success from flyway_schema_history"'
    ```
 
-   Expected: one row, `20261206.1340 | create orders | t`.
+   Expected: two rows, `20261206.1340 | create orders | t`, the migration of the microservice, and `20261218.1040 | create outbox events | t`, the migration of the outbox from the shared kernel.
 
 3. Look at the table and its indexes:
 
@@ -183,3 +185,4 @@ Aggregates are listed with filters, sorts and pages through a single `search` me
 - [ADR-0063: Stable search order](../adrs/infrastructure/database/0063-stable-search-order.md)
 - [ADR-0066: Database naming](../adrs/infrastructure/database/0066-database-naming.md)
 - [ADR-0077: HQL criteria translators](../adrs/infrastructure/database/0077-hql-criteria-translators.md)
+- [ADR-0079: Shared kernel migrations](../adrs/infrastructure/database/0079-shared-kernel-migrations.md)
