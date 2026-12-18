@@ -39,4 +39,4 @@ order by o.createdAt desc
 ## Related ADRs
 
 - [ADR-0039: Search criteria](../../architecture/0039-search-criteria.md)
-- [ADR-0062: Search field white lists](0062-search-field-white-lists.md)
+- [ADR-0062: Search field white lists](../../architecture/application/0062-search-field-white-lists.md)
