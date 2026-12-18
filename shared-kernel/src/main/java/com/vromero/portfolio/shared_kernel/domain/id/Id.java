@@ -19,7 +19,7 @@ public abstract class Id extends Value<UUID> {
 	}
 
 	protected static UUID newValue() {
-		return UUID.randomUUID();
+		return Uuid.generate();
 	}
 
 	@Override

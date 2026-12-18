@@ -13,27 +13,30 @@ import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 /**
  * Use case: a customer changes the shipping address of an order.
  * <p>
- * Loads the order, changes its shipping address on top of the version the customer read and stores
- * it only if it changed, in one transaction. The order is stored only if that version is still the
- * stored one (ADR-0036). The {@code ShippingAddressChanged} event is not published yet.
+ * Loads the order, changes its shipping address on top of the version the customer read and, only if
+ * it changed, stores it and publishes its {@code ShippingAddressChanged} event through the outbox, in
+ * one transaction. The order is stored only if that version is still the stored one (ADR-0036).
  */
 @Service
 public class ChangeShippingAddress {
 
 	private final OrderQueryRepository orderQueryRepository;
 	private final OrderRepository orderRepository;
+	private final OutboxPublisher outboxPublisher;
 	private final Clock clock;
 
 	public ChangeShippingAddress(OrderQueryRepository orderQueryRepository, OrderRepository orderRepository,
-			Clock clock) {
+			OutboxPublisher outboxPublisher, Clock clock) {
 		this.orderQueryRepository = orderQueryRepository;
 		this.orderRepository = orderRepository;
+		this.outboxPublisher = outboxPublisher;
 		this.clock = clock;
 	}
 
@@ -62,7 +65,12 @@ public class ChangeShippingAddress {
 				Address.of(line1, line2, city, region, postalCode, country),
 				clock);
 
-		return result.changed() ? orderRepository.save(result.value()) : result.value();
+		if (!result.changed()) {
+			return result.value();
+		}
+		Order saved = orderRepository.save(result.value());
+		result.event().ifPresent(outboxPublisher::publish);
+		return saved;
 	}
 
 }

@@ -2,6 +2,7 @@ package com.vromero.portfolio.order_service.order;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.AddressResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.ShippingAddressRequestAssertions.assertApplied;
+import static com.vromero.portfolio.order_service.utils.assertions.order.outbox.OrderOutboxEventAssertions.assertPublishedAsShippingAddressChanged;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withCity;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withCountry;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withLine1;
@@ -9,9 +10,11 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withPostalCode;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withRegion;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import java.util.List;
 import java.util.stream.Stream;
 import java.util.UUID;
 
@@ -28,6 +31,7 @@ import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
@@ -39,6 +43,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.Pl
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation.RequestOrderCancellationRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
+import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
@@ -63,6 +68,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		// Given a pending order, read by the client with its ETag, and a new address in another country
 		UUID id = placedOrderId(AddressMother.inSpain());
 		ShippingAddressRequest request = ShippingAddressRequestMother.from(AddressMother.inFrance());
+		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
 		// When its shipping address is changed
 		OrderResponse response = change(id, "\"0\"", request)
@@ -74,8 +80,11 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 				.getResponseBody();
 
 		// Then the response is the stored order
-		OrderResponseAssertions.assertRepresents(orderQueryRepository.findById(OrderId.of(id)).orElseThrow(),
-				response);
+		Order stored = orderQueryRepository.findById(OrderId.of(id)).orElseThrow();
+		OrderResponseAssertions.assertRepresents(stored, response);
+
+		// And the event of its shipping address having changed is stored in the outbox, to be published
+		assertPublishedAsShippingAddressChanged(stored, events, outboxEventReader.findByAggregateId(id));
 
 		// And the order is read back with the new address and the new ETag
 		assertApplied(request, read(id, "\"1\"").shippingAddress());
@@ -87,6 +96,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		UUID id = placedOrderId(AddressMother.inSpain());
 		ShippingAddressRequest request = ShippingAddressRequestMother.from(AddressMother.inFrance());
 		change(id, "\"0\"", request).expectStatus().isOk();
+		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
 		// When it sends the same request again, with the ETag it read before
 		OrderResponse response = change(id, "\"0\"", request)
@@ -99,6 +109,9 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		// Then nothing changes: the order is answered as it is stored, with its current ETag
 		OrderResponseAssertions.assertRepresents(orderQueryRepository.findById(OrderId.of(id)).orElseThrow(),
 				response);
+
+		// And no event is published
+		assertNothingPublished(events, outboxEventReader.findByAggregateId(id));
 	}
 
 	@Test
@@ -107,6 +120,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		Address address = AddressMother.inSpain();
 		UUID id = placedOrderId(address);
 		requestCancellation(id);
+		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
 		// When the address it already has is sent
 		change(id, "\"0\"", ShippingAddressRequestMother.from(address))
@@ -115,6 +129,9 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 
 		// Then nothing changes: the order keeps its address and the version of its cancellation
 		assertRepresents(address, read(id, "\"1\"").shippingAddress());
+
+		// And no event is published
+		assertNothingPublished(events, outboxEventReader.findByAggregateId(id));
 	}
 
 	@Test

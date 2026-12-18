@@ -1,6 +1,7 @@
 package com.vromero.portfolio.shared_kernel.domain.id;
 
 import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertRejectedAsNotVersion4;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.util.UUID;
@@ -11,6 +12,18 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
 class UuidTest {
+
+	@Test
+	void generatesVersion4Uuids() {
+		// When two UUIDs are generated
+		UUID first = Uuid.generate();
+		UUID second = Uuid.generate();
+
+		// Then both are version 4, and different
+		assertThat(first.version()).isEqualTo(4);
+		assertThat(second.version()).isEqualTo(4);
+		assertThat(first).isNotEqualTo(second);
+	}
 
 	@Test
 	void acceptsAVersion4Uuid() {
