@@ -137,6 +137,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0041 - Spring Data repositories](docs/adrs/infrastructure/database/0041-spring-data-repositories.md)
 - [0063 - Stable search order](docs/adrs/infrastructure/database/0063-stable-search-order.md)
 - [0066 - Database naming](docs/adrs/infrastructure/database/0066-database-naming.md)
+- [0077 - HQL criteria translators](docs/adrs/infrastructure/database/0077-hql-criteria-translators.md)
 
 #### testing
 
