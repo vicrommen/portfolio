@@ -9,6 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.FilterMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.ValidatedFilterMother;
 
 class ValidatedFilterTest {
@@ -38,14 +39,14 @@ class ValidatedFilterTest {
 	@Test
 	void keepsItsValuesWhenTheListItWasCreatedWithChanges() {
 		// Given a filter created with a list of values
-		List<Object> values = new ArrayList<>(List.of("PENDING"));
-		ValidatedFilter filter = new ValidatedFilter("status", FilterOperator.EQ, values, false);
+		List<Object> values = new ArrayList<>(List.of(FilterMother.value()));
+		ValidatedFilter filter = new ValidatedFilter(FilterMother.field(), FilterOperator.EQ, values, false);
 
 		// When the list changes
-		values.add("CONFIRMED");
+		values.add(FilterMother.value());
 
 		// Then the filter keeps its values
-		assertThat(filter.values()).containsExactly("PENDING");
+		assertThat(filter.values()).containsExactly(FilterMother.value());
 	}
 
 	@Test
@@ -56,7 +57,7 @@ class ValidatedFilterTest {
 		// When its values are changed
 		// Then the change is refused
 		assertThatExceptionOfType(UnsupportedOperationException.class)
-				.isThrownBy(() -> filter.values().add("CONFIRMED"));
+				.isThrownBy(() -> filter.values().add(FilterMother.value()));
 	}
 
 }

@@ -135,8 +135,8 @@ class CriteriaTest {
 	@Test
 	void isValidatedWithTheFiltersTheWhiteListAcceptsAndItsSortsAndPage() {
 		// Given the second page of a search with two filters and a sort, all in the white list
-		Criteria criteria = Criteria.of(List.of(FilterMother.equalTo(), FilterMother.between()),
-				List.of(SortMother.newestFirst()), 1, CriteriaMother.size());
+		Criteria criteria = CriteriaMother.page(1, CriteriaMother.size(),
+				List.of(FilterMother.equalTo(), FilterMother.between()), List.of(SortMother.newestFirst()));
 
 		// When it is validated against the white list
 		ValidatedCriteria validated = criteria.validate(SearchableFieldsMother.whiteList());
@@ -149,7 +149,7 @@ class CriteriaTest {
 	@Test
 	void isValidatedWithoutFiltersOrSorts() {
 		// Given a search without filters or sorts
-		Criteria criteria = Criteria.of(List.of(), List.of(), 0, CriteriaMother.size());
+		Criteria criteria = CriteriaMother.withoutFiltersNorSorts();
 
 		// When it is validated against the white list
 		ValidatedCriteria validated = criteria.validate(SearchableFieldsMother.whiteList());
@@ -161,25 +161,25 @@ class CriteriaTest {
 	@Test
 	void isRejectedWhenAFilterIsNotInTheWhiteList() {
 		// Given a search with a filter on a field that is not in the white list
-		Filter filter = Filter.of("password", FilterOperator.EQ, "secret");
-		Criteria criteria = Criteria.of(List.of(filter), List.of(), 0, CriteriaMother.size());
+		Filter filter = FilterMother.onUnknownField();
+		Criteria criteria = CriteriaMother.withFilters(filter);
 
 		// When it is validated against the white list
 		// Then it is rejected in that filter, as unknown
-		assertRejectedInFilter("password", FilterOperator.EQ,
-				cause -> assertRejectedAsUnknownFilterField("password", cause),
+		assertRejectedInFilter(filter.field(), filter.operator(),
+				cause -> assertRejectedAsUnknownFilterField(filter.field(), cause),
 				() -> criteria.validate(SearchableFieldsMother.whiteList()));
 	}
 
 	@Test
 	void isRejectedWhenASortIsNotInTheWhiteList() {
 		// Given a search with a sort on a field that is not in the white list
-		Sort sort = Sort.of("password", SortDirection.ASC);
-		Criteria criteria = Criteria.of(List.of(), List.of(sort), 0, CriteriaMother.size());
+		Sort sort = SortMother.onUnknownField();
+		Criteria criteria = CriteriaMother.withSorts(sort);
 
 		// When it is validated against the white list
 		// Then it is rejected as unsupported
-		assertRejectedAsUnsupportedSortField("password", () -> criteria.validate(SearchableFieldsMother.whiteList()));
+		assertRejectedAsUnsupportedSortField(sort.field(), () -> criteria.validate(SearchableFieldsMother.whiteList()));
 	}
 
 	@Test

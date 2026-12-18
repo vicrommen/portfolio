@@ -1,10 +1,6 @@
 package com.vromero.portfolio.order_service.order.infrastructure.persistence.postgresql;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertSameState;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.InvalidFilterExceptionAssertions.assertRejectedInFilter;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnknownFilterField;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValueParserAssertions.assertRejectedAsMalformedUuid;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValueParserAssertions.assertRejectedAsUnknown;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
@@ -30,12 +26,13 @@ import com.vromero.portfolio.order_service.utils.mothers.order.CreatedAtMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CustomerIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
-import com.vromero.portfolio.shared_kernel.domain.criteria.Criteria;
+import com.vromero.portfolio.order_service.utils.mothers.order.search.OrderFilterMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.search.OrderSortMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.search.OrderValidatedCriteriaMother;
 import com.vromero.portfolio.shared_kernel.domain.criteria.Filter;
 import com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator;
 import com.vromero.portfolio.shared_kernel.domain.criteria.Page;
 import com.vromero.portfolio.shared_kernel.domain.criteria.Sort;
-import com.vromero.portfolio.shared_kernel.domain.criteria.SortDirection;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 /**
@@ -43,8 +40,6 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
  * customer.
  */
 class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationTest {
-
-	private static final int SIZE = 20;
 
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
@@ -86,7 +81,7 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		orderRepository.save(OrderMother.withVersion(OrderMother.random(), null));
 
 		// When the orders of the customer are searched
-		Page<Order> page = orderQueryRepository.search(criteria(List.of(), List.of(), 0));
+		Page<Order> page = orderQueryRepository.search(OrderValidatedCriteriaMother.ofCustomer(customerId, List.of(), List.of()));
 
 		// Then only the orders of the customer are found, as they were stored
 		assertThat(page.totalItems()).isEqualTo(2);
@@ -108,12 +103,13 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		store(OrderMother.withStatus(OrderMother.random(), OrderStatus.CANCELLED));
 
 		// When they are filtered by status
-		Filter filter = Filter.of("status", operator, List.of(values.split(";")));
-		Page<Order> page = orderQueryRepository.search(criteria(List.of(filter), List.of(), 0));
+		Filter filter = OrderFilterMother.byStatuses(operator, statuses(values));
+		Page<Order> page = orderQueryRepository.search(
+				OrderValidatedCriteriaMother.ofCustomer(customerId, List.of(filter), List.of()));
 
 		// Then only the orders in the expected statuses are found
 		assertThat(page.items()).extracting(Order::status)
-				.containsExactlyInAnyOrderElementsOf(Arrays.stream(expected.split(";")).map(OrderStatus::valueOf).toList());
+				.containsExactlyInAnyOrderElementsOf(statuses(expected));
 	}
 
 	@ParameterizedTest
@@ -130,12 +126,13 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		storeCreatedHoursAgo(3);
 
 		// When they are filtered by their creation moment
-		List<String> values = new ArrayList<>(List.of(InstantMother.hoursBeforePast(hoursAgo).toString()));
+		List<Instant> moments = new ArrayList<>(List.of(InstantMother.hoursBeforePast(hoursAgo)));
 		if (otherHoursAgo != null) {
-			values.add(InstantMother.hoursBeforePast(otherHoursAgo).toString());
+			moments.add(InstantMother.hoursBeforePast(otherHoursAgo));
 		}
-		Filter filter = Filter.of("createdAt", operator, values);
-		Page<Order> page = orderQueryRepository.search(criteria(List.of(filter), List.of(), 0));
+		Filter filter = OrderFilterMother.byCreationMoments(operator, moments);
+		Page<Order> page = orderQueryRepository.search(
+				OrderValidatedCriteriaMother.ofCustomer(customerId, List.of(filter), List.of()));
 
 		// Then only the orders created in the range are found
 		assertThat(page.items()).extracting(order -> order.createdAt().value())
@@ -149,11 +146,13 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		Order newest = storeCreatedHoursAgo(1);
 		Order middle = storeCreatedHoursAgo(2);
 		Order oldest = storeCreatedHoursAgo(3);
-		List<Sort> newestFirst = List.of(Sort.of("createdAt", SortDirection.DESC));
+		List<Sort> newestFirst = List.of(OrderSortMother.newestFirst());
 
 		// When they are searched newest first, two per page
-		Page<Order> first = orderQueryRepository.search(criteria(List.of(), newestFirst, 0, 2));
-		Page<Order> second = orderQueryRepository.search(criteria(List.of(), newestFirst, 1, 2));
+		Page<Order> first = orderQueryRepository.search(
+				OrderValidatedCriteriaMother.ofCustomer(customerId, List.of(), newestFirst, 0, 2));
+		Page<Order> second = orderQueryRepository.search(
+				OrderValidatedCriteriaMother.ofCustomer(customerId, List.of(), newestFirst, 1, 2));
 
 		// Then each page has its orders in order, and both have the total
 		assertThat(first.items()).extracting(Order::id).containsExactly(newest.id(), middle.id());
@@ -168,53 +167,18 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		Order first = storeCreatedHoursAgo(1);
 		Order second = storeCreatedHoursAgo(1);
 		Order third = storeCreatedHoursAgo(1);
-		List<Sort> newestFirst = List.of(Sort.of("createdAt", SortDirection.DESC));
+		List<Sort> newestFirst = List.of(OrderSortMother.newestFirst());
 
 		// When they are searched one per page
 		List<OrderId> found = new ArrayList<>();
 		for (int page = 0; page < 3; page++) {
-			found.addAll(orderQueryRepository.search(criteria(List.of(), newestFirst, page, 1)).items().stream()
+			found.addAll(orderQueryRepository.search(
+					OrderValidatedCriteriaMother.ofCustomer(customerId, List.of(), newestFirst, page, 1)).items().stream()
 					.map(Order::id).toList());
 		}
 
 		// Then every order is found once, since the id breaks the tie
 		assertThat(found).containsExactlyInAnyOrder(first.id(), second.id(), third.id());
-	}
-
-	@Test
-	void rejectsAFieldThatIsNotSearchable() {
-		// Given a filter on a field that is not in the white list
-		Filter filter = Filter.of("total", FilterOperator.EQ, "10");
-
-		// When orders are searched with it
-		// Then the search is rejected in that filter, as unknown
-		assertRejectedInFilter("total", FilterOperator.EQ, cause -> assertRejectedAsUnknownFilterField("total", cause),
-				() -> orderQueryRepository.search(criteria(List.of(filter), List.of(), 0)));
-	}
-
-	@Test
-	void rejectsACustomerIdThatIsNotAUuid() {
-		// Given a filter on a customer id that is not a UUID
-		Filter filter = Filter.of("customerId", FilterOperator.EQ, "not-a-uuid");
-
-		// When orders are searched with it
-		// Then the search is rejected in that filter, as malformed, named after the field
-		assertRejectedInFilter("customerId", FilterOperator.EQ,
-				cause -> assertRejectedAsMalformedUuid("customerId", "not-a-uuid", cause),
-				() -> orderQueryRepository.search(Criteria.of(List.of(filter), List.of(), 0, SIZE)));
-	}
-
-	@Test
-	void rejectsAStatusThatDoesNotExist() {
-		// Given a filter on a status that does not exist
-		Filter filter = Filter.of("status", FilterOperator.EQ, "pending");
-
-		// When orders are searched with it
-		// Then the search is rejected in that filter, as unknown, with the existing statuses
-		assertRejectedInFilter("status", FilterOperator.EQ,
-				cause -> assertRejectedAsUnknown("status",
-						"[PENDING, CONFIRMED, REJECTED, CANCELLATION_REQUESTED, CANCELLED]", "pending", cause),
-				() -> orderQueryRepository.search(criteria(List.of(filter), List.of(), 0)));
 	}
 
 	/** Stores the order as a new order of the customer of the test. */
@@ -226,16 +190,9 @@ class PostgreSqlOrderQueryRepositoryIntegrationTest extends AbstractIntegrationT
 		return store(OrderMother.withCreatedAt(OrderMother.random(), CreatedAtMother.at(InstantMother.hoursBeforePast(hours))));
 	}
 
-	private Criteria criteria(List<Filter> filters, List<Sort> sorts, int page) {
-		return criteria(filters, sorts, page, SIZE);
-	}
-
-	/** A criteria restricted to the orders of the customer of the test. */
-	private Criteria criteria(List<Filter> filters, List<Sort> sorts, int page, int size) {
-		List<Filter> ofTheCustomer = new ArrayList<>();
-		ofTheCustomer.add(Filter.of("customerId", FilterOperator.EQ, customerId.value().toString()));
-		ofTheCustomer.addAll(filters);
-		return Criteria.of(ofTheCustomer, sorts, page, size);
+	/** The statuses of a parameter of the test, separated by semicolons. */
+	private static List<OrderStatus> statuses(String names) {
+		return Arrays.stream(names.split(";")).map(OrderStatus::valueOf).toList();
 	}
 
 }

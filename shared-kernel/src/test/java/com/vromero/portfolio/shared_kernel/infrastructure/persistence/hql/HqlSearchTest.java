@@ -1,40 +1,31 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.persistence.hql;
 
-import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.InvalidFilterExceptionAssertions.assertRejectedInFilter;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnknownFilterField;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnsupportedOperator;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.FieldsAssertions.assertRejectedAsUnsupportedSortField;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.hql.ValueParserAssertions.assertRejectedAsMalformedInstant;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import com.vromero.portfolio.shared_kernel.domain.criteria.Criteria;
-import com.vromero.portfolio.shared_kernel.domain.criteria.Filter;
 import com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator;
-import com.vromero.portfolio.shared_kernel.domain.criteria.Sort;
-import com.vromero.portfolio.shared_kernel.domain.criteria.SortDirection;
+import com.vromero.portfolio.shared_kernel.domain.criteria.ValidatedCriteria;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.CriteriaMother;
-import com.vromero.portfolio.shared_kernel.utils.mothers.hql.FieldsMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.FilterMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.SearchableFieldsMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.SortMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.ValidatedCriteriaMother;
 
 class HqlSearchTest {
 
-	private static final String JANUARY = "2026-01-01T00:00:00Z";
-	private static final String FEBRUARY = "2026-02-01T00:00:00Z";
-
-	private final HqlSearch search = HqlSearch.of("OrderEntity", "o", FieldsMother.whiteList());
+	private final HqlSearch search = HqlSearch.of("OrderEntity", "o");
 
 	@Test
 	void searchesEverythingSortedByIdWithoutFiltersNorSorts() {
 		// Given a criteria without filters nor sorts
-		Criteria criteria = criteria(List.of(), List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withoutFiltersNorSorts();
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -49,22 +40,23 @@ class HqlSearchTest {
 	@CsvSource({ "GT, >", "GTE, >=", "LT, <", "LTE, <=" })
 	void bindsTheConvertedValueOfAComparison(FilterOperator operator, String symbol) {
 		// Given a filter that compares a field with a value
-		Criteria criteria = criteria(List.of(Filter.of("createdAt", operator, JANUARY)), List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onCreationInstant(operator));
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
 
-		// Then the value is converted by its field and bound as a parameter
+		// Then the attribute with the name of the field is compared with the converted value, bound as a
+		// parameter
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.createdAt " + symbol
 				+ " :p0 order by o.id asc");
-		assertThat(query.parameters()).isEqualTo(Map.of("p0", Instant.parse(JANUARY)));
+		assertThat(query.parameters()).isEqualTo(Map.of("p0", Instant.parse(FilterMother.from())));
 	}
 
 	@ParameterizedTest
 	@CsvSource({ "EQ, =", "NE, <>" })
 	void bindsTheValueOfAnEquality(FilterOperator operator, String symbol) {
 		// Given a filter on equality
-		Criteria criteria = criteria(List.of(Filter.of("status", operator, "PENDING")), List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onStatus(operator));
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -72,15 +64,14 @@ class HqlSearchTest {
 		// Then the value is bound as a parameter
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.status " + symbol
 				+ " :p0 order by o.id asc");
-		assertThat(query.parameters()).isEqualTo(Map.of("p0", "PENDING"));
+		assertThat(query.parameters()).isEqualTo(Map.of("p0", FilterMother.value()));
 	}
 
 	@ParameterizedTest
 	@CsvSource({ "IN, in", "NIN, not in" })
 	void bindsTheValuesOfAListAsASingleParameter(FilterOperator operator, String keyword) {
 		// Given a filter on a list of values
-		Criteria criteria = criteria(List.of(Filter.of("status", operator, List.of("PENDING", "CONFIRMED"))),
-				List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onTwoStatuses(operator));
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -88,14 +79,13 @@ class HqlSearchTest {
 		// Then the values are bound as a single list parameter
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.status " + keyword
 				+ " (:p0) order by o.id asc");
-		assertThat(query.parameters()).isEqualTo(Map.of("p0", List.of("PENDING", "CONFIRMED")));
+		assertThat(query.parameters()).isEqualTo(Map.of("p0", FilterMother.twoValues()));
 	}
 
 	@Test
 	void bindsBothValuesOfABetween() {
 		// Given a filter between two values
-		Criteria criteria = criteria(List.of(Filter.of("createdAt", FilterOperator.BETWEEN, List.of(JANUARY, FEBRUARY))),
-				List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.between());
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -103,13 +93,28 @@ class HqlSearchTest {
 		// Then each value is bound as its own parameter
 		assertThat(query.select()).isEqualTo(
 				"select o from OrderEntity o where o.createdAt between :p0 and :p1 order by o.id asc");
-		assertThat(query.parameters()).isEqualTo(Map.of("p0", Instant.parse(JANUARY), "p1", Instant.parse(FEBRUARY)));
+		assertThat(query.parameters()).isEqualTo(
+				Map.of("p0", Instant.parse(FilterMother.from()), "p1", Instant.parse(FilterMother.to())));
+	}
+
+	@Test
+	void bindsTheNameOfAConstantOfAnEnum() {
+		// Given a filter on a field whose values are constants of an enum
+		ValidatedCriteria criteria = ValidatedCriteriaMother.acceptedBy(SearchableFieldsMother.withDirection(),
+				FilterMother.directionEqualTo());
+
+		// When it is translated
+		HqlQuery query = search.translate(criteria);
+
+		// Then the name of the constant is bound, as entities store enums as text
+		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.direction = :p0 order by o.id asc");
+		assertThat(query.parameters()).isEqualTo(Map.of("p0", "DESC"));
 	}
 
 	@Test
 	void comparesInLowerCaseAFieldThatIgnoresCase() {
 		// Given a filter on equality on a field that ignores case
-		Criteria criteria = criteria(List.of(Filter.of("name", FilterOperator.EQ, "Ana")), List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.nameEqualTo());
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -122,7 +127,7 @@ class HqlSearchTest {
 	@Test
 	void searchesTheTextOfAContainsAnywhereWithItsWildcardsEscaped() {
 		// Given a filter that contains a text with wildcards and the escape character
-		Criteria criteria = criteria(List.of(Filter.of("name", FilterOperator.CONTAINS, "50%_off!")), List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.nameContainingWildcards());
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -135,23 +140,21 @@ class HqlSearchTest {
 
 	@Test
 	void rejectsAContainsOnAFieldWhoseValuesAreNotText() {
-		// Given a white list whose field supports contains but reads its values as instants
-		Field field = Field.filterable("createdAt", "o.createdAt", (name, text) -> Instant.parse(text),
-				FilterOperator.CONTAINS);
-		HqlSearch searchWithoutText = HqlSearch.of("OrderEntity", "o", Fields.of(field));
-		Criteria criteria = criteria(List.of(Filter.of("createdAt", FilterOperator.CONTAINS, JANUARY)), List.of());
+		// Given a criteria accepted by a white list whose field supports contains but reads its values as
+		// instants
+		ValidatedCriteria criteria = ValidatedCriteriaMother.acceptedBy(SearchableFieldsMother.withContainsOnInstants(),
+				FilterMother.creationInstantContaining());
 
 		// When it is translated
 		// Then it is rejected, since the white list is wrongly declared
-		assertThatIllegalStateException().isThrownBy(() -> searchWithoutText.translate(criteria));
+		assertThatIllegalStateException().isThrownBy(() -> search.translate(criteria));
 	}
 
 	@Test
 	void joinsEveryFilterWithAndAndBindsTheSameParametersInBothQueries() {
 		// Given a criteria with two filters
-		Criteria criteria = criteria(
-				List.of(Filter.of("status", FilterOperator.EQ, "PENDING"), Filter.of("createdAt", FilterOperator.GT, JANUARY)),
-				List.of());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onStatus(FilterOperator.EQ),
+				FilterMother.onCreationInstant(FilterOperator.GT));
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -160,13 +163,14 @@ class HqlSearchTest {
 		String where = " where o.status = :p0 and o.createdAt > :p1";
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o" + where + " order by o.id asc");
 		assertThat(query.count()).isEqualTo("select count(o) from OrderEntity o" + where);
-		assertThat(query.parameters()).isEqualTo(Map.of("p0", "PENDING", "p1", Instant.parse(JANUARY)));
+		assertThat(query.parameters()).isEqualTo(
+				Map.of("p0", FilterMother.value(), "p1", Instant.parse(FilterMother.from())));
 	}
 
 	@Test
 	void sortsByTheSortsInOrderAndThenById() {
 		// Given a criteria sorted by a field, newest first
-		Criteria criteria = criteria(List.of(), List.of(Sort.of("createdAt", SortDirection.DESC)));
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withSorts(SortMother.newestFirst());
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -179,7 +183,7 @@ class HqlSearchTest {
 	@Test
 	void returnsTheRangeOfThePage() {
 		// Given the third page of a criteria
-		Criteria criteria = Criteria.of(List.of(), List.of(), 2, CriteriaMother.size());
+		ValidatedCriteria criteria = ValidatedCriteriaMother.page(2);
 
 		// When it is translated
 		HqlQuery query = search.translate(criteria);
@@ -187,56 +191,6 @@ class HqlSearchTest {
 		// Then the range starts after the first two pages and has the size of a page
 		assertThat(query.firstResult()).isEqualTo(2 * CriteriaMother.size());
 		assertThat(query.maxResults()).isEqualTo(CriteriaMother.size());
-	}
-
-	@Test
-	void rejectsAFilterThatIsNotInTheWhiteList() {
-		// Given a filter on a field that is not in the white list
-		Criteria criteria = criteria(List.of(Filter.of("password", FilterOperator.EQ, "secret")), List.of());
-
-		// When it is translated
-		// Then it is rejected in that filter, as unknown
-		assertRejectedInFilter("password", FilterOperator.EQ,
-				cause -> assertRejectedAsUnknownFilterField("password", cause), () -> search.translate(criteria));
-	}
-
-	@Test
-	void rejectsAFilterWithAnOperatorItsFieldDoesNotSupport() {
-		// Given a filter on a field of the white list, with an operator it does not support
-		Criteria criteria = criteria(List.of(Filter.of("status", FilterOperator.GT, "PENDING")), List.of());
-
-		// When it is translated
-		// Then it is rejected in that filter, as unsupported
-		assertRejectedInFilter("status", FilterOperator.GT,
-				cause -> assertRejectedAsUnsupportedOperator("[EQ, NE, IN, NIN]", FilterOperator.GT, cause),
-				() -> search.translate(criteria));
-	}
-
-	@Test
-	void rejectsAValueThatIsNotValidForItsField() {
-		// Given a valid filter and a filter whose value is not valid for its field
-		Criteria criteria = criteria(List.of(Filter.of("createdAt", FilterOperator.GTE, JANUARY),
-				Filter.of("createdAt", FilterOperator.LT, "yesterday")), List.of());
-
-		// When it is translated
-		// Then it is rejected in the filter of that value, as its field rejects it
-		assertRejectedInFilter("createdAt", FilterOperator.LT,
-				cause -> assertRejectedAsMalformedInstant("createdAt", "yesterday", cause),
-				() -> search.translate(criteria));
-	}
-
-	@Test
-	void rejectsASortThatIsNotInTheWhiteList() {
-		// Given a sort on a field that is not in the white list
-		Criteria criteria = criteria(List.of(), List.of(Sort.of("password", SortDirection.ASC)));
-
-		// When it is translated
-		// Then it is rejected as unsupported
-		assertRejectedAsUnsupportedSortField("password", () -> search.translate(criteria));
-	}
-
-	private static Criteria criteria(List<Filter> filters, List<Sort> sorts) {
-		return Criteria.of(filters, sorts, 0, CriteriaMother.size());
 	}
 
 }
