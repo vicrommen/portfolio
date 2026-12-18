@@ -39,6 +39,7 @@ class OrderPlacedOutboxEventMapper extends OrderEventMapper<OrderPlaced> {
 		payload.put("customerId", placed.customerId().value());
 		payload.put("lines", placed.lines().value().stream().map(OrderPlacedOutboxEventMapper::line).toList());
 		payload.put("total", money(placed.total()));
+		payload.put("shippingAddress", address(placed.shippingAddress()));
 		payload.put("occurredAt", placed.occurredAt());
 		return payload;
 	}
