@@ -22,6 +22,7 @@ The shape of the API (paths, member names, types) is the contract, and it will b
 - They are exhaustive. Each class covers every behaviour a client can observe:
   - Success: status, headers (`Location`, `ETag`) and the complete body.
   - The state left by the use case: through the API when an endpoint reads it, otherwise through the read port.
+  - The events published by the use case, read from the outbox: the event added on success, and none when the aggregate is left unchanged ([ADR-0084](0084-published-event-tests.md)).
   - Every rejection by the domain: every part of the request, missing or invalid, at least once, so that each one is proven to reach its value object and to be named in the error. The limits of each rule stay in the unit tests of the domain.
   - The HTTP errors of the use case (`404`, `409`, `412`, `428`, a malformed `If-Match`, `304`, ...), and its idempotency, or the lack of it.
 - They do not send raw JSON: values of the wrong type, unreadable bodies and unsupported media types are not tested per endpoint.
@@ -122,3 +123,4 @@ refactor: split the validation of the address
 - [ADR-0035: Repositories](../architecture/0035-repositories.md)
 - [ADR-0075: Access tokens in end-to-end tests](0075-access-tokens-in-end-to-end-tests.md)
 - [ADR-0076: Authentication tested for every endpoint](0076-authentication-tested-for-every-endpoint.md)
+- [ADR-0084: Published event tests](0084-published-event-tests.md)

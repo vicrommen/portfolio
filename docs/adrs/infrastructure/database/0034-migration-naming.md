@@ -14,6 +14,7 @@ Flyway applies migrations in version order. With sequential versions (`V1`, `V2`
 - Flyway reads the `_` in the version as a separator, so `20261206_1430` is version `20261206.1430` and versions sort by date and time.
 - `spring.flyway.out-of-order` is `false` (the Flyway default, declared explicitly): a migration older than the last applied one is rejected.
 - Before merging a branch, if `main` contains a migration more recent than one of the branch, the branch migration is renamed with the current time. This does not break [ADR-0033](0033-schema-migrations-with-flyway.md): a migration that has not been merged has not been applied in any shared environment yet.
+- The migrations of the shared kernel share the history of each microservice that includes them ([ADR-0079](0079-shared-kernel-migrations.md)), so the same rule compares them with the migrations of every one of those microservices.
 
 ## Consequences
 
@@ -58,3 +59,4 @@ spring:
 ## Related ADRs
 
 - [ADR-0033: Schema migrations with Flyway](0033-schema-migrations-with-flyway.md)
+- [ADR-0079: Shared kernel migrations](0079-shared-kernel-migrations.md)

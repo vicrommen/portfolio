@@ -18,7 +18,7 @@ Every change of an aggregate emits a domain event ([ADR-0029](0029-operation-res
 - `occurredAt` is the `updatedAt` of the aggregate after the change, so the event and the aggregate agree on when it happened.
 - Each event has a factory method, `public static <Event> of(<Aggregate>)`, that the aggregate calls with its new state. The aggregate is the only one that creates its events. The factory is public because the event lives in another package than the aggregate, so the `domainEventsAreOnlyCreatedByTheirAggregate` rule of `AggregateArchRules` (shared kernel architecture fixtures, [ADR-0019](../testing/0019-architecture-tests.md)) enforces it: only the aggregate whose type is a parameter of a static factory of the event may call its factories or its constructor.
 - The canonical constructor of an event rejects missing data with `Objects.requireNonNull`, since only a programming error can cause it ([ADR-0026](0026-domain-exceptions.md)).
-- How domain events are published to other services is defined in [ADR-0060](0060-integration-events.md).
+- How domain events are published to other services is defined in [ADR-0060](0060-integration-events.md) and [ADR-0078](0078-transactional-outbox.md).
 
 ## Consequences
 
@@ -71,3 +71,4 @@ new OrderEvent("SHIPPING_ADDRESS_CHANGED", order.id().value(), Map.of("address",
 - [ADR-0026: Domain exceptions](0026-domain-exceptions.md)
 - [ADR-0029: Operation results](0029-operation-results.md)
 - [ADR-0060: Integration events](0060-integration-events.md)
+- [ADR-0078: Transactional outbox](0078-transactional-outbox.md)
