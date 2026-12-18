@@ -36,6 +36,23 @@ public final class Criteria {
 		return new Criteria(filters, sorts, page, size);
 	}
 
+	/**
+	 * The criteria accepted by the white list of a search (ADR-0062): every filter on a field of the
+	 * white list, with an operator that field supports and values converted by its value object, and
+	 * every sort on a sortable field. The filters are checked in order, and then the sorts; the first
+	 * rejection is thrown.
+	 *
+	 * @throws InvalidFilterException if a filter is on a field that is not in the white list, uses an
+	 * operator its field does not support, or has an invalid value
+	 * @throws UnsupportedSortFieldException if a sort is on a field that is not in the white list or
+	 * cannot be sorted by
+	 */
+	public ValidatedCriteria validate(SearchableFields whiteList) {
+		Objects.requireNonNull(whiteList, "whiteList must not be null");
+		List<ValidatedFilter> validatedFilters = whiteList.validate(filters, sorts);
+		return new ValidatedCriteria(validatedFilters, sorts, page, size);
+	}
+
 	public List<Filter> filters() {
 		return filters;
 	}

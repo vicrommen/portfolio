@@ -8,6 +8,11 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.Crit
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.CriteriaAssertions.assertRejectedAsNullFilter;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.CriteriaAssertions.assertRejectedAsNullSort;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.CriteriaAssertions.assertRejectedAsSizeOutOfRange;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.InvalidFilterExceptionAssertions.assertRejectedInFilter;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.SearchableFieldsAssertions.assertRejectedAsUnknownFilterField;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.SearchableFieldsAssertions.assertRejectedAsUnsupportedSortField;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValidatedCriteriaAssertions.assertValidatedFrom;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import java.util.Arrays;
 import java.util.List;
@@ -16,7 +21,9 @@ import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.CriteriaMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.FilterMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.SearchableFieldsMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.SortMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.ValidatedFilterMother;
 
 class CriteriaTest {
 
@@ -123,6 +130,67 @@ class CriteriaTest {
 		// When a criteria is created with it
 		// Then it is rejected as out of range
 		assertRejectedAsSizeOutOfRange(size, () -> Criteria.of(List.of(), List.of(), 0, size));
+	}
+
+	@Test
+	void isValidatedWithTheFiltersTheWhiteListAcceptsAndItsSortsAndPage() {
+		// Given the second page of a search with two filters and a sort, all in the white list
+		Criteria criteria = Criteria.of(List.of(FilterMother.equalTo(), FilterMother.between()),
+				List.of(SortMother.newestFirst()), 1, CriteriaMother.size());
+
+		// When it is validated against the white list
+		ValidatedCriteria validated = criteria.validate(SearchableFieldsMother.whiteList());
+
+		// Then it holds the validated filters, in the same order, and its sorts, page and size
+		assertValidatedFrom(criteria, List.of(ValidatedFilterMother.equalTo(), ValidatedFilterMother.between()),
+				validated);
+	}
+
+	@Test
+	void isValidatedWithoutFiltersOrSorts() {
+		// Given a search without filters or sorts
+		Criteria criteria = Criteria.of(List.of(), List.of(), 0, CriteriaMother.size());
+
+		// When it is validated against the white list
+		ValidatedCriteria validated = criteria.validate(SearchableFieldsMother.whiteList());
+
+		// Then it holds no filters, no sorts, and its page and size
+		assertValidatedFrom(criteria, List.of(), validated);
+	}
+
+	@Test
+	void isRejectedWhenAFilterIsNotInTheWhiteList() {
+		// Given a search with a filter on a field that is not in the white list
+		Filter filter = Filter.of("password", FilterOperator.EQ, "secret");
+		Criteria criteria = Criteria.of(List.of(filter), List.of(), 0, CriteriaMother.size());
+
+		// When it is validated against the white list
+		// Then it is rejected in that filter, as unknown
+		assertRejectedInFilter("password", FilterOperator.EQ,
+				cause -> assertRejectedAsUnknownFilterField("password", cause),
+				() -> criteria.validate(SearchableFieldsMother.whiteList()));
+	}
+
+	@Test
+	void isRejectedWhenASortIsNotInTheWhiteList() {
+		// Given a search with a sort on a field that is not in the white list
+		Sort sort = Sort.of("password", SortDirection.ASC);
+		Criteria criteria = Criteria.of(List.of(), List.of(sort), 0, CriteriaMother.size());
+
+		// When it is validated against the white list
+		// Then it is rejected as unsupported
+		assertRejectedAsUnsupportedSortField("password", () -> criteria.validate(SearchableFieldsMother.whiteList()));
+	}
+
+	@Test
+	void rejectsAMissingWhiteList() {
+		// Given a search
+		Criteria criteria = CriteriaMother.firstPage();
+
+		// When it is validated without a white list
+		// Then it is rejected
+		assertThatNullPointerException().isThrownBy(() -> criteria.validate(null))
+				.withMessage("whiteList must not be null");
 	}
 
 }
