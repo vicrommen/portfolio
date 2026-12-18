@@ -2,9 +2,8 @@ package com.vromero.portfolio.order_service.order.domain;
 
 import java.util.Optional;
 
-import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
-import com.vromero.portfolio.shared_kernel.domain.criteria.Criteria;
 import com.vromero.portfolio.shared_kernel.domain.criteria.Page;
+import com.vromero.portfolio.shared_kernel.domain.criteria.ValidatedCriteria;
 
 /**
  * Read port for {@link Order} aggregates (ADR-0035). Implemented in infrastructure. Writes go
@@ -20,17 +19,11 @@ public interface OrderQueryRepository {
 
 	/**
 	 * The page of orders that meet every filter of the criteria, sorted by its sorts and then by id
-	 * (ADR-0039). Each order is rebuilt with its stored version and without events. The searchable
-	 * fields are:
-	 * <ul>
-	 * <li>{@code customerId}: {@code EQ}, {@code IN}.</li>
-	 * <li>{@code status}: {@code EQ}, {@code NE}, {@code IN}, {@code NIN}.</li>
-	 * <li>{@code createdAt}: {@code GT}, {@code GTE}, {@code LT}, {@code LTE}, {@code BETWEEN}; sortable.</li>
-	 * </ul>
-	 *
-	 * @throws InvalidValueException if a filter or sort is not on a searchable field, or a value is
-	 *         not valid for its field
+	 * (ADR-0039). Each order is rebuilt with its stored version and without events. The criteria has
+	 * already been accepted by the white list of its search (ADR-0062), so its fields are searchable
+	 * and its values valid; they are named as the parts of the order ({@code customerId},
+	 * {@code status}, {@code createdAt}).
 	 */
-	Page<Order> search(Criteria criteria);
+	Page<Order> search(ValidatedCriteria criteria);
 
 }

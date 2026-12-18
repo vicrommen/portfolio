@@ -11,9 +11,9 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.Page;
 /**
  * Use case: search orders, one page at a time (ADR-0039).
  * <p>
- * Receives the search as a {@link Criteria} of the shared kernel, which adapters build and validate
- * (ADR-0043), and returns the page that the read repository finds. The read repository checks the
- * fields, operators and values of the search against its white list (ADR-0062).
+ * Receives the search as a {@link Criteria} of the shared kernel, which adapters build (ADR-0043),
+ * checks its fields, operators and values against {@link SearchOrdersWhiteList} (ADR-0062), and
+ * returns the page that the read repository finds.
  */
 @Service
 public class SearchOrders {
@@ -26,14 +26,14 @@ public class SearchOrders {
 
 	/**
 	 * The page of orders that meet every filter of the criteria, sorted by its sorts and then by id.
-	 * The searchable fields are those of {@link OrderQueryRepository#search}.
+	 * The searchable fields are those of {@link SearchOrdersWhiteList}.
 	 *
 	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if a filter or a sort
-	 * uses a field, an operator or a value that the read repository does not accept
+	 * uses a field, an operator or a value that the white list does not accept
 	 */
 	@Transactional(readOnly = true)
 	public Page<Order> search(Criteria criteria) {
-		return orderQueryRepository.search(criteria);
+		return orderQueryRepository.search(criteria.validate(SearchOrdersWhiteList.instance()));
 	}
 
 }
