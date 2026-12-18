@@ -5,11 +5,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.vromero.portfolio.order_service.order.domain.address.Address;
-import com.vromero.portfolio.order_service.order.domain.address.AddressLine2;
-import com.vromero.portfolio.order_service.order.domain.address.Region;
 import com.vromero.portfolio.order_service.order.domain.event.ShippingAddressChanged;
-import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 import tools.jackson.databind.json.JsonMapper;
 
@@ -42,17 +38,6 @@ class ShippingAddressChangedOutboxEventMapper extends OrderEventMapper<ShippingA
 		payload.put("shippingAddress", address(changed.shippingAddress()));
 		payload.put("occurredAt", changed.occurredAt());
 		return payload;
-	}
-
-	private static Map<String, Object> address(Address address) {
-		Map<String, Object> json = new LinkedHashMap<>();
-		json.put("line1", address.line1().value());
-		json.put("line2", ValueUtils.ofNullable(address.line2(), AddressLine2::value));
-		json.put("city", address.city().value());
-		json.put("region", ValueUtils.ofNullable(address.region(), Region::value));
-		json.put("postalCode", address.postalCode().value());
-		json.put("country", address.country().code());
-		return json;
 	}
 
 }

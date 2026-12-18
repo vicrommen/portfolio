@@ -25,7 +25,7 @@ class OrderPlacedOutboxEventMapperTest {
 	private final OrderPlacedOutboxEventMapper mapper = new OrderPlacedOutboxEventMapper(JsonMapper.builder().build());
 
 	@Test
-	void translatesThePlacedOrderWithItsCustomerAndTotal() {
+	void translatesEveryPartOfThePlacedOrder() {
 		// Given a placed order
 		Result<Order, OrderEvent> placed = Order.place(CustomerIdMother.random(), OrderLinesMother.random(),
 				AddressMother.random(), clock);
@@ -33,7 +33,7 @@ class OrderPlacedOutboxEventMapperTest {
 		// When its event is translated
 		OutboxEventEntity event = mapper.toOutboxEvent((OrderPlaced) placed.event().orElseThrow());
 
-		// Then it is an order.placed.v1 event of the order, with its customer and its total as text
+		// Then it is an order.placed.v1 event of the order, with its customer, lines, total and address
 		assertPlaced(placed.value(), event);
 	}
 

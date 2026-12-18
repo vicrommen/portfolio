@@ -11,7 +11,9 @@ import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.domain.address.AddressLine2;
 import com.vromero.portfolio.order_service.order.domain.address.Region;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.money.Money;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -35,7 +37,8 @@ public final class OrderOutboxEventAssertions {
 
 	/**
 	 * The event records that the order was placed: an {@code order.placed.v1} event of the order, that
-	 * happened when it was created, and whose payload carries its id, its customer and its total.
+	 * happened when it was created, and whose payload carries every part of the order: its id, its
+	 * customer, its lines in the same order, its total and its shipping address.
 	 */
 	public static void assertPlaced(Order expected, OutboxEventEntity actual) {
 		assertOfTheOrder(expected, "order.placed.v1", actual);
@@ -44,13 +47,16 @@ public final class OrderOutboxEventAssertions {
 				{
 				  "orderId": "%s",
 				  "customerId": "%s",
-				  "totalAmount": "%s",
-				  "totalCurrency": "%s",
+				  "lines": [%s],
+				  "total": %s,
+				  "shippingAddress": %s,
 				  "occurredAt": "%s"
 				}
 				""".formatted(expected.id().value(), expected.customerId().value(),
-				expected.total().amount().toPlainString(), expected.total().currency().getCurrencyCode(),
-				expected.createdAt().value()), actual);
+				expected.lines().value().stream().map(OrderOutboxEventAssertions::line)
+						.collect(Collectors.joining(", ")),
+				money(expected.total()), address(expected.shippingAddress()), expected.createdAt().value()),
+				actual);
 	}
 
 	/**
@@ -73,24 +79,14 @@ public final class OrderOutboxEventAssertions {
 	public static void assertShippingAddressChanged(Order expected, OutboxEventEntity actual) {
 		assertOfTheOrder(expected, "order.shipping-address-changed.v1", actual);
 		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
-		Address address = expected.shippingAddress();
 		assertPayload("""
 				{
 				  "orderId": "%s",
-				  "shippingAddress": {
-				    "line1": %s,
-				    "line2": %s,
-				    "city": %s,
-				    "region": %s,
-				    "postalCode": %s,
-				    "country": %s
-				  },
+				  "shippingAddress": %s,
 				  "occurredAt": "%s"
 				}
-				""".formatted(expected.id().value(), text(address.line1().value()),
-				text(ValueUtils.ofNullable(address.line2(), AddressLine2::value)), text(address.city().value()),
-				text(ValueUtils.ofNullable(address.region(), Region::value)), text(address.postalCode().value()),
-				text(address.country().code()), expected.updatedAt().value()), actual);
+				""".formatted(expected.id().value(), address(expected.shippingAddress()),
+				expected.updatedAt().value()), actual);
 	}
 
 	/**
@@ -189,6 +185,44 @@ public final class OrderOutboxEventAssertions {
 	private static List<OutboxEventEntity> added(List<OutboxEventEntity> before, List<OutboxEventEntity> actual) {
 		Set<UUID> ids = before.stream().map(OutboxEventEntity::getId).collect(Collectors.toSet());
 		return actual.stream().filter(event -> !ids.contains(event.getId())).toList();
+	}
+
+	/** A line of the order as JSON: the product, its unit price, the quantity and the total of the line. */
+	private static String line(OrderLine line) {
+		return """
+				{
+				  "productId": "%s",
+				  "productName": %s,
+				  "unitPrice": %s,
+				  "quantity": %d,
+				  "total": %s
+				}
+				""".formatted(line.productId().value(), text(line.productName().value()), money(line.unitPrice()),
+				line.quantity().value(), money(line.total()));
+	}
+
+	/** An amount of money as JSON: its amount as text in plain notation and the code of its currency. */
+	private static String money(Money money) {
+		return """
+				{ "amount": "%s", "currency": "%s" }
+				""".formatted(money.amount().toPlainString(), money.currency().getCurrencyCode());
+	}
+
+	/** An address as JSON, with {@code null} for the optional parts it does not have. */
+	private static String address(Address address) {
+		return """
+				{
+				  "line1": %s,
+				  "line2": %s,
+				  "city": %s,
+				  "region": %s,
+				  "postalCode": %s,
+				  "country": %s
+				}
+				""".formatted(text(address.line1().value()),
+				text(ValueUtils.ofNullable(address.line2(), AddressLine2::value)), text(address.city().value()),
+				text(ValueUtils.ofNullable(address.region(), Region::value)), text(address.postalCode().value()),
+				text(address.country().code()));
 	}
 
 	/** The value as a JSON string, escaped, or {@code null}. */
