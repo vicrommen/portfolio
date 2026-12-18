@@ -6,12 +6,13 @@ Accepted
 
 ## Context
 
-Application services only orchestrate: they convert their input, call the aggregate and store it ([ADR-0042](../architecture/application/0042-application-services.md)). A unit test of that orchestration, with the ports replaced by test doubles, checks which methods are called and in which order: the structure of the code, not its behaviour. Any refactoring of the layer breaks it, while the business rules it exercises are already tested in the domain. An integration test of a single use case only adds the wiring of the Spring context, which end-to-end tests cover anyway. The conversions of the input records are different: they turn one value into another, and a field mapped to the wrong place loses data without any error.
+Application services only orchestrate: they convert their input, call the aggregate and store it ([ADR-0042](../architecture/application/0042-application-services.md)). A unit test of that orchestration, with the ports replaced by test doubles, checks which methods are called and in which order: the structure of the code, not its behaviour. Any refactoring of the layer breaks it, while the business rules it exercises are already tested in the domain. An integration test of a single use case only adds the wiring of the Spring context, which end-to-end tests cover anyway. The conversions of the input records are different: they turn one value into another, and a field mapped to the wrong place loses data without any error. So are the white lists of searches ([ADR-0062](../architecture/application/0062-search-field-white-lists.md)): they are not orchestration but a declaration of what a caller may search, and a field or operator declared by mistake exposes data without any error.
 
 ## Decision
 
 - The orchestration of application services has no unit or integration tests of its own. It is covered by end-to-end tests ([ADR-0051](0051-end-to-end-tests.md)), which run each use case from its endpoint and also check that the layers are connected correctly.
 - The conversions of the input records into value objects ([ADR-0043](../architecture/application/0043-application-service-input-and-output.md)) are unit tested in `src/test`, like persistence mappers ([ADR-0037](../infrastructure/database/0037-persistence-mappers.md)): a test builds the records from domain values with their object mother, converts them back, and compares the result with the original values. It also checks that missing items are passed to the domain as `null`.
+- The white list of a use case that searches is unit tested in `src/test`, in the folder of the use case: a test validates criteria built with their object mothers against it, and checks each field it accepts, with the value its value object converts, and the fields, operators and sorts it rejects.
 - Business rules are tested in the domain, and adapters with integration tests against real infrastructure ([ADR-0013](0013-shared-containers-for-integration-tests.md)).
 
 ## Consequences
@@ -39,6 +40,21 @@ void convertsEveryLineIntoTheSameOrderLine() {
 }
 ```
 
+### Good: A white list tested by what it accepts and rejects
+
+```java
+@Test
+void rejectsSortingByTheStatus() {
+    // Given a search sorted by status, which cannot be sorted by
+    Sort sort = OrderSortMother.byStatus();
+    Criteria criteria = CriteriaMother.withSorts(sort);
+
+    // When it is validated against the white list of the orders
+    // Then it is rejected as unsupported
+    assertRejectedAsUnsupportedSortField(sort.field(), () -> criteria.validate(SearchOrdersWhiteList.instance()));
+}
+```
+
 ### Bad: A test of the orchestration, coupled to the calls it makes
 
 ```java
@@ -51,6 +67,7 @@ verify(orderRepository).save(any(Order.class));   // fails if the use case is re
 
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/LineTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/LineTest.java): the conversion of an input record, tested by its result.
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/place/LineMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/place/LineMother.java): the mother that builds input records from domain values.
+- [order-service/src/test/java/com/vromero/portfolio/order_service/order/application/search/SearchOrdersWhiteListTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/application/search/SearchOrdersWhiteListTest.java): the white list of a use case, tested by what it accepts and rejects.
 
 ## Related ADRs
 
@@ -60,3 +77,4 @@ verify(orderRepository).save(any(Order.class));   // fails if the use case is re
 - [ADR-0037: Persistence mappers](../infrastructure/database/0037-persistence-mappers.md)
 - [ADR-0042: Application services](../architecture/application/0042-application-services.md)
 - [ADR-0043: Application service input and output](../architecture/application/0043-application-service-input-and-output.md)
+- [ADR-0062: Search field white lists](../architecture/application/0062-search-field-white-lists.md)
