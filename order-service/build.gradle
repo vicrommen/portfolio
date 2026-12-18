@@ -26,6 +26,12 @@ dependencies {
 			requireFeature('spring')
 		}
 	}
+	// Transactional outbox: the migration of its table, added to the Flyway locations
+	implementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('outbox')
+		}
+	}
 	implementation libs.spring.boot.starter.actuator
 	implementation libs.spring.boot.starter.data.jpa
 	implementation libs.spring.boot.starter.flyway
