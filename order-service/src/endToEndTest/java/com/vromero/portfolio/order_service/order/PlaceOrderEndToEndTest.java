@@ -3,6 +3,7 @@ package com.vromero.portfolio.order_service.order;
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertNotSameOrder;
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredAsPlaced;
+import static com.vromero.portfolio.order_service.utils.assertions.order.outbox.OrderOutboxEventAssertions.assertPublishedAsPlaced;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withAmount;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withCurrency;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withProductId;
@@ -59,9 +60,10 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailM
 /**
  * Use case: a customer places an order, {@code POST /api/v1/orders} (ADR-0051).
  * <p>
- * Every behaviour a client can observe: the order that is stored and answered, and every part of the
- * request that the domain rejects, with its complete error response. The valid request has two lines
- * in euros and a Spanish address with every part; each rejected request changes one value of it.
+ * Every behaviour a client can observe: the order that is stored and answered, the event it publishes
+ * through the outbox, and every part of the request that the domain rejects, with its complete error
+ * response. The valid request has two lines in euros and a Spanish address with every part; each
+ * rejected request changes one value of it.
  */
 class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
@@ -98,6 +100,9 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		// And the response is the stored order, and points to it
 		assertRepresents(stored, response);
 		assertPointsTo(ORDERS + "/" + stored.id(), result.getResponseHeaders().getLocation());
+
+		// And the event of the order having been placed is stored in the outbox, to be published
+		assertPublishedAsPlaced(stored, outboxEventReader.findByAggregateId(stored.id().value()));
 	}
 
 	@Test

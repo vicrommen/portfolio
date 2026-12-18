@@ -3,10 +3,13 @@ package com.vromero.portfolio.order_service.order;
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStillPending;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredWithCancellationRequested;
+import static com.vromero.portfolio.order_service.utils.assertions.order.outbox.OrderOutboxEventAssertions.assertPublishedAsCancellationRequested;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import java.util.List;
 import java.util.stream.Stream;
 import java.util.UUID;
 
@@ -31,6 +34,7 @@ import com.vromero.portfolio.order_service.order.infrastructure.api.rest.request
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation.RequestOrderCancellationRequestMother;
+import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
@@ -54,6 +58,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 		// Given a pending order, read by the client with its ETag
 		UUID id = placedOrderId();
 		RequestOrderCancellationRequest request = RequestOrderCancellationRequestMother.random();
+		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
 		// When its cancellation is requested
 		OrderResponse response = cancel(id, "\"0\"", request)
@@ -70,6 +75,9 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// And the response is the stored order
 		assertRepresents(stored, response);
+
+		// And the event of its cancellation having been requested is stored in the outbox, to be published
+		assertPublishedAsCancellationRequested(stored, events, outboxEventReader.findByAggregateId(id));
 	}
 
 	@Test
@@ -78,6 +86,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 		UUID id = placedOrderId();
 		RequestOrderCancellationRequest request = RequestOrderCancellationRequestMother.random();
 		cancel(id, "\"0\"", request).expectStatus().isOk();
+		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
 		// When it sends the same request again, with the ETag it read before
 		OrderResponse response = cancel(id, "\"0\"", request)
@@ -89,6 +98,9 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// Then nothing changes: the order is answered as it is stored, with its current ETag
 		assertRepresents(stored(id), response);
+
+		// And no event is published
+		assertNothingPublished(events, outboxEventReader.findByAggregateId(id));
 	}
 
 	@Test

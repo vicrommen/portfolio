@@ -64,6 +64,15 @@ dependencies {
 	// Mothers of the failures of authentication. Compile only: the microservices that use them already
 	// have Spring Security.
 	testFixturesCompileOnly libs.spring.security.oauth2.resource.server
+	// Reader of the outbox, for the tests that check the events published by a use case. Api: its
+	// results are outbox entities. Spring Data JPA compile only: the microservices with an outbox have it.
+	testFixturesApi(project()) {
+		capabilities {
+			requireFeature('outbox')
+		}
+	}
+	testFixturesCompileOnly libs.spring.data.jpa
+	testFixturesCompileOnly libs.jakarta.persistence.api
 
 	architectureFixturesApi libs.archunit.junit5
 
@@ -88,6 +97,17 @@ dependencies {
 	springCompileOnly libs.spring.security.web
 	springCompileOnly libs.spring.security.oauth2.resource.server
 	springCompileOnly libs.spring.security.oauth2.jose
+
+	// Registers the package of the outbox entity for JPA.
+	outboxImplementation libs.spring.boot.autoconfigure
+	// The mappers translate the domain events.
+	outboxApi project()
+	// The outbox entity. Compile only: the microservices that require the feature already have JPA.
+	outboxCompileOnly libs.jakarta.persistence.api
+	outboxCompileOnly libs.hibernate.core
+	// The publisher stores the rows with Spring Data JPA, in the transaction of the caller.
+	outboxCompileOnly libs.spring.data.jpa
+	outboxCompileOnly libs.spring.tx
 }
 
 testing {
@@ -136,10 +156,11 @@ testing {
 
 // The architecture suite also analyzes the compiled unit tests, to enforce the test naming
 // conventions (ADR-0024).
-// The spring feature is analyzed too, so the hexagonal rules apply to it.
+// The spring and outbox features are analyzed too, so the hexagonal rules apply to them.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
 	architectureTestRuntimeOnly sourceSets.spring.output
+	architectureTestRuntimeOnly sourceSets.outbox.output
 }
 
 tasks.named('check') {

@@ -11,22 +11,27 @@ import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
 /**
  * Use case: a customer places a new order.
  * <p>
- * Receives the order as scalars, builds its value objects, places it and stores it, in one
- * transaction. Every part is validated by the domain, which rejects invalid input with a domain
- * exception. The {@code OrderPlaced} event is not published yet.
+ * Receives the order as scalars, builds its value objects, places it, stores it and publishes its
+ * {@code OrderPlaced} event through the outbox, in one transaction. Every part is validated by the
+ * domain, which rejects invalid input with a domain exception.
  */
 @Service
 public class PlaceOrder {
 
 	private final OrderRepository orderRepository;
+	private final OutboxPublisher outboxPublisher;
 	private final Clock clock;
 
-	public PlaceOrder(OrderRepository orderRepository, Clock clock) {
+	public PlaceOrder(OrderRepository orderRepository, OutboxPublisher outboxPublisher, Clock clock) {
 		this.orderRepository = orderRepository;
+		this.outboxPublisher = outboxPublisher;
 		this.clock = clock;
 	}
 
@@ -42,14 +47,15 @@ public class PlaceOrder {
 	public Order place(UUID customerId, List<Line> lines, String line1, String line2, String city, String region,
 			String postalCode, String country) {
 
-		Order order = Order.place(
+		Result<Order, OrderEvent> result = Order.place(
 				CustomerId.of(customerId),
 				Line.toOrderLines(lines),
 				Address.of(line1, line2, city, region, postalCode, country),
-				clock)
-				.value();
+				clock);
 
-		return orderRepository.save(order);
+		Order saved = orderRepository.save(result.value());
+		result.event().ifPresent(outboxPublisher::publish);
+		return saved;
 	}
 
 }

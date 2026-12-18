@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -16,6 +17,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
+import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventReader;
 
 /**
  * Base class for end-to-end tests (ADR-0051): the whole service on a random port, called through its
@@ -26,9 +28,12 @@ import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMot
  * The identity provider (Keycloak) is one of them: the access tokens are signed by
  * {@link AccessTokenMother}, and {@link JwksServer} serves their public keys to the service, which
  * validates them as in production.
+ * <p>
+ * The events published by the use cases are read from the outbox with {@link #outboxEventReader}.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
+@Import(OutboxEventReader.class)
 public abstract class AbstractEndToEndTest {
 
 	@ServiceConnection
@@ -63,6 +68,10 @@ public abstract class AbstractEndToEndTest {
 			jdbcTemplate.execute("TRUNCATE TABLE " + String.join(", ", tables) + " CASCADE");
 		}
 	}
+
+	/** Reader of the events stored in the outbox. */
+	@Autowired
+	protected OutboxEventReader outboxEventReader;
 
 	/** Client that sends no access token. */
 	@Autowired

@@ -13,27 +13,31 @@ import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
 import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 /**
  * Use case: a customer requests the cancellation of an order.
  * <p>
- * Loads the order, requests its cancellation on top of the version the customer read and stores it
- * only if it changed, in one transaction (ADR-0035). The order is stored only if that version is
- * still the stored one (ADR-0036). The {@code OrderCancellationRequested} event is not published yet.
+ * Loads the order, requests its cancellation on top of the version the customer read and, only if it
+ * changed, stores it and publishes its {@code OrderCancellationRequested} event through the outbox, in
+ * one transaction (ADR-0035). The order is stored only if that version is still the stored one
+ * (ADR-0036).
  */
 @Service
 public class RequestOrderCancellation {
 
 	private final OrderQueryRepository orderQueryRepository;
 	private final OrderRepository orderRepository;
+	private final OutboxPublisher outboxPublisher;
 	private final Clock clock;
 
 	public RequestOrderCancellation(OrderQueryRepository orderQueryRepository, OrderRepository orderRepository,
-			Clock clock) {
+			OutboxPublisher outboxPublisher, Clock clock) {
 		this.orderQueryRepository = orderQueryRepository;
 		this.orderRepository = orderRepository;
+		this.outboxPublisher = outboxPublisher;
 		this.clock = clock;
 	}
 
@@ -57,7 +61,12 @@ public class RequestOrderCancellation {
 		Result<Order, OrderEvent> result = order.requestCancellation(Version.of(expectedVersion),
 				CancellationReason.of(reason), clock);
 
-		return result.changed() ? orderRepository.save(result.value()) : result.value();
+		if (!result.changed()) {
+			return result.value();
+		}
+		Order saved = orderRepository.save(result.value());
+		result.event().ifPresent(outboxPublisher::publish);
+		return saved;
 	}
 
 }

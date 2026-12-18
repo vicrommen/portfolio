@@ -9,6 +9,9 @@ spring-framework = { prefer = "7.1.0" }
 spring-security = { prefer = "7.2.0" }
 jackson = { prefer = "3.1.8" }
 jakarta-servlet = { prefer = "6.1.0" }
+jakarta-persistence = { prefer = "3.2.0" }
+hibernate = { prefer = "7.4.15.Final" }
+spring-data = { prefer = "4.2.0" }
 # Used only by the shared kernel's own tests.
 junit = "6.1.3"
 
@@ -27,3 +30,6 @@ spring-security-oauth2-resource-server = { module = "org.springframework.securit
 spring-security-oauth2-jose = { module = "org.springframework.security:spring-security-oauth2-jose", version.ref = "spring-security" }
 jackson-databind = { module = "tools.jackson.core:jackson-databind", version.ref = "jackson" }
 jakarta-servlet-api = { module = "jakarta.servlet:jakarta.servlet-api", version.ref = "jakarta-servlet" }
+jakarta-persistence-api = { module = "jakarta.persistence:jakarta.persistence-api", version.ref = "jakarta-persistence" }
+spring-data-jpa = { module = "org.springframework.data:spring-data-jpa", version.ref = "spring-data" }
+hibernate-core = { module = "org.hibernate.orm:hibernate-core", version.ref = "hibernate" }
