@@ -13,34 +13,52 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.ValidatedFilter;
 
 /**
  * Translates a {@link ValidatedCriteria} into HQL (ADR-0038). The criteria has already been accepted
- * by the white list of its search (ADR-0062), so every field it names is searchable; the field is
- * the attribute of the entity with the same name, as {@code <alias>.<field>}. Every value is bound as
- * a parameter, never concatenated.
+ * by the white list of its search (ADR-0062), so every field it names is searchable. A field is the
+ * attribute of the entity with the same name, as {@code <alias>.<field>}, unless the mapping of
+ * the search gives another one. Every value is bound as a parameter, never
+ * concatenated.
  * <p>
  * The entity is searched with an alias, and its id is {@code <alias>.id}. Every filter must be met
  * (AND), and the id, ascending, is always the last sort, so that pages do not repeat or skip items
  * (ADR-0063). Constants of enums are bound by their name, as entities store enums as text.
+ * <p>
+ * Each search of a read repository has its own subclass, next to its adapter, which only declares
+ * the entity, its alias and the attributes of the fields whose names differ (for example,
+ * {@code OrderHqlCriteriaTranslator}). The translation itself cannot be changed.
  */
-public final class HqlSearch {
+public abstract class HqlCriteriaTranslator {
 
 	/** Escape character of {@code like}, chosen because it is not special in HQL nor in SQL. */
 	private static final char LIKE_ESCAPE = '!';
 
 	private final String entity;
 	private final String alias;
+	private final Map<String, String> mapping;
 
-	private HqlSearch(String entity, String alias) {
-		this.entity = Objects.requireNonNull(entity);
-		this.alias = Objects.requireNonNull(alias);
+	/**
+	 * The translator of the searches of an entity whose attributes have the names of the fields, for
+	 * example {@code super("OrderEntity", "o")}.
+	 */
+	protected HqlCriteriaTranslator(String entity, String alias) {
+		this(entity, alias, Map.of());
 	}
 
-	/** The search of an entity, for example {@code HqlSearch.of("OrderEntity", "o")}. */
-	public static HqlSearch of(String entity, String alias) {
-		return new HqlSearch(entity, alias);
+	/**
+	 * The translator of the searches of an entity, with the attributes of the fields whose names
+	 * differ, for example {@code super("OrderEntity", "o", Map.of("createdAt", "creationMoment"))}.
+	 *
+	 * @param mapping from the name of a field, as the validated criteria names it, to the attribute of
+	 * the entity it is stored in, relative to the alias (for example, {@code creationMoment} or
+	 * {@code customer.id}); fields that are not in it are the attribute with their own name
+	 */
+	protected HqlCriteriaTranslator(String entity, String alias, Map<String, String> mapping) {
+		this.entity = Objects.requireNonNull(entity);
+		this.alias = Objects.requireNonNull(alias);
+		this.mapping = Map.copyOf(mapping);
 	}
 
 	/** The queries of the criteria. */
-	public HqlQuery translate(ValidatedCriteria criteria) {
+	public final HqlQuery translate(ValidatedCriteria criteria) {
 		Map<String, Object> parameters = new HashMap<>();
 		String from = " from " + entity + " " + alias + where(criteria.filters(), parameters);
 		String select = "select " + alias + from + orderBy(criteria.sorts());
@@ -79,9 +97,9 @@ public final class HqlSearch {
 		};
 	}
 
-	/** The attribute of the entity with the name of the field. */
+	/** The attribute of the entity of the field: the one it is mapped to, or else its own name. */
 	private String path(String field) {
-		return alias + "." + field;
+		return alias + "." + mapping.getOrDefault(field, field);
 	}
 
 	/**

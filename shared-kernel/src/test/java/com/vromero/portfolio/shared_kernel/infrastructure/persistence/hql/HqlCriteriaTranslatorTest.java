@@ -17,10 +17,11 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.FilterMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.SearchableFieldsMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.SortMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.ValidatedCriteriaMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.hql.HqlCriteriaTranslatorMother;
 
-class HqlSearchTest {
+class HqlCriteriaTranslatorTest {
 
-	private final HqlSearch search = HqlSearch.of("OrderEntity", "o");
+	private final HqlCriteriaTranslator translator = HqlCriteriaTranslatorMother.withoutMapping();
 
 	@Test
 	void searchesEverythingSortedByIdWithoutFiltersNorSorts() {
@@ -28,7 +29,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withoutFiltersNorSorts();
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then it selects every entity, sorted by id, and counts them all
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o order by o.id asc");
@@ -43,7 +44,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onCreationInstant(operator));
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then the attribute with the name of the field is compared with the converted value, bound as a
 		// parameter
@@ -59,7 +60,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onStatus(operator));
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then the value is bound as a parameter
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.status " + symbol
@@ -74,7 +75,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onTwoStatuses(operator));
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then the values are bound as a single list parameter
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.status " + keyword
@@ -88,7 +89,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.between());
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then each value is bound as its own parameter
 		assertThat(query.select()).isEqualTo(
@@ -104,7 +105,7 @@ class HqlSearchTest {
 				FilterMother.directionEqualTo());
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then the name of the constant is bound, as entities store enums as text
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.direction = :p0 order by o.id asc");
@@ -117,7 +118,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.nameEqualTo());
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then both the field and the value are compared in lower case
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o where lower(o.name) = :p0 order by o.id asc");
@@ -130,7 +131,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.nameContainingWildcards());
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then the text is searched anywhere, with its wildcards taken literally
 		assertThat(query.select()).isEqualTo(
@@ -147,7 +148,7 @@ class HqlSearchTest {
 
 		// When it is translated
 		// Then it is rejected, since the white list is wrongly declared
-		assertThatIllegalStateException().isThrownBy(() -> search.translate(criteria));
+		assertThatIllegalStateException().isThrownBy(() -> translator.translate(criteria));
 	}
 
 	@Test
@@ -157,7 +158,7 @@ class HqlSearchTest {
 				FilterMother.onCreationInstant(FilterOperator.GT));
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then every filter must be met, in the page and in the total
 		String where = " where o.status = :p0 and o.createdAt > :p1";
@@ -173,7 +174,7 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.withSorts(SortMother.newestFirst());
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then the page is sorted by it and then by id, and the total is not sorted
 		assertThat(query.select()).isEqualTo("select o from OrderEntity o order by o.createdAt desc, o.id asc");
@@ -186,11 +187,50 @@ class HqlSearchTest {
 		ValidatedCriteria criteria = ValidatedCriteriaMother.page(2);
 
 		// When it is translated
-		HqlQuery query = search.translate(criteria);
+		HqlQuery query = translator.translate(criteria);
 
 		// Then the range starts after the first two pages and has the size of a page
 		assertThat(query.firstResult()).isEqualTo(2 * CriteriaMother.size());
 		assertThat(query.maxResults()).isEqualTo(CriteriaMother.size());
+	}
+
+	@Test
+	void filtersByTheAttributeAFieldIsMappedTo() {
+		// Given a translator whose entity stores the creation instant in an attribute with another name
+		HqlCriteriaTranslator mapped = HqlCriteriaTranslatorMother.withCreatedAtAsCreationMoment();
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onCreationInstant(FilterOperator.GT));
+
+		// When a filter on the creation instant is translated
+		HqlQuery query = mapped.translate(criteria);
+
+		// Then it is applied to the attribute the field is mapped to
+		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.creationMoment > :p0 order by o.id asc");
+	}
+
+	@Test
+	void sortsByTheAttributeAFieldIsMappedTo() {
+		// Given a translator whose entity stores the creation instant in an attribute with another name
+		HqlCriteriaTranslator mapped = HqlCriteriaTranslatorMother.withCreatedAtAsCreationMoment();
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withSorts(SortMother.newestFirst());
+
+		// When a sort on the creation instant is translated
+		HqlQuery query = mapped.translate(criteria);
+
+		// Then the page is sorted by the attribute the field is mapped to
+		assertThat(query.select()).isEqualTo("select o from OrderEntity o order by o.creationMoment desc, o.id asc");
+	}
+
+	@Test
+	void keepsTheNameOfAFieldThatIsNotMapped() {
+		// Given a translator that only maps the creation instant
+		HqlCriteriaTranslator mapped = HqlCriteriaTranslatorMother.withCreatedAtAsCreationMoment();
+		ValidatedCriteria criteria = ValidatedCriteriaMother.withFilters(FilterMother.onStatus(FilterOperator.EQ));
+
+		// When a filter on the status is translated
+		HqlQuery query = mapped.translate(criteria);
+
+		// Then it is applied to the attribute with the name of the field
+		assertThat(query.select()).isEqualTo("select o from OrderEntity o where o.status = :p0 order by o.id asc");
 	}
 
 }
