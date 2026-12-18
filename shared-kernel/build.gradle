@@ -20,9 +20,13 @@ repositories {
 // architecture test suites of the consumers (ADR-0019, ADR-0022).
 // Spring configuration shared by the Spring Boot microservices, such as the clock (ADR-0032),
 // published as a separate variant so that the production code keeps no dependency (ADR-0057).
+// Transactional outbox shared by the microservices that publish events: its migration, which each
+// microservice adds to its Flyway locations, published as a separate variant so that only those
+// microservices get it.
 sourceSets {
 	architectureFixtures
 	spring
+	outbox
 }
 
 java {
@@ -31,6 +35,9 @@ java {
 	}
 	registerFeature('spring') {
 		usingSourceSet(sourceSets.spring)
+	}
+	registerFeature('outbox') {
+		usingSourceSet(sourceSets.outbox)
 	}
 }
 
