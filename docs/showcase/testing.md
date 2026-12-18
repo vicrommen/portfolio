@@ -35,6 +35,7 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 - Custom assertions (`<Object>Assertions`): static methods named after expectations, such as `assertEquals`, `assertCreatedFrom` or `assertRejected`, built on AssertJ. Each one checks everything that defines the expectation; for example, `assertEquals` checks both `equals` and `hashCode`.
 - Shared location: mothers and assertions live under `utils/mothers/` and `utils/assertions/` in the `src/testFixtures` folder (Gradle `java-test-fixtures`), organized by domain, so the unit, integration and future end-to-end suites can all reuse them.
 - Shared test fixtures: the shared kernel publishes generic fixtures for its building blocks (`IdMother`, `IdAssertions`), which define the invalid inputs and expected error messages once. Microservice fixtures such as `OrderIdAssertions` are thin typed wrappers around them.
+- The shared kernel has its own unit, integration and architecture suites. Its integration suite tests its adapters, such as the outbox publisher, against PostgreSQL, with a test application of its own that starts without a web server.
 - Unit tests have their own suite (`src/test`, `./gradlew test`) with no Spring context and no Testcontainers on the classpath, so they run in milliseconds and do not need Docker.
 
 ### How to verify
@@ -113,6 +114,7 @@ Every use case has an exhaustive end-to-end test that calls the running service 
 - Exhaustive: the success case (status, `Location`, `ETag`, the complete body and the stored order), every part of the request rejected at least once by the domain, and the idempotency of the operation.
 - They test behaviour, not the contract, which is left to contract testing: requests are built with the request DTOs and their object mothers, each rejected request changes one value of a valid one (`withLine(valid, 0, line -> withQuantity(line, 0))`), the response is checked against the stored order with its custom assertions, and codes, fields and details are literals. They send no raw JSON: how Jackson reads a value of the wrong type is not tested per endpoint.
 - Every error response is checked completely: status, media type, `title`, `detail`, `instance`, `code`, `field` and `errorId`.
+- The events a use case publishes are part of the state it leaves: the success case checks the complete row added to the outbox (type, aggregate, moment and payload), and a request that leaves the order unchanged checks that no event was added. Tests read the outbox with `OutboxEventReader`, a bean that only the tests have, since the application never reads it.
 - Rejections are parameterized tests, one named case per scenario, so the report reads as the list of rules of the endpoint.
 - The data a test needs before its request may be stored directly with the repositories and the domain mothers, since the API does not reach every state (a confirmed order, a given customer or creation moment). The request under test always goes through the API.
 - A refactoring never changes what an end-to-end test expects: if an expectation must change, the behaviour changed.
@@ -137,6 +139,16 @@ Every use case has an exhaustive end-to-end test that calls the running service 
    ```
 
    Expected: the unit tests pass, because the orchestration has no unit tests (ADR-0045), but `PlaceOrderEndToEndTest` fails the scenarios `no city`, `a blank city` and `a blank region`: each value is now rejected under the name of the other.
+
+3. Forget to publish the event of a use case:
+
+   ```bash
+   sed -i 's/result.event().ifPresent(outboxPublisher::publish);/\/\/ &/' src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java
+   ./gradlew endToEndTest --tests '*ChangeShippingAddressEndToEndTest'
+   git checkout -- src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java
+   ```
+
+   Expected: `changesTheAddressAndAnswersTheOrderWithItsNewETag FAILED`: the address was changed and answered as before, but no event was added to the outbox.
 
 ## Testcontainers
 
@@ -238,3 +250,4 @@ One integration test checks the other side: the tokens that a real Keycloak issu
 - [ADR-0061: Adapter tests against real infrastructure](../adrs/testing/0061-adapter-tests-against-real-infrastructure.md)
 - [ADR-0075: Access tokens in end-to-end tests](../adrs/testing/0075-access-tokens-in-end-to-end-tests.md)
 - [ADR-0076: Authentication tested for every endpoint](../adrs/testing/0076-authentication-tested-for-every-endpoint.md)
+- [ADR-0084: Published event tests](../adrs/testing/0084-published-event-tests.md)

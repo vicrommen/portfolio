@@ -106,7 +106,7 @@ Every change of an aggregate is recorded as a domain event, which other parts of
 - Each aggregate has a `sealed` event interface, so a `switch` over its events is exhaustive and the compiler flags any event that is not handled.
 - Each event is a record named in the past tense after the business fact, made of value objects. The event that creates an order carries the data its consumers need; the others carry only the new values.
 - Events live in the `event/` subpackage of the domain layer. They are created only by the aggregate, from its new state, and their moment is the moment the aggregate was updated. Their factories are public because they live in another package, so an ArchUnit rule (`domainEventsAreOnlyCreatedByTheirAggregate`) fails the build when any other class calls a factory or a constructor of an event.
-- Domain events are never published as they are: infrastructure will map them to integration events with their own schema.
+- Domain events are never published as they are: infrastructure maps each one to an integration event with its own schema, and stores it in a transactional outbox in the same transaction as the change ([Distributed systems](distributed-systems.md#transactional-outbox)).
 
 ### How to verify
 
@@ -278,3 +278,4 @@ Rejected values and operations that break a business rule throw domain exception
 - [ADR-0056: Closed sets of values](../adrs/architecture/0056-closed-sets-of-values.md)
 - [ADR-0059: Generated aggregate copies](../adrs/architecture/0059-generated-aggregate-copies.md)
 - [ADR-0060: Integration events](../adrs/architecture/0060-integration-events.md)
+- [ADR-0078: Transactional outbox](../adrs/architecture/0078-transactional-outbox.md)
