@@ -12,7 +12,7 @@ Aggregates must be stored and loaded without the domain depending on the persist
 
 - Each aggregate has two ports, declared in its `domain` package next to the aggregate:
   - `<Aggregate>Repository` (write side): only `save`. It receives the aggregate and returns it as stored, with its new version ([ADR-0036](0036-optimistic-locking.md)). It does not read.
-  - `<Aggregate>QueryRepository` (read side): `findById(id)`, returning `Optional<Aggregate>`, and `search(Criteria)`, returning `Page<Aggregate>` ([ADR-0039](0039-search-criteria.md)). It returns aggregates rebuilt from persistence, without events. Projections or read models are added when a use case needs them.
+  - `<Aggregate>QueryRepository` (read side): `findById(id)`, returning `Optional<Aggregate>`, and `search(ValidatedCriteria)`, returning `Page<Aggregate>` ([ADR-0039](0039-search-criteria.md)): a search already accepted by the white list of the use case ([ADR-0062](application/0062-search-field-white-lists.md)). It returns aggregates rebuilt from persistence, without events. Projections or read models are added when a use case needs them.
 - Adapters live in `infrastructure/persistence/<technology>/` and are named `<Technology><Aggregate>Repository` and `<Technology><Aggregate>QueryRepository` (for example, `PostgreSqlOrderRepository`).
 - Framework repositories (for example, a Spring Data `<Aggregate>JpaRepository`) are a detail of the adapters ([ADR-0041](../infrastructure/database/0041-spring-data-repositories.md)).
 - Adapters are tested as defined in [ADR-0061](../testing/0061-adapter-tests-against-real-infrastructure.md).
@@ -35,7 +35,7 @@ public interface OrderRepository {
 
 public interface OrderQueryRepository {
     Optional<Order> findById(OrderId id);
-    Page<Order> search(Criteria criteria);
+    Page<Order> search(ValidatedCriteria criteria);
 }
 
 // order/infrastructure/persistence/postgresql
@@ -75,6 +75,7 @@ public interface OrderRepository {
 - [ADR-0029: Operation results](0029-operation-results.md)
 - [ADR-0036: Optimistic locking](0036-optimistic-locking.md)
 - [ADR-0039: Search criteria](0039-search-criteria.md)
+- [ADR-0062: Search field white lists](application/0062-search-field-white-lists.md)
 - [ADR-0041: Spring Data repositories](../infrastructure/database/0041-spring-data-repositories.md)
 - [ADR-0061: Adapter tests against real infrastructure](../testing/0061-adapter-tests-against-real-infrastructure.md)
 - [ADR-0044: Transactional application services](application/0044-transactional-application-services.md)

@@ -199,7 +199,7 @@ A search receives its filters, sorts and page in the query string, with one synt
 
 - The controller receives the whole query string as a `MultiValueMap`, and `page` and `size` with their defaults, and passes them to `CriteriaQueryString.parse`. `@DomainName` on those parameters names the errors of the domain as the request does (`criteria.page` is `page`).
 - A syntax error (an unknown parameter, a filter without operator, an operator in capitals, a malformed sort) is `400` `request.invalid-format`, with the parameter in `field`.
-- The rules of the criteria and of the white list of the read repository (the fields, operators and values it accepts) are applied by the domain, with their own codes; a rejected filter is named as its parameter, `createdAt[lt]`.
+- The rules of the criteria and of the white list of the use case (the fields, operators and values it accepts) are applied by the domain, with their own codes; a rejected filter is named as its parameter, `createdAt[lt]`.
 - The answer is the page of orders, with its total of items and pages, and without an ETag: a client gets an order before changing it.
 
 ### How to verify

@@ -123,41 +123,49 @@ Every aggregate carries a version. A change is only saved if the stored version 
 
 ### Overview
 
-Aggregates are listed with filters, sorts and pages through a single `search(Criteria)` method per read port, instead of one query method per combination of filters. The search is described with framework-free types of the shared kernel, and each adapter declares in a white list which fields can be searched, so field names sent by a client never reach the query.
+Aggregates are listed with filters, sorts and pages through a single `search` method per read port, instead of one query method per combination of filters. The search is described with framework-free types of the shared kernel. Each use case declares in a white list which fields can be searched and validates the search before calling the read port, which only accepts a validated search: field names sent by a client never reach the query, whatever the database. Each read adapter then translates it into a query with bound parameters.
 
 ### Where it is used
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria): `Criteria`, `Filter`, `FilterOperator`, `Sort`, `Page` and their exceptions.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/hql/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/hql): white list (`Fields`, `Field`), `ValueParser` and the HQL translator (`HqlSearch`).
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderPostgreSqlFieldsWhiteList.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderPostgreSqlFieldsWhiteList.java): the searchable fields of an order.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria): `Criteria`, `Filter`, `FilterOperator`, `Sort`, `Page`, the white list (`SearchableFields`, `SearchableField`, `ValueParser`), the validated search (`ValidatedCriteria`, `ValidatedFilter`) and their exceptions.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/search/SearchOrdersWhiteList.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/search/SearchOrdersWhiteList.java): the searchable fields of the order search, applied by [SearchOrders](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/search/SearchOrders.java).
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/hql/HqlCriteriaTranslator.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/hql/HqlCriteriaTranslator.java): the translation of a validated search into HQL, extended by [OrderHqlCriteriaTranslator](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderHqlCriteriaTranslator.java) for the orders.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepositoryIntegrationTest.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/PostgreSqlOrderQueryRepositoryIntegrationTest.java): search scenarios against PostgreSQL.
 
 ### How it is used
 
 - A `Criteria` holds filters (all of them must be met), sorts, a page (from 0) and a size (1 to 100). Operators: `EQ`, `NE`, `GT`, `GTE`, `LT`, `LTE`, `CONTAINS`, `IN`, `NIN` (at most 100 values) and `BETWEEN`.
-- The white list declares, per field, its public name, its HQL path, the operators it supports, whether it can be sorted by and whether text ignores case. A field or operator outside it is rejected with an error code (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`, `criteria.sort.field-unsupported`). The white list reports every rejection of a filter with the field and operator of that filter (`InvalidFilterException`), keeping its code, so it tells which filter was rejected.
-- Values arrive as text and are validated with the value objects of the domain through a `ValueParser`: for example, `ValueParser.uuid(CustomerId::of)` reads a UUID and validates it as a customer id. Invalid values fail with domain codes such as `value.invalid-uuid` or `value.unknown`.
-- `HqlSearch` translates the criteria into HQL with bound parameters: every value is a parameter, never concatenated, `CONTAINS` escapes its wildcards, and the id is always the last sort, so pages neither repeat nor skip items. The adapter runs the page and the total with the same parameters.
+- The white list of a use case declares, per field, its public name, a `ValueParser`, the operators it supports, whether it can be sorted by and whether text ignores case. The parser reads the text of a value and validates it with the value object of the domain: for example, `ValueParser.uuid(CustomerId::of)` reads a UUID and validates it as a customer id. Invalid values fail with domain codes such as `value.invalid-uuid` or `value.unknown`.
+- The use case calls `criteria.validate(whiteList)`. A field or operator outside the white list is rejected with an error code (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`, `criteria.sort.field-unsupported`), and every rejection of a filter is reported with the field and operator of that filter (`InvalidFilterException`), keeping its code, so it tells which filter was rejected. Otherwise it returns a `ValidatedCriteria`, with the values converted, which only `validate` can create and is the only search the read port accepts.
+- `OrderHqlCriteriaTranslator` declares the entity and its alias (and, when a field is stored under another name, the attribute it maps to); the shared kernel translates the search into HQL with bound parameters: every value is a parameter, never concatenated, enum constants are bound by name, `CONTAINS` escapes its wildcards, and the id is always the last sort, so pages neither repeat nor skip items. The adapter runs the page and the total with the same parameters.
 
 ### How to verify
 
-1. Run the translator and white list unit tests:
+1. Run the unit tests of the search types, the white list and the translator:
 
    ```bash
    cd shared-kernel
-   ./gradlew test --tests '*.hql.*'
+   ./gradlew test --tests '*.domain.criteria.*' --tests '*.hql.*'
    ```
 
-   Expected: `BUILD SUCCESSFUL`, even with Docker stopped. The report in `build/reports/tests/test/index.html` shows the HQL produced for each operator in `HqlSearchTest`, and the rejections in `FieldsTest`, `FieldTest` and `ValueParserTest`, each one reported in its filter.
+   Expected: `BUILD SUCCESSFUL`, even with Docker stopped. The report in `build/reports/tests/test/index.html` shows the rejections of the white list in `SearchableFieldsTest`, each one reported in its filter, the conversion of each kind of value in `ValueParserTest`, and the HQL produced for each operator and field name mapping in `HqlCriteriaTranslatorTest`.
 
-2. Run the search against PostgreSQL, with Docker running:
+2. Run the unit tests of the white list of the order search:
 
    ```bash
    cd ../order-service
+   ./gradlew test --tests '*SearchOrdersWhiteListTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`, even with Docker stopped. The report lists the fields it accepts with their converted values (`acceptsACustomerIdAsItsUuid`, `acceptsAStatusAsItsConstant`, `acceptsACreationRangeAsInstants`) and what it rejects (`rejectsAPartOfTheOrderThatIsNotSearchable`, `rejectsSortingByTheStatus`, a customer id that is not version 4, an unsupported operator).
+
+3. Run the search against PostgreSQL, with Docker running:
+
+   ```bash
    ./gradlew integrationTest --tests '*PostgreSqlOrderQueryRepositoryIntegrationTest'
    ```
 
-   Expected: `BUILD SUCCESSFUL`. The report lists the filters by customer, status and creation moment, the sorted pages with their total, the tie broken by id, and the rejection of an unknown field, a malformed UUID and an unknown status.
+   Expected: `BUILD SUCCESSFUL`. The report lists the filters by customer, status and creation moment, the sorted pages with their total, and the tie broken by id.
 
 ## Related ADRs
 
@@ -174,3 +182,4 @@ Aggregates are listed with filters, sorts and pages through a single `search(Cri
 - [ADR-0062: Search field white lists](../adrs/architecture/application/0062-search-field-white-lists.md)
 - [ADR-0063: Stable search order](../adrs/infrastructure/database/0063-stable-search-order.md)
 - [ADR-0066: Database naming](../adrs/infrastructure/database/0066-database-naming.md)
+- [ADR-0077: HQL criteria translators](../adrs/infrastructure/database/0077-hql-criteria-translators.md)
