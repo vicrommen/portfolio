@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The Kafka cluster of development does not create topics on demand ([ADR-0085](0085-kafka-cluster-for-development.md)), so every topic must be created explicitly. The topics a microservice publishes to change with its code, and belong to it like its migrations. Their size and configuration are not the same in every environment: partitions, replicas, minimum in-sync replicas and even retention depend on the cluster, so only the name of a topic is shared ([ADR-0086](0086-topic-naming.md)).
+The Kafka cluster of development does not create topics on demand ([ADR-0085](0085-kafka-cluster-for-development.md)), so every topic must be created explicitly. The topics a microservice publishes to change with its code, and belong to it like its migrations. Their names follow [ADR-0086](0086-topic-naming.md).
 
 ## Decision
 
@@ -14,7 +14,7 @@ The Kafka cluster of development does not create topics on demand ([ADR-0085](00
   - `partitions` and `replication.factor`, required: the shape of the topic.
   - Any other key is a topic configuration (for example, `cleanup.policy` or `retention.ms`).
   - Every value is written, even when it matches the defaults of the cluster.
-- The declarations are for the development environment only, sized for its cluster. Other environments declare the same names with their own values.
+- The declarations are sized for the cluster of the development environment ([ADR-0085](0085-kafka-cluster-for-development.md)).
 - `kafka/create-topics.sh` applies them, from the one-shot service `kafka-topics-init` ([ADR-0009](../../docker/0009-root-compose-development-environment.md)), which mounts the folder of each microservice:
   - A missing topic is created with its values.
   - An existing topic gets the configurations of its file; configurations removed from the file are kept.
@@ -25,7 +25,6 @@ The Kafka cluster of development does not create topics on demand ([ADR-0085](00
 
 - A microservice changes its topics in the same change as the code that needs them.
 - `docker compose up` fails at `kafka-topics-init` when a declaration is wrong or no longer matches its topic.
-- A topic is defined twice, here and in each other environment, and only its name must match.
 - Changing the partitions of a topic in development requires recreating the environment (`docker compose down`).
 
 ## Examples

@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The name of a topic is what its consumers subscribe to, and the only part of a topic that every environment shares: partitions, replicas and configurations depend on each cluster ([ADR-0087](0087-topic-declarations.md)). A name that does not say which microservice owns the topic leaves its consumers without someone to ask, and one topic per event type would split the events of an aggregate, which must keep their order.
+The name of a topic is what its consumers subscribe to. A name that does not say which microservice owns the topic leaves its consumers without someone to ask, and one topic per event type would split the events of an aggregate, which must keep their order.
 
 ## Decision
 
