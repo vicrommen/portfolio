@@ -9,3 +9,4 @@
 **/*.iml
 order-service/HELP.md
 order-service/docs
+order-service/kafka
