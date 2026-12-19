@@ -154,3 +154,22 @@ services:
     ports:
       - '39092:39092'
     healthcheck: *kafka-healthcheck
+
+  # Creates the topics declared by each microservice, and exits. Development only (kafka/create-topics.sh).
+  kafka-topics-init:
+    image: 'apache/kafka:4.4.0'
+    entrypoint: ['/opt/portfolio/create-topics.sh']
+    environment:
+      - 'KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9092,kafka-3:9092'
+      - 'TOPICS_DIR=/opt/portfolio/topics'
+    volumes:
+      - './kafka/create-topics.sh:/opt/portfolio/create-topics.sh:ro'
+      # One folder per microservice.
+      - './order-service/kafka/topics:/opt/portfolio/topics/order-service:ro'
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+      kafka-2:
+        condition: service_healthy
+      kafka-3:
+        condition: service_healthy
