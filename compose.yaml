@@ -31,10 +31,19 @@ x-kafka-healthcheck: &kafka-healthcheck
 services:
   order-service-db:
     image: 'postgres:18'
+    # Logical replication, for Debezium to read the outbox from the WAL. The default replication slots
+    # (max_replication_slots) and senders (max_wal_senders), 10 each, are enough for one connector.
+    command: ['postgres', '-c', 'wal_level=logical']
     environment:
       - 'POSTGRES_DB=order_service'
       - 'POSTGRES_USER=${ORDER_SERVICE_DB_USER:?ORDER_SERVICE_DB_USER is not set, copy .env.example to .env}'
       - 'POSTGRES_PASSWORD=${ORDER_SERVICE_DB_PASSWORD:?ORDER_SERVICE_DB_PASSWORD is not set, copy .env.example to .env}'
+      # The user Debezium reads the outbox with, created by the scripts of /docker-entrypoint-initdb.d.
+      - 'DEBEZIUM_DB_USER=${ORDER_SERVICE_DB_DEBEZIUM_USER:?ORDER_SERVICE_DB_DEBEZIUM_USER is not set, copy .env.example to .env}'
+      - 'DEBEZIUM_DB_PASSWORD=${ORDER_SERVICE_DB_DEBEZIUM_PASSWORD:?ORDER_SERVICE_DB_DEBEZIUM_PASSWORD is not set, copy .env.example to .env}'
+    # The scripts only run when the database is created: apply a change with `docker compose down -v`.
+    volumes:
+      - './order-service/postgres/init:/docker-entrypoint-initdb.d:ro'
     ports:
       - '5432'
     healthcheck:
