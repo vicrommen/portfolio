@@ -79,14 +79,16 @@ A single `compose.yaml` in the repository root runs the whole system locally: ev
 
 ### Where it is used
 
-- [compose.yaml](../../compose.yaml): microservices and their databases.
+- [compose.yaml](../../compose.yaml): microservices, their databases, Keycloak, Kafka and Kafka Connect.
+- [kafka/create-topics.sh](../../kafka/create-topics.sh) and [kafka/register-connectors.sh](../../kafka/register-connectors.sh): the scripts of the one-shot services.
 - [.env.example](../../.env.example): variables needed by the environment, with placeholder values.
 - [.gitignore](../../.gitignore): keeps the real `.env` file out of Git.
 
 ### How it is used
 
 - Database per microservice: `order-service` connects to its own `order-service-db` service (PostgreSQL 18), with its own database and user named `order_service`.
-- Startup order: the database declares a healthcheck (`pg_isready`), and `order-service` only starts once the database is healthy.
+- Startup order: every infrastructure service and every microservice declares a healthcheck (`pg_isready` for the database, the health endpoint of Actuator for `order-service`, requested with bash because its image has no HTTP client), and services only start once what they need is healthy.
+- One-shot services: configuration kept as code (the Kafka topics, the Kafka Connect connectors) is applied by `kafka-topics-init` and `kafka-connect-init`, which run an idempotent script on every `docker compose up` and exit. Services that need it wait with `service_completed_successfully`, so a wrong configuration stops the environment at its init service, with its error.
 - Configuration through environment variables: the datasource URL uses the Compose service name as host.
 - Pinned versions: images use an explicit version (`postgres:18`), the same one used by the tests.
 - Credentials: `compose.yaml` only references required variables (`${ORDER_SERVICE_DB_PASSWORD:?...}`). The values live in an ignored `.env` file, and Compose refuses to start with a clear message if a variable is missing.
@@ -115,7 +117,7 @@ A single `compose.yaml` in the repository root runs the whole system locally: ev
    curl http://localhost:8080/actuator/health
    ```
 
-   Expected: `order-service-db` shows `(healthy)`, and the health endpoint returns `"status":"UP"`.
+   Expected: `order-service-db` and `order-service` show `(healthy)`, and the health endpoint returns `"status":"UP"`. `docker compose ps -a` also lists `kafka-topics-init` and, once it has registered the connectors, `kafka-connect-init` as `Exited (0)`.
 
 4. Check that the service is connected to its own database:
 
@@ -133,7 +135,6 @@ A single `compose.yaml` in the repository root runs the whole system locally: ev
 
 ## Related ADRs
 
-- None yet.
 - [ADR-0008: Multi-stage Docker images](../adrs/infrastructure/docker/0008-multi-stage-docker-images.md)
 - [ADR-0006: Java 25 for Java microservices](../adrs/platform/0006-java-25.md)
 - [ADR-0007: Database per microservice](../adrs/architecture/0007-database-per-microservice.md)
