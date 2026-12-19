@@ -13,7 +13,8 @@ The portfolio contains several microservices and their infrastructure. Evaluator
 - A single `compose.yaml` in the repository root defines the development environment for all microservices.
 - Each microservice is a Compose service built from its own `Dockerfile` (`build.context: .` and `build.dockerfile: <microservice>/Dockerfile`) and tagged `<microservice>:local`.
 - Each microservice's infrastructure (for example, its database) is a separate Compose service, following [ADR-0007](../../architecture/0007-database-per-microservice.md).
-- Infrastructure services declare a healthcheck, and microservices wait for them with `depends_on` and `condition: service_healthy`.
+- Infrastructure services and microservices declare a healthcheck, and the services that need them wait with `depends_on` and `condition: service_healthy`. When an image has no HTTP client, the healthcheck requests its endpoint with bash (`/dev/tcp`), run with `bash -c` if `sh` is not bash.
+- Configuration that infrastructure keeps as code in the repository (for example, Kafka topics or Kafka Connect connectors) is applied by a one-shot service named `<infrastructure>-init`: it runs an idempotent script from the repository on every `docker compose up`, mounted read-only, and exits. The services that need that configuration wait with `condition: service_completed_successfully`. The script and the service are for development only: production applies its own configuration.
 - Microservices receive their configuration through environment variables (for example, `SPRING_DATASOURCE_URL`), using Compose service names as hosts.
 - Microservices do not include their own Compose files or the Spring Boot Docker Compose integration.
 
@@ -21,6 +22,8 @@ The portfolio contains several microservices and their infrastructure. Evaluator
 
 - The whole system starts with `docker compose up -d --build` from the repository root.
 - Microservices start only when their dependencies are ready, avoiding startup failures.
+- A configuration error (a missing topic, a connector that does not run) stops `docker compose up` at its init service, with its message, instead of appearing later as a service that does not work.
+- Init services remain as exited containers, and their scripts must be idempotent, since they run on every `docker compose up`.
 - Every microservice runs from the same image that would be deployed.
 - Rebuilding images is slower than running from the IDE, so day-to-day development of one microservice uses [ADR-0012](../0012-local-development-with-testcontainers.md).
 
@@ -46,6 +49,25 @@ services:
         condition: service_healthy
 ```
 
+### Good: Configuration applied by a one-shot service that others wait for
+
+```yaml
+  kafka-topics-init:
+    image: 'apache/kafka:4.4.0'
+    entrypoint: ['/opt/portfolio/create-topics.sh']
+    volumes:
+      - './kafka/create-topics.sh:/opt/portfolio/create-topics.sh:ro'
+      - './order-service/kafka/topics:/opt/portfolio/topics/order-service:ro'
+    depends_on:
+      kafka-1:
+        condition: service_healthy
+
+  kafka-connect:
+    depends_on:
+      kafka-topics-init:
+        condition: service_completed_successfully
+```
+
 ### Bad: Compose file inside a microservice and no readiness check
 
 ```text
@@ -60,7 +82,8 @@ payment-service/compose.yaml
 
 ## Real world examples
 
-- [compose.yaml](../../../../compose.yaml)
+- [compose.yaml](../../../../compose.yaml): the services, their healthchecks and the init services.
+- [kafka/create-topics.sh](../../../../kafka/create-topics.sh): the idempotent script of an init service.
 
 ## Related ADRs
 

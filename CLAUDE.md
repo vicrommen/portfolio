@@ -148,6 +148,21 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0082 - Integration event types](docs/adrs/infrastructure/messaging/0082-integration-event-types.md)
 - [0083 - Integration event payloads](docs/adrs/infrastructure/messaging/0083-integration-event-payloads.md)
 
+##### infrastructure/messaging/kafka
+
+- [0085 - Kafka cluster for development](docs/adrs/infrastructure/messaging/kafka/0085-kafka-cluster-for-development.md)
+- [0086 - Topic naming](docs/adrs/infrastructure/messaging/kafka/0086-topic-naming.md)
+- [0087 - Topic declarations](docs/adrs/infrastructure/messaging/kafka/0087-topic-declarations.md)
+- [0088 - Kafka Connect cluster](docs/adrs/infrastructure/messaging/kafka/0088-kafka-connect-cluster.md)
+- [0089 - Connector declarations](docs/adrs/infrastructure/messaging/kafka/0089-connector-declarations.md)
+- [0090 - Credentials in connector configurations](docs/adrs/infrastructure/messaging/kafka/0090-credentials-in-connector-configurations.md)
+
+##### infrastructure/messaging/debezium
+
+- [0091 - Outbox capture](docs/adrs/infrastructure/messaging/debezium/0091-outbox-capture.md)
+- [0092 - Outbox message format](docs/adrs/infrastructure/messaging/debezium/0092-outbox-message-format.md)
+- [0093 - Debezium database user](docs/adrs/infrastructure/messaging/debezium/0093-debezium-database-user.md)
+
 #### testing
 
 - [0013 - Shared containers for integration tests](docs/adrs/testing/0013-shared-containers-for-integration-tests.md)
