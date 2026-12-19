@@ -13,7 +13,7 @@ Flyway applies migrations in version order. With sequential versions (`V1`, `V2`
 - Migrations are named `V<yyyyMMdd_HHmm>__<description>.sql`: the moment the migration is created, in UTC, followed by two underscores and a description in lowercase snake_case. For example, `V20261206_1430__create_orders.sql`.
 - Flyway reads the `_` in the version as a separator, so `20261206_1430` is version `20261206.1430` and versions sort by date and time.
 - `spring.flyway.out-of-order` is `false` (the Flyway default, declared explicitly): a migration older than the last applied one is rejected.
-- Before merging a branch, if `main` contains a migration more recent than one of the branch, the branch migration is renamed with the current time. This does not break [ADR-0033](0033-schema-migrations-with-flyway.md): a migration that has not been merged has not been applied in any shared environment yet.
+- Before merging a branch, if `main` contains a migration more recent than one of the branch, the branch migration is renamed with the current time. This does not break [ADR-0033](0033-schema-migrations-with-flyway.md): a migration that has not been merged has not been released to production yet.
 - The migrations of the shared kernel share the history of each microservice that includes them ([ADR-0079](0079-shared-kernel-migrations.md)), so the same rule compares them with the migrations of every one of those microservices.
 
 ## Consequences

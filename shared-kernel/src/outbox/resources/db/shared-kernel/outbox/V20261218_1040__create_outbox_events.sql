@@ -13,6 +13,12 @@
 -- - occurred_at: when the change happened, the occurredAt of the domain event (ADR-0030).
 --
 -- Rows are only inserted, never updated, and Debezium does not query the table: no version, no index.
+--
+-- The publication tells PostgreSQL which tables to send through logical replication: only the outbox, so
+-- the changes of the aggregates never leave the database. It is created here, by the owner of the table,
+-- so Debezium does not need to own the table to create it: its user only needs REPLICATION and SELECT.
+-- Logical replication also requires wal_level=logical, a setting of the server; without it the publication
+-- is still created, with a warning, and nothing is published.
 
 CREATE TABLE outbox_events (
     id             UUID         PRIMARY KEY,
@@ -22,3 +28,5 @@ CREATE TABLE outbox_events (
     payload        JSONB        NOT NULL,
     occurred_at    TIMESTAMPTZ  NOT NULL
 );
+
+CREATE PUBLICATION outbox_events_publication FOR TABLE outbox_events;
