@@ -56,7 +56,7 @@ jobs:
       - name: Install gradle
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
-        run: ./gradlew endToEndTests
+        run: ./gradlew endToEndTest
   order-service-arch-test:
     runs-on: ubuntu-latest
     defaults:
