@@ -19,7 +19,7 @@ Each entry links to a page explaining how it is used in this repository and how 
 | Distributed systems | Transactional outbox against the dual write problem: every change and its event committed together; integration events with versioned types and their own schema, decoupled from the domain; Apache Kafka cluster in KRaft mode with replicated topics declared as code; change data capture with Debezium on Kafka Connect, publishing the outbox with its event router | order-service, shared-kernel, whole repository | [Read more](docs/showcase/distributed-systems.md) |
 | Testing | Separate unit, integration, end-to-end and architecture test suites, exhaustive end-to-end tests of every use case as a refactoring safety net, including the events it publishes or must not publish, self-signed access tokens and the authentication of every endpoint tested automatically, object mothers and custom assertions, Testcontainers | order-service, shared-kernel | [Read more](docs/showcase/testing.md) |
 | Build and containers | Gradle version catalog, Docker multi-stage images, Docker Compose | order-service, whole repository | [Read more](docs/showcase/build-and-containers.md) |
-| Engineering practices | Architecture Decision Records | Whole repository | [Read more](docs/showcase/engineering-practices.md) |
+| Engineering practices | Architecture Decision Records, continuous integration with GitHub Actions running every test suite on each pull request | Whole repository | [Read more](docs/showcase/engineering-practices.md) |
 
 ## Modules
 
