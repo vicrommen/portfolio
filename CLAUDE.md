@@ -163,6 +163,12 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0092 - Outbox message format](docs/adrs/infrastructure/messaging/debezium/0092-outbox-message-format.md)
 - [0093 - Debezium database user](docs/adrs/infrastructure/messaging/debezium/0093-debezium-database-user.md)
 
+##### infrastructure/ci/github-actions
+
+- [0094 - Pipeline triggers](docs/adrs/infrastructure/ci/github-actions/0094-pipeline-triggers.md)
+- [0095 - One job per test suite](docs/adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)
+- [0096 - Job toolchain setup](docs/adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)
+
 #### testing
 
 - [0013 - Shared containers for integration tests](docs/adrs/testing/0013-shared-containers-for-integration-tests.md)
