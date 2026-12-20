@@ -1,5 +1,10 @@
 name: PR testing pipeline
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+  pull_request:
+    brnaches: ["main"]
+  push:
+    brnaches: ["main"]
 jobs:
   order-service-unit-test:
     runs-on: ubuntu-latest
@@ -18,3 +23,54 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew test
+  order-service-integration-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: order-service
+    steps:
+      - name: Get code
+        uses: actions/checkout@v7
+      - name: Install java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install gradle
+        uses: gradle/actions/setup-gradle@v5
+      - name: Execute tests
+        run: ./gradlew integrationTest
+  order-service-e2e-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: order-service
+    steps:
+      - name: Get code
+        uses: actions/checkout@v7
+      - name: Install java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install gradle
+        uses: gradle/actions/setup-gradle@v5
+      - name: Execute tests
+        run: ./gradlew endToEndTests
+  order-service-arch-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: order-service
+    steps:
+      - name: Get code
+        uses: actions/checkout@v7
+      - name: Install java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install gradle
+        uses: gradle/actions/setup-gradle@v5
+      - name: Execute tests
+        run: ./gradlew architectureTest
