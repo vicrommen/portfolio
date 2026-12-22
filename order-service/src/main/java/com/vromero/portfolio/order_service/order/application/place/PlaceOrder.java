@@ -4,6 +4,8 @@ import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,10 +23,16 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
  * <p>
  * Receives the order as scalars, builds its value objects, places it, stores it and publishes its
  * {@code OrderPlaced} event through the outbox, in one transaction, and records it in the business
- * metrics ({@link PlaceOrderMetrics}). Every part is validated by the domain, which rejects invalid input with a domain exception.
+ * metrics ({@link PlaceOrderMetrics}). Every part is validated by the domain, which rejects invalid input
+ * with a domain exception.
+ * <p>
+ * Logs each order placed, with its id, its customer and its number of lines: no personal data, such as
+ * the address. A rejected order is not logged here: the API logs every error it answers (ADR-0064).
  */
 @Service
 public class PlaceOrder {
+
+	private static final Logger log = LoggerFactory.getLogger(PlaceOrder.class);
 
 	private final OrderRepository orderRepository;
 	private final OutboxPublisher outboxPublisher;
@@ -60,6 +68,8 @@ public class PlaceOrder {
 		Order saved = orderRepository.save(result.value());
 		result.event().ifPresent(outboxPublisher::publish);
 		metrics.placed(saved);
+		log.info("Order {} placed by customer {} with {} lines", saved.id(), saved.customerId(),
+				saved.lines().value().size());
 		return saved;
 	}
 
