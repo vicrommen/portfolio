@@ -44,9 +44,11 @@ implementation(libs.shared.kernel) {
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/time/ClockAutoConfiguration.java](../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/time/ClockAutoConfiguration.java): a bean every microservice gets, replaceable by its own.
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java](../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiRestAutoConfiguration.java): configuration registered only when its libraries are present.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/observability/](../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/observability): the observability shared by the microservices (the observation of the use cases, the adapter of their metrics and the export of their logs), each registered only when its libraries and the beans it builds on are present.
 - [shared-kernel/src/spring/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports](../../../shared-kernel/src/spring/resources/META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports): the registration of the auto-configurations.
 - [shared-kernel/build.gradle](../../../shared-kernel/build.gradle): the feature and its compile-only dependencies.
 - [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/OutboxAutoConfiguration.java](../../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/OutboxAutoConfiguration.java): the configuration of an adapter, in its own feature, that registers its package.
+- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/OutboxObserversAutoConfiguration.java](../../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/OutboxObserversAutoConfiguration.java): configuration of an adapter that needs a library only some microservices have (Micrometer).
 
 ## Related ADRs
 

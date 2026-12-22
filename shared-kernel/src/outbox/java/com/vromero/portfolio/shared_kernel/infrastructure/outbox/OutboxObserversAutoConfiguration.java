@@ -3,6 +3,7 @@ package com.vromero.portfolio.shared_kernel.infrastructure.outbox;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -16,6 +17,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 public class OutboxObserversAutoConfiguration {
 
 	@Bean
+	@ConditionalOnMissingBean
 	@ConditionalOnBean(MeterRegistry.class)
 	MicrometerPublishedEventCounter micrometerPublishedEventCounter(MeterRegistry meterRegistry) {
 		return new MicrometerPublishedEventCounter(meterRegistry);

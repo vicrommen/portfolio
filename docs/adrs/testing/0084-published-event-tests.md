@@ -17,7 +17,7 @@ The events a microservice publishes through its outbox ([ADR-0078](../architectu
   - An operation that leaves the aggregate unchanged: no event is added (`OutboxEventAssertions.assertNothingPublished`).
 - They read the outbox with `OutboxEventReader` (shared kernel test fixtures): a bean of the tests only, registered with `@Import` in `AbstractEndToEndTest`, that uses the package-private repository of the outbox from its own package. It is an exception to the `utils/` folders of the fixtures ([ADR-0020](0020-object-mothers.md), [ADR-0021](0021-custom-assertions.md)), since it must live in that package.
 - The expected rows are checked with the assertions of the events of the aggregate (`<Aggregate>OutboxEventAssertions`), shared by the unit and end-to-end tests. Types, members and values are literals; payloads are compared as JSON, not as text, since the database orders the members of a `JSONB` value.
-- The publisher of the shared kernel is tested against PostgreSQL in the integration suite of the shared kernel ([ADR-0061](0061-adapter-tests-against-real-infrastructure.md)), with sample events and mappers.
+- The publisher of the shared kernel is tested against PostgreSQL in the integration suite of the shared kernel ([ADR-0061](0061-adapter-tests-against-real-infrastructure.md)), with sample events and mappers, and so are the decorator that notifies the observers and each observer of the shared kernel ([ADR-0078](../architecture/0078-transactional-outbox.md)): an observer is notified of each event stored, never of a rejected one, and an observer that waits for the transaction does nothing when it is rolled back.
 
 ## Consequences
 
@@ -62,6 +62,8 @@ List<OutboxEventMapper<?>> mappers = List.of(new OrderPlacedOutboxEventMapper(js
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderOutboxEventMappersIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderOutboxEventMappersIntegrationTest.java): every event of the aggregate has one mapper.
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/ChangeShippingAddressEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/ChangeShippingAddressEndToEndTest.java): the event added, and none when unchanged.
 - [shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlOutboxPublisherIntegrationTest.java](../../../shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlOutboxPublisherIntegrationTest.java): the publisher against PostgreSQL.
+- [shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedOutboxPublisherIntegrationTest.java](../../../shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedOutboxPublisherIntegrationTest.java): the observers notified, and not of a rejected event.
+- [shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/MicrometerPublishedEventCounterIntegrationTest.java](../../../shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/MicrometerPublishedEventCounterIntegrationTest.java): an observer that counts only committed events.
 
 ## Related ADRs
 

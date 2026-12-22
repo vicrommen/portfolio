@@ -50,6 +50,9 @@ static final DockerImageName POSTGRES = DockerImageName.parse("postgres:18");
 ```yaml
   kafka-1:
     image: 'apache/kafka:4.4.0'   # neither 4 nor 4.4 exists
+
+  otel-collector:
+    image: 'otel/opentelemetry-collector-contrib:0.167.0'   # neither 0 nor 0.167 exists
 ```
 
 ### Bad: A tag that crosses major versions

@@ -14,6 +14,7 @@ The portfolio contains several microservices and their infrastructure. Evaluator
 - Each microservice is a Compose service built from its own `Dockerfile` (`build.context: .` and `build.dockerfile: <microservice>/Dockerfile`) and tagged `<microservice>:local`.
 - Each microservice's infrastructure (for example, its database) is a separate Compose service, following [ADR-0007](../../architecture/0007-database-per-microservice.md).
 - Infrastructure services and microservices declare a healthcheck, and the services that need them wait with `depends_on` and `condition: service_healthy`. When an image has no HTTP client, the healthcheck requests its endpoint with bash (`/dev/tcp`), run with `bash -c` if `sh` is not bash.
+- Exception: an image without a shell (built `FROM scratch`, such as the OpenTelemetry Collector) cannot run a healthcheck, so it declares none, and the services that need it wait with `condition: service_started`. A comment in `compose.yaml` explains why. The services must not fail when it is not ready yet: for example, telemetry is exported again on the next attempt.
 - Configuration that infrastructure keeps as code in the repository (for example, Kafka topics or Kafka Connect connectors) is applied by a one-shot service named `<infrastructure>-init`: it runs an idempotent script from the repository on every `docker compose up`, mounted read-only, and exits. The services that need that configuration wait with `condition: service_completed_successfully`. The script and the service are for development only: production applies its own configuration.
 - Microservices receive their configuration through environment variables (for example, `SPRING_DATASOURCE_URL`), using Compose service names as hosts.
 - Microservices do not include their own Compose files or the Spring Boot Docker Compose integration.
@@ -21,7 +22,7 @@ The portfolio contains several microservices and their infrastructure. Evaluator
 ## Consequences
 
 - The whole system starts with `docker compose up -d --build` from the repository root.
-- Microservices start only when their dependencies are ready, avoiding startup failures.
+- Microservices start only when their dependencies are ready, avoiding startup failures. A dependency without a healthcheck is only known to have started, so it must not be needed to start.
 - A configuration error (a missing topic, a connector that does not run) stops `docker compose up` at its init service, with its message, instead of appearing later as a service that does not work.
 - Init services remain as exited containers, and their scripts must be idempotent, since they run on every `docker compose up`.
 - Every microservice runs from the same image that would be deployed.
@@ -66,6 +67,19 @@ services:
     depends_on:
       kafka-topics-init:
         condition: service_completed_successfully
+```
+
+### Good: A dependency whose image has no shell
+
+```yaml
+  otel-collector:
+    image: 'otel/opentelemetry-collector-contrib:0.167.0'
+    # No healthcheck: the image has no shell or HTTP client to run it.
+
+  order-service:
+    depends_on:
+      otel-collector:
+        condition: service_started
 ```
 
 ### Bad: Compose file inside a microservice and no readiness check

@@ -16,6 +16,7 @@ Every identifier in the platform extends the shared kernel's `Id` and inherits t
 - Microservices consume them from their own test fixtures (`testFixturesApi testFixtures(libs.shared.kernel)`).
 - Each microservice object still has its own mother and assertions class, as required by ADR-0020 and ADR-0021. For shared building blocks they are thin, typed wrappers that delegate to the generic fixtures (for example, `OrderIdAssertions.assertRejectedAsNull(...)` calls `IdAssertions.assertRejectedAsNull(OrderId.class, ...)`).
 - The shared kernel tests its own building blocks with the same fixtures (for example, `IdTest`).
+- The metrics that the shared kernel records for every microservice are read in the end-to-end tests with readers of the shared fixtures, in `utils/metrics/` (`UseCaseMetricsReader`, `PublishedEventMetricsReader`): beans of the tests only, registered with `@Import` in `AbstractEndToEndTest`, that find each metric by its name and tags in the meter registry. Their assertions live in `utils/assertions/metrics/`. A test reads a metric before and after its request, since the registry is shared by every test of the context.
 
 ## Consequences
 
@@ -46,6 +47,7 @@ public static void assertRejectedAsNull(ThrowingCallable creation) {
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/IdMother.java)
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/IdAssertions.java)
 - [shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java](../../../shared-kernel/src/test/java/com/vromero/portfolio/shared_kernel/domain/id/IdTest.java)
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/metrics/UseCaseMetricsReader.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/metrics/UseCaseMetricsReader.java): a reader of a metric recorded by the shared kernel.
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/assertions/order/OrderIdAssertions.java)
 
 ## Related ADRs
