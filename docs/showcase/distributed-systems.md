@@ -11,7 +11,7 @@ Every change of an aggregate publishes its domain event to other services. Writi
 ### Where it is used
 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/OutboxPublisher.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/OutboxPublisher.java): the domain port.
-- [shared-kernel/src/outbox/](../../shared-kernel/src/outbox): the `outbox` feature of the shared kernel: the migration of the table, `OutboxEventEntity`, `PostgreSqlOutboxPublisher` and the auto-configuration that registers them.
+- [shared-kernel/src/outbox/](../../shared-kernel/src/outbox): the `outbox` feature of the shared kernel: the migrations of the table, `OutboxEventEntity`, `PostgreSqlOutboxPublisher`, the decorator that notifies the observers of the published events, and the auto-configurations that register them.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java): a use case that saves the order and publishes its event only when the order changed.
 - [OrderEventMapper.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderEventMapper.java) and [OrderPlacedOutboxEventMapper.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/persistence/postgresql/OrderPlacedOutboxEventMapper.java): the mappers of the events of the order, one per event.
 
@@ -33,7 +33,7 @@ Every change of an aggregate publishes its domain event to other services. Writi
    ./gradlew integrationTest --tests '*PostgreSqlOutboxPublisherIntegrationTest'
    ```
 
-   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/integrationTest/index.html` lists `storesTheEventAsItsMapperTranslatesIt`, `translatesEachEventWithTheMapperOfItsType`, `rejectsAnEventWithoutAMapper`, `rejectsAnEventPublishedOutsideATransaction` and `rejectsTwoMappersOfTheSameEvent`.
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/integrationTest/index.html` lists `storesTheEventAsItsMapperTranslatesIt`, `translatesEachEventWithTheMapperOfItsType`, `rejectsAnEventWithoutAMapper`, `rejectsAnEventPublishedOutsideATransaction` and `rejectsTwoMappersOfTheSameEvent`, and the tests of the trace context stored with each event ([Observability](observability.md#distributed-tracing)).
 
 2. Run the tests of the mappers of the order, and the test that every event of the order has one:
 
@@ -182,7 +182,7 @@ Debezium sends the events of the outbox to Kafka. It reads the write-ahead log o
    events
    ```
 
-   Expected: one message, `order.placed.v1`, with the partition, the headers `id:<the id of the event>,eventType:order.placed.v1,occurredAt:<when>`, the id of the order as key, and the payload of step 4 of the [transactional outbox](#how-to-verify), as plain JSON with `"line2":null`.
+   Expected: one message, `order.placed.v1`, with the partition, the headers `id:<the id of the event>,eventType:order.placed.v1,occurredAt:<when>,traceparent:<the trace context of the request>,tracestate:null` ([Observability](observability.md#distributed-tracing)), the id of the order as key, and the payload of step 4 of the [transactional outbox](#how-to-verify), as plain JSON with `"line2":null`.
 
 3. Stop Kafka Connect, change the shipping address of the order while it is stopped, and start it again:
 

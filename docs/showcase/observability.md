@@ -35,10 +35,11 @@ Every microservice sends its traces, metrics and logs with OTLP to a single Open
 2. Keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify), and search orders: `curl -s -o /dev/null http://localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN"`. Then read what the Collector received:
 
    ```bash
-   docker compose logs otel-collector --no-log-prefix | grep 'service.name=order-service' | head -3
+   sleep 70
+   docker compose logs otel-collector --no-log-prefix | grep -oE 'Resource(Traces|Metrics|Log) #0 service.name=order-service' | sort -u
    ```
 
-   Expected: lines such as `ResourceTraces #0 service.name=order-service telemetry.sdk.language=java ...`, `ResourceMetrics #0 ...` and `ResourceLog #0 ...`: the three signals of the service, named after it. Metrics are exported once a minute.
+   Expected: `ResourceLog #0 service.name=order-service`, `ResourceMetrics #0 service.name=order-service` and `ResourceTraces #0 service.name=order-service`: the three signals of the service, named after it. Metrics are exported once a minute, hence the wait: if `ResourceMetrics` is missing, run the last command again.
 
 ## Distributed tracing
 
@@ -174,7 +175,7 @@ Each use case logs its outcome, with the ids of what it changed and never any pe
 
 ### How to verify
 
-1. Start the whole system, and place an order inside a trace of your own, as in steps 1 of [Distributed tracing](#how-to-verify-1) (with a token in `TOKEN`). Then read the log of the use case in the service and in the Collector:
+1. Start the whole system, and place an order inside a trace of your own, as in step 1 of [Distributed tracing](#how-to-verify-1), with a token in `TOKEN`. Then read the log of the use case in the service and in the Collector:
 
    ```bash
    docker compose logs order-service --no-log-prefix | grep "$TRACE"
