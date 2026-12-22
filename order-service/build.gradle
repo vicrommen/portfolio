@@ -35,8 +35,10 @@ dependencies {
 	implementation libs.spring.boot.starter.actuator
 	implementation libs.spring.boot.starter.data.jpa
 	implementation libs.spring.boot.starter.flyway
-	// Traces and metrics exported through OTLP to the OpenTelemetry Collector
+	// Traces, metrics and logs exported through OTLP to the OpenTelemetry Collector. The appender sends
+	// the logs of Logback to OpenTelemetry, installed by the spring feature of the shared kernel.
 	implementation libs.spring.boot.starter.opentelemetry
+	runtimeOnly libs.opentelemetry.logback.appender
 	implementation libs.spring.boot.starter.security
 	implementation libs.spring.boot.starter.security.oauth2.resource.server
 	implementation libs.spring.boot.starter.webmvc

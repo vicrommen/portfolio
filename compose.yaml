@@ -64,8 +64,9 @@ services:
       # Tokens issued by Keycloak at its public URL (iss), whose keys are downloaded inside the network.
       - 'SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8180/realms/portfolio'
       - 'SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/portfolio/protocol/openid-connect/certs'
-      # Telemetry exported to the OpenTelemetry Collector through OTLP over HTTP: traces from the common
-      # endpoint (Spring Boot appends /v1/traces), metrics from their own URL. Every trace is sampled.
+      # Telemetry exported to the OpenTelemetry Collector through OTLP over HTTP: traces and logs from the
+      # common endpoint (Spring Boot appends /v1/traces and /v1/logs), metrics from their own URL. Every
+      # trace is sampled.
       - 'MANAGEMENT_OPENTELEMETRY_OTLP_ENDPOINT=http://otel-collector:4318'
       - 'MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=true'
       - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://otel-collector:4318/v1/metrics'

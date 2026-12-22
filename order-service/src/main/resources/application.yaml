@@ -28,7 +28,8 @@ spring:
           jws-algorithms: RS256
 
 # Telemetry (OpenTelemetry): each environment sets where it is exported to, like the issuer of the access
-# tokens. Traces are exported only once an OTLP endpoint is set (management.opentelemetry.otlp.endpoint);
+# tokens. Traces and logs are exported only once an OTLP endpoint is set
+# (management.opentelemetry.otlp.endpoint);
 # metrics would be sent to localhost:4318 by default, so they are exported only when the environment
 # enables them, with their URL.
 management:

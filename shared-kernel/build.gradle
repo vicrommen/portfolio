@@ -97,6 +97,12 @@ dependencies {
 	springCompileOnly libs.spring.security.web
 	springCompileOnly libs.spring.security.oauth2.resource.server
 	springCompileOnly libs.spring.security.oauth2.jose
+	// Logs sent to OpenTelemetry with the appender of Logback. Compile only, like Spring MVC: activated only in
+	// the microservices that have Logback, the OpenTelemetry SDK of Spring Boot and the appender.
+	springCompileOnly libs.slf4j.api
+	springCompileOnly libs.logback.classic
+	springCompileOnly libs.opentelemetry.api
+	springCompileOnly libs.opentelemetry.logback.appender
 
 	// Registers the package of the outbox entity for JPA.
 	outboxImplementation libs.spring.boot.autoconfigure
@@ -131,6 +137,9 @@ testing {
 				implementation libs.spring.boot.tomcat
 				implementation libs.spring.security.web
 				implementation libs.spring.security.oauth2.resource.server
+				implementation libs.logback.classic
+				implementation libs.opentelemetry.logback.appender
+				implementation libs.opentelemetry.sdk.testing
 			}
 		}
 
