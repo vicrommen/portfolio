@@ -94,6 +94,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0044 - Transactional application services](docs/adrs/architecture/application/0044-transactional-application-services.md)
 - [0062 - Search field white lists](docs/adrs/architecture/application/0062-search-field-white-lists.md)
 - [0065 - Domain enums as application input](docs/adrs/architecture/application/0065-domain-enums-as-application-input.md)
+- [0101 - Use case logs](docs/adrs/architecture/application/0101-use-case-logs.md)
 
 #### infrastructure
 
@@ -169,6 +170,14 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0095 - One job per test suite](docs/adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)
 - [0096 - Job toolchain setup](docs/adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)
 
+##### infrastructure/observability/opentelemetry
+
+- [0097 - OpenTelemetry Collector for development](docs/adrs/infrastructure/observability/opentelemetry/0097-opentelemetry-collector-for-development.md)
+- [0098 - Telemetry export](docs/adrs/infrastructure/observability/opentelemetry/0098-telemetry-export.md)
+- [0099 - Use case observations](docs/adrs/infrastructure/observability/opentelemetry/0099-use-case-observations.md)
+- [0100 - Business metrics of the use cases](docs/adrs/infrastructure/observability/opentelemetry/0100-business-metrics-of-the-use-cases.md)
+- [0102 - OpenTelemetry Logback appender](docs/adrs/infrastructure/observability/opentelemetry/0102-opentelemetry-logback-appender.md)
+
 #### testing
 
 - [0013 - Shared containers for integration tests](docs/adrs/testing/0013-shared-containers-for-integration-tests.md)
@@ -185,6 +194,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0075 - Access tokens in end-to-end tests](docs/adrs/testing/0075-access-tokens-in-end-to-end-tests.md)
 - [0076 - Authentication tested for every endpoint](docs/adrs/testing/0076-authentication-tested-for-every-endpoint.md)
 - [0084 - Published event tests](docs/adrs/testing/0084-published-event-tests.md)
+- [0103 - Test doubles](docs/adrs/testing/0103-test-doubles.md)
 
 ### order-service
 
