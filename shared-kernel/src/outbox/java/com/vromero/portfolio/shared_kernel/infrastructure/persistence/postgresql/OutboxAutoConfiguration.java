@@ -2,11 +2,14 @@ package com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresq
 
 import java.util.List;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigurationPackage;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 
 import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 
@@ -20,7 +23,9 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
  * ({@code classpath:db/shared-kernel/outbox}).
  * <p>
  * Provides the {@link OutboxPublisher} once the microservice defines its {@link OutboxEventMapper}s, one
- * per type of event.
+ * per type of event. When the microservice has the OpenTelemetry API (for example, with the
+ * OpenTelemetry starter of Spring Boot), each event carries the trace context of the use case that
+ * stored it; otherwise, events are stored without it.
  */
 @AutoConfiguration
 @AutoConfigurationPackage(basePackageClasses = OutboxEventEntity.class)
@@ -30,8 +35,22 @@ public class OutboxAutoConfiguration {
 	@ConditionalOnMissingBean
 	@ConditionalOnBean(OutboxEventMapper.class)
 	OutboxPublisher outboxPublisher(List<OutboxEventMapper<?>> outboxEventMappers,
-			OutboxEventJpaRepository outboxEventJpaRepository) {
-		return new PostgreSqlOutboxPublisher(outboxEventMappers, outboxEventJpaRepository);
+			OutboxEventJpaRepository outboxEventJpaRepository, ObjectProvider<TraceContextSource> traceContextSource) {
+		return new PostgreSqlOutboxPublisher(outboxEventMappers, outboxEventJpaRepository,
+				traceContextSource.getIfAvailable(() -> TraceContextSource.NONE));
+	}
+
+	/** The trace context of the current OpenTelemetry span, when the microservice has the OpenTelemetry API. */
+	@Configuration(proxyBeanMethods = false)
+	@ConditionalOnClass(name = "io.opentelemetry.api.trace.propagation.W3CTraceContextPropagator")
+	static class OpenTelemetryTraceContext {
+
+		@Bean
+		@ConditionalOnMissingBean
+		TraceContextSource traceContextSource() {
+			return new W3cTraceContextSource();
+		}
+
 	}
 
 }

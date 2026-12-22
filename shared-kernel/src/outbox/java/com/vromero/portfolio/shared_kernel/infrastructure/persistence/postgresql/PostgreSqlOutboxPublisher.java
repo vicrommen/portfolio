@@ -13,7 +13,8 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 
 /**
  * PostgreSQL (JPA) adapter of the {@link OutboxPublisher} port: translates each domain event with the
- * {@link OutboxEventMapper} of its type and stores it in the {@code outbox_events} table.
+ * {@link OutboxEventMapper} of its type and stores it in the {@code outbox_events} table, with the trace
+ * context of the use case that publishes it.
  */
 class PostgreSqlOutboxPublisher implements OutboxPublisher {
 
@@ -26,13 +27,16 @@ class PostgreSqlOutboxPublisher implements OutboxPublisher {
 
 	private final Map<Class<?>, OutboxEventMapper<?>> mappersByEventType;
 	private final OutboxEventJpaRepository outboxEventJpaRepository;
+	private final TraceContextSource traceContextSource;
 
 	/**
 	 * @throws IllegalStateException if two mappers translate the same type of event
 	 */
-	PostgreSqlOutboxPublisher(List<OutboxEventMapper<?>> mappers, OutboxEventJpaRepository outboxEventJpaRepository) {
+	PostgreSqlOutboxPublisher(List<OutboxEventMapper<?>> mappers, OutboxEventJpaRepository outboxEventJpaRepository,
+			TraceContextSource traceContextSource) {
 		this.mappersByEventType = mappers.stream().collect(BY_EVENT_TYPE);
 		this.outboxEventJpaRepository = outboxEventJpaRepository;
+		this.traceContextSource = traceContextSource;
 	}
 
 	/**
@@ -45,7 +49,9 @@ class PostgreSqlOutboxPublisher implements OutboxPublisher {
 	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
 	public void publish(DomainEvent event) {
-		outboxEventJpaRepository.save(mapperOf(event).toOutboxEvent(event));
+		OutboxEventEntity outboxEvent = mapperOf(event).toOutboxEvent(event);
+		outboxEvent.setTraceContext(traceContextSource.current());
+		outboxEventJpaRepository.save(outboxEvent);
 	}
 
 	@SuppressWarnings("unchecked")

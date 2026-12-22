@@ -22,6 +22,7 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withRegion;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertContinuesTrace;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -56,6 +57,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.Pl
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.tracing.TraceParentMother;
 
 /**
  * Use case: a customer places an order, {@code POST /api/v1/orders} (ADR-0051).
@@ -103,6 +105,27 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// And the event of the order having been placed is stored in the outbox, to be published
 		assertPublishedAsPlaced(stored, outboxEventReader.findByAggregateId(stored.id().value()));
+	}
+
+	@Test
+	void continuesTheTraceOfTheRequestInTheEvent() {
+		// Given a request sent inside a trace of the client, with its traceparent header
+		String traceParent = TraceParentMother.random();
+
+		// When the order is placed
+		OrderResponse response = client.post()
+				.uri(ORDERS)
+				.header("traceparent", traceParent)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(validRequest())
+				.exchange()
+				.expectStatus().isCreated()
+				.expectBody(OrderResponse.class)
+				.returnResult()
+				.getResponseBody();
+
+		// Then its event is stored with the trace of the request, so the services that consume it go on with it
+		assertContinuesTrace(traceParent, outboxEventReader.findByAggregateId(response.id()).getFirst());
 	}
 
 	@Test

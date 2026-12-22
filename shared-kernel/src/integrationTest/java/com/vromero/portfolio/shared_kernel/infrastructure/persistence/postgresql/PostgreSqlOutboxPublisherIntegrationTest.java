@@ -16,6 +16,13 @@ import org.springframework.context.annotation.Import;
 import org.springframework.transaction.IllegalTransactionStateException;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import io.opentelemetry.api.trace.Span;
+import io.opentelemetry.api.trace.SpanContext;
+import io.opentelemetry.api.trace.TraceFlags;
+import io.opentelemetry.api.trace.TraceState;
+import io.opentelemetry.context.Context;
+import io.opentelemetry.context.Scope;
+
 import com.vromero.portfolio.shared_kernel.AbstractIntegrationTest;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
@@ -101,6 +108,56 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void storesTheTraceContextOfTheSpanThatPublishesIt() {
+		// Given an event published inside a span of a trace with vendor data
+		SampleCreated event = new SampleCreated(Uuid.generate(), now());
+		SpanContext span = SpanContext.create("4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7",
+				TraceFlags.getSampled(), TraceState.builder().put("vendor", "value").build());
+
+		// When it is published in a transaction, inside that span
+		try (Scope scope = Context.root().with(Span.wrap(span)).makeCurrent()) {
+			transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+		}
+
+		// Then the row carries the trace context of the span, as the W3C Trace Context headers
+		OutboxEventEntity row = storedFor(event.sampleId()).getFirst();
+		assertThat(row.getTraceParent()).isEqualTo("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+		assertThat(row.getTraceState()).isEqualTo("vendor=value");
+	}
+
+	@Test
+	void storesNoTraceStateWhenTheTraceHasNoVendorData() {
+		// Given an event published inside a span of a trace without vendor data, the usual case
+		SampleCreated event = new SampleCreated(Uuid.generate(), now());
+		SpanContext span = SpanContext.create("4bf92f3577b34da6a3ce929d0e0e4736", "00f067aa0ba902b7",
+				TraceFlags.getSampled(), TraceState.getDefault());
+
+		// When it is published in a transaction, inside that span
+		try (Scope scope = Context.root().with(Span.wrap(span)).makeCurrent()) {
+			transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+		}
+
+		// Then the row carries its traceparent, and no tracestate
+		OutboxEventEntity row = storedFor(event.sampleId()).getFirst();
+		assertThat(row.getTraceParent()).isEqualTo("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01");
+		assertThat(row.getTraceState()).isNull();
+	}
+
+	@Test
+	void storesNoTraceContextOutsideATrace() {
+		// Given an event published outside any trace
+		SampleCreated event = new SampleCreated(Uuid.generate(), now());
+
+		// When it is published in a transaction
+		transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+
+		// Then the row carries no trace context
+		OutboxEventEntity row = storedFor(event.sampleId()).getFirst();
+		assertThat(row.getTraceParent()).isNull();
+		assertThat(row.getTraceState()).isNull();
+	}
+
+	@Test
 	void rejectsAnEventWithoutAMapper() {
 		// Given an event that no mapper translates
 		SampleDeleted event = new SampleDeleted(Uuid.generate(), now());
@@ -132,7 +189,8 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When a publisher is created with them
 		// Then it is rejected, naming the event
-		assertThatThrownBy(() -> new PostgreSqlOutboxPublisher(mappers, outboxEventJpaRepository))
+		assertThatThrownBy(() -> new PostgreSqlOutboxPublisher(mappers, outboxEventJpaRepository,
+				TraceContextSource.NONE))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessageStartingWith("Two outbox event mappers translate " + SampleCreated.class.getName());
 	}

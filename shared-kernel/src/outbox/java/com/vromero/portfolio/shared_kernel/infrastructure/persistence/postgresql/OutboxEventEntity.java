@@ -25,6 +25,10 @@ import com.vromero.portfolio.shared_kernel.domain.id.Uuid;
  * <p>
  * It is always new ({@link Persistable}): rows are never updated, so Spring Data inserts it directly
  * ({@code persist}) instead of looking it up by its id first ({@code merge}).
+ * <p>
+ * It also holds the trace context of the use case that stored it, as the W3C Trace Context headers
+ * ({@code traceparent} and {@code tracestate}), so the trace goes on in the services that consume the
+ * event. The mappers do not fill it: the publisher does, once the mapper has built the row.
  */
 @Entity
 @Table(name = "outbox_events")
@@ -48,6 +52,12 @@ public class OutboxEventEntity implements Persistable<UUID> {
 
 	@Column(name = "occurred_at", nullable = false)
 	private Instant occurredAt;
+
+	@Column(name = "trace_parent", length = 55)
+	private String traceParent;
+
+	@Column(name = "trace_state", length = 512)
+	private String traceState;
 
 	/** Required by JPA. */
 	protected OutboxEventEntity() {
@@ -92,6 +102,22 @@ public class OutboxEventEntity implements Persistable<UUID> {
 
 	public Instant getOccurredAt() {
 		return occurredAt;
+	}
+
+	/** The {@code traceparent} of the use case that stored the event, or {@code null} outside any trace. */
+	public String getTraceParent() {
+		return traceParent;
+	}
+
+	/** The {@code tracestate} of the use case that stored the event, or {@code null} when it has none. */
+	public String getTraceState() {
+		return traceState;
+	}
+
+	/** Records the trace context of the use case that stores the event. Used only by the publisher. */
+	void setTraceContext(TraceContext traceContext) {
+		this.traceParent = traceContext.traceParent();
+		this.traceState = traceContext.traceState();
 	}
 
 }

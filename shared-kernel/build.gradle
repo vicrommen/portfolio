@@ -114,6 +114,9 @@ dependencies {
 	// The publisher stores the rows with Spring Data JPA, in the transaction of the caller.
 	outboxCompileOnly libs.spring.data.jpa
 	outboxCompileOnly libs.spring.tx
+	// The trace context of each event, from the current span. Compile only: used only in the microservices that
+	// have the OpenTelemetry API, such as those with the OpenTelemetry starter of Spring Boot.
+	outboxCompileOnly libs.opentelemetry.api
 }
 
 testing {
@@ -164,6 +167,8 @@ testing {
 				implementation libs.spring.boot.testcontainers
 				implementation libs.testcontainers.postgresql
 				implementation libs.flyway.database.postgresql
+				// Spans of known contexts, for the trace context stored with each event.
+				implementation libs.opentelemetry.api
 				runtimeOnly libs.postgresql
 			}
 			targets.configureEach {

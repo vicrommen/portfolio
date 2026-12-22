@@ -27,7 +27,7 @@
   "transforms.outbox.table.json.payload.null.behavior": "optional_bytes",
   "transforms.outbox.route.by.field": "aggregate_type",
   "transforms.outbox.route.topic.replacement": "order-service.${routedByValue}.events",
-  "transforms.outbox.table.fields.additional.placement": "type:header:eventType,occurred_at:header:occurredAt",
+  "transforms.outbox.table.fields.additional.placement": "type:header:eventType,occurred_at:header:occurredAt,trace_parent:header:traceparent,trace_state:header:tracestate",
 
   "key.converter": "org.apache.kafka.connect.storage.StringConverter",
   "value.converter": "org.apache.kafka.connect.json.JsonConverter",
