@@ -26,6 +26,7 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.Outbox
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertCountedOnce;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -85,6 +86,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		OrderLines lines = OrderLinesMother.random();
 		Address shippingAddress = AddressMother.inSpain();
 		long succeeded = useCaseMetrics.succeeded("PlaceOrder");
+		double placed = publishedEventMetrics.counted("OrderPlaced");
 
 		// When it is placed
 		EntityExchangeResult<OrderResponse> result = place(PlaceOrderRequestMother.from(lines, shippingAddress),
@@ -107,6 +109,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// And the event of the order having been placed is stored in the outbox, to be published
 		assertPublishedAsPlaced(stored, outboxEventReader.findByAggregateId(stored.id().value()));
+		assertCountedOnce(placed, publishedEventMetrics.counted("OrderPlaced"));
 
 		// And the use case is recorded as succeeded
 		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("PlaceOrder"));

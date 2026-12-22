@@ -124,6 +124,8 @@ dependencies {
 	// The trace context of each event, from the current span. Compile only: used only in the microservices that
 	// have the OpenTelemetry API, such as those with the OpenTelemetry starter of Spring Boot.
 	outboxCompileOnly libs.opentelemetry.api
+	// The events counted by an observer. Compile only: used only in the microservices that have Micrometer.
+	outboxCompileOnly libs.micrometer.core
 }
 
 testing {
@@ -180,6 +182,8 @@ testing {
 				implementation libs.flyway.database.postgresql
 				// Spans of known contexts, for the trace context stored with each event.
 				implementation libs.opentelemetry.api
+				// A meter registry, for the events counted by the publisher.
+				implementation libs.micrometer.core
 				runtimeOnly libs.postgresql
 			}
 			targets.configureEach {

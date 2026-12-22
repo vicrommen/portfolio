@@ -12,6 +12,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.infrastructure.outbox.ObservedOutboxPublisher;
+import com.vromero.portfolio.shared_kernel.infrastructure.outbox.OutboxPublisherObserver;
 
 /**
  * Outbox of a microservice that requires the {@code outbox} feature of the shared kernel (ADR-0057).
@@ -26,6 +28,9 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
  * per type of event. When the microservice has the OpenTelemetry API (for example, with the
  * OpenTelemetry starter of Spring Boot), each event carries the trace context of the use case that
  * stored it; otherwise, events are stored without it.
+ * <p>
+ * The publisher is decorated by {@link ObservedOutboxPublisher}, which notifies every
+ * {@link OutboxPublisherObserver} of the context, such as the counter of the events published.
  */
 @AutoConfiguration
 @AutoConfigurationPackage(basePackageClasses = OutboxEventEntity.class)
@@ -35,9 +40,12 @@ public class OutboxAutoConfiguration {
 	@ConditionalOnMissingBean
 	@ConditionalOnBean(OutboxEventMapper.class)
 	OutboxPublisher outboxPublisher(List<OutboxEventMapper<?>> outboxEventMappers,
-			OutboxEventJpaRepository outboxEventJpaRepository, ObjectProvider<TraceContextSource> traceContextSource) {
-		return new PostgreSqlOutboxPublisher(outboxEventMappers, outboxEventJpaRepository,
-				traceContextSource.getIfAvailable(() -> TraceContextSource.NONE));
+			OutboxEventJpaRepository outboxEventJpaRepository, ObjectProvider<TraceContextSource> traceContextSource,
+			ObjectProvider<OutboxPublisherObserver> observers) {
+		return new ObservedOutboxPublisher(
+				new PostgreSqlOutboxPublisher(outboxEventMappers, outboxEventJpaRepository,
+						traceContextSource.getIfAvailable(() -> TraceContextSource.NONE)),
+				observers.orderedStream().toList());
 	}
 
 	/** The trace context of the current OpenTelemetry span, when the microservice has the OpenTelemetry API. */

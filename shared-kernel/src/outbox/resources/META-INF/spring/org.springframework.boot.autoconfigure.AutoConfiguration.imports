@@ -1,1 +1,2 @@
 com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxAutoConfiguration
+com.vromero.portfolio.shared_kernel.infrastructure.outbox.OutboxObserversAutoConfiguration
