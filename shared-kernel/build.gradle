@@ -103,6 +103,11 @@ dependencies {
 	springCompileOnly libs.logback.classic
 	springCompileOnly libs.opentelemetry.api
 	springCompileOnly libs.opentelemetry.logback.appender
+	// Observation of the use cases with an aspect. Compile only: activated only in the microservices that have
+	// AspectJ and the observation registry of Spring Boot.
+	springCompileOnly libs.micrometer.observation
+	springCompileOnly libs.aspectjweaver
+	springCompileOnly libs.spring.aop
 
 	// Registers the package of the outbox entity for JPA.
 	outboxImplementation libs.spring.boot.autoconfigure
@@ -143,6 +148,10 @@ testing {
 				implementation libs.logback.classic
 				implementation libs.opentelemetry.logback.appender
 				implementation libs.opentelemetry.sdk.testing
+				implementation libs.micrometer.observation.test
+				implementation libs.aspectjweaver
+				implementation libs.spring.aop
+				implementation libs.spring.context
 			}
 		}
 

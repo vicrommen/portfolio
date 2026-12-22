@@ -23,6 +23,7 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertContinuesTrace;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -41,6 +42,9 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
+
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
@@ -73,6 +77,9 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
+
+	@Autowired
+	private MeterRegistry meterRegistry;
 
 	@Test
 	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
@@ -126,6 +133,18 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// Then its event is stored with the trace of the request, so the services that consume it go on with it
 		assertContinuesTrace(traceParent, outboxEventReader.findByAggregateId(response.id()).getFirst());
+	}
+
+	@Test
+	void recordsTheUseCase() {
+		// Given the orders already placed without error
+		long placedBefore = placedWithoutError();
+
+		// When an order is placed
+		placed(validRequest());
+
+		// Then the use case is recorded once more, without error
+		assertThat(placedWithoutError()).isEqualTo(placedBefore + 1);
 	}
 
 	@Test
@@ -230,6 +249,12 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 						"value.required", "shippingAddress.country", "shippingAddress.country must not be null"),
 				invalid("an unsupported country", withShippingAddress(valid, address -> withCountry(address, "DE")),
 						"value.unsupported-country", "shippingAddress.country", "shippingAddress.country is not supported for shipping: DE"));
+	}
+
+	/** The orders placed so far without error, as the timer of the use case records them. */
+	private long placedWithoutError() {
+		Timer placed = meterRegistry.find("use.case").tag("use.case.name", "PlaceOrder").tag("error", "none").timer();
+		return placed == null ? 0 : placed.count();
 	}
 
 	private static PlaceOrderRequest validRequest() {

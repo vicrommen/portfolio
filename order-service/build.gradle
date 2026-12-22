@@ -39,6 +39,8 @@ dependencies {
 	// the logs of Logback to OpenTelemetry, installed by the spring feature of the shared kernel.
 	implementation libs.spring.boot.starter.opentelemetry
 	runtimeOnly libs.opentelemetry.logback.appender
+	// A timer and a span per use case, observed by the spring feature of the shared kernel with an aspect
+	implementation libs.spring.boot.starter.aspectj
 	implementation libs.spring.boot.starter.security
 	implementation libs.spring.boot.starter.security.oauth2.resource.server
 	implementation libs.spring.boot.starter.webmvc
@@ -136,6 +138,8 @@ testing {
 						requireFeature('spring')
 					}
 				}
+				// The metrics recorded by the use cases (MeterRegistry)
+				implementation libs.spring.boot.starter.actuator.test
 				implementation libs.spring.boot.starter.data.jpa.test
 				implementation libs.spring.boot.starter.flyway.test
 				implementation libs.spring.boot.starter.security.test
