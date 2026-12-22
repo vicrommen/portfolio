@@ -23,6 +23,7 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertContinuesTrace;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
@@ -44,9 +45,13 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
 import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
@@ -75,6 +80,9 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
+
+	@Autowired
+	private MeterRegistry meterRegistry;
 
 	@Test
 	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
@@ -113,6 +121,15 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// And the use case is recorded as succeeded
 		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("PlaceOrder"));
+
+		// And the units of each of its products are recorded in the business metrics
+		for (OrderLine line : lines.value()) {
+			Counter units = meterRegistry.find("orders.placed.product.units")
+					.tag("product.id", line.productId().value().toString())
+					.counter();
+			assertThat(units).isNotNull();
+			assertThat(units.count()).isEqualTo(line.quantity().value().doubleValue());
+		}
 	}
 
 	@Test

@@ -3,3 +3,4 @@ com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiRestAutoConfigura
 com.vromero.portfolio.shared_kernel.infrastructure.security.ApiSecurityAutoConfiguration
 com.vromero.portfolio.shared_kernel.infrastructure.observability.opentelemetry.OpenTelemetryLoggingAutoConfiguration
 com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer.UseCaseObservationAutoConfiguration
+com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer.MicrometerMetricsAutoConfiguration

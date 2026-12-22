@@ -110,6 +110,9 @@ dependencies {
 	springCompileOnly libs.micrometer.observation
 	springCompileOnly libs.aspectjweaver
 	springCompileOnly libs.spring.aop
+	// The metrics of the use cases, stored with Micrometer. Compile only: activated only in the microservices
+	// that have Micrometer.
+	springCompileOnly libs.micrometer.core
 
 	// Registers the package of the outbox entity for JPA.
 	outboxImplementation libs.spring.boot.autoconfigure
@@ -153,6 +156,7 @@ testing {
 				implementation libs.opentelemetry.logback.appender
 				implementation libs.opentelemetry.sdk.testing
 				implementation libs.micrometer.observation.test
+				implementation libs.micrometer.core
 				implementation libs.aspectjweaver
 				implementation libs.spring.aop
 				implementation libs.spring.context

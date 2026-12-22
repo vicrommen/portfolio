@@ -12,6 +12,7 @@ import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
+import com.vromero.portfolio.shared_kernel.application.metrics.Metrics;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
@@ -19,19 +20,22 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
  * Use case: a customer places a new order.
  * <p>
  * Receives the order as scalars, builds its value objects, places it, stores it and publishes its
- * {@code OrderPlaced} event through the outbox, in one transaction. Every part is validated by the
- * domain, which rejects invalid input with a domain exception.
+ * {@code OrderPlaced} event through the outbox, in one transaction, and records it in the business
+ * metrics ({@link PlaceOrderMetrics}). Every part is validated by the domain, which rejects invalid input with a domain exception.
  */
 @Service
 public class PlaceOrder {
 
 	private final OrderRepository orderRepository;
 	private final OutboxPublisher outboxPublisher;
+	private final PlaceOrderMetrics metrics;
 	private final Clock clock;
 
-	public PlaceOrder(OrderRepository orderRepository, OutboxPublisher outboxPublisher, Clock clock) {
+	public PlaceOrder(OrderRepository orderRepository, OutboxPublisher outboxPublisher, Metrics metrics,
+			Clock clock) {
 		this.orderRepository = orderRepository;
 		this.outboxPublisher = outboxPublisher;
+		this.metrics = new PlaceOrderMetrics(metrics);
 		this.clock = clock;
 	}
 
@@ -55,6 +59,7 @@ public class PlaceOrder {
 
 		Order saved = orderRepository.save(result.value());
 		result.event().ifPresent(outboxPublisher::publish);
+		metrics.placed(saved);
 		return saved;
 	}
 
