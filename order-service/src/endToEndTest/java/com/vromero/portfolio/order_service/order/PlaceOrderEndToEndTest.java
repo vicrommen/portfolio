@@ -23,9 +23,9 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertContinuesTrace;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -42,9 +42,6 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
-
-import io.micrometer.core.instrument.MeterRegistry;
-import io.micrometer.core.instrument.Timer;
 
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
@@ -78,9 +75,6 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
 
-	@Autowired
-	private MeterRegistry meterRegistry;
-
 	@Test
 	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
 		// Given a customer authenticated with an access token
@@ -90,6 +84,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		// And the request of an order with two lines, shipped to an address with every part
 		OrderLines lines = OrderLinesMother.random();
 		Address shippingAddress = AddressMother.inSpain();
+		long succeeded = useCaseMetrics.succeeded("PlaceOrder");
 
 		// When it is placed
 		EntityExchangeResult<OrderResponse> result = place(PlaceOrderRequestMother.from(lines, shippingAddress),
@@ -112,6 +107,9 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// And the event of the order having been placed is stored in the outbox, to be published
 		assertPublishedAsPlaced(stored, outboxEventReader.findByAggregateId(stored.id().value()));
+
+		// And the use case is recorded as succeeded
+		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("PlaceOrder"));
 	}
 
 	@Test
@@ -136,15 +134,15 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	}
 
 	@Test
-	void recordsTheUseCase() {
-		// Given the orders already placed without error
-		long placedBefore = placedWithoutError();
+	void recordsARejectedOrderWithItsError() {
+		// Given the orders already rejected for having no lines
+		long rejected = useCaseMetrics.failedWith("PlaceOrder", "RequiredValueException");
 
-		// When an order is placed
-		placed(validRequest());
+		// When an order without lines is placed
+		place(withLines(validRequest(), null)).expectStatus().isBadRequest();
 
-		// Then the use case is recorded once more, without error
-		assertThat(placedWithoutError()).isEqualTo(placedBefore + 1);
+		// Then the use case is recorded as failed, with its error
+		assertRecordedOnce(rejected, useCaseMetrics.failedWith("PlaceOrder", "RequiredValueException"));
 	}
 
 	@Test
@@ -249,12 +247,6 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 						"value.required", "shippingAddress.country", "shippingAddress.country must not be null"),
 				invalid("an unsupported country", withShippingAddress(valid, address -> withCountry(address, "DE")),
 						"value.unsupported-country", "shippingAddress.country", "shippingAddress.country is not supported for shipping: DE"));
-	}
-
-	/** The orders placed so far without error, as the timer of the use case records them. */
-	private long placedWithoutError() {
-		Timer placed = meterRegistry.find("use.case").tag("use.case.name", "PlaceOrder").tag("error", "none").timer();
-		return placed == null ? 0 : placed.count();
 	}
 
 	private static PlaceOrderRequest validRequest() {

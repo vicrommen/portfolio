@@ -2,6 +2,7 @@ package com.vromero.portfolio.order_service.order;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
 
 import java.util.UUID;
 
@@ -36,6 +37,7 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 	void answersTheOrderWithItsETag() {
 		// Given a placed order
 		Order stored = storedOrder();
+		long succeeded = useCaseMetrics.succeeded("GetOrder");
 
 		// When it is requested
 		OrderResponse response = client.get()
@@ -50,6 +52,9 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// Then the response is the stored order
 		assertRepresents(stored, response);
+
+		// And the use case is recorded as succeeded
+		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("GetOrder"));
 	}
 
 	@Test
@@ -92,6 +97,7 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAnOrderThatDoesNotExist() {
 		// Given the id of an order that does not exist
 		UUID id = UUID.randomUUID();
+		long notFound = useCaseMetrics.failedWith("GetOrder", "OrderNotFoundException");
 
 		// When it is requested
 		ProblemDetail problem = client.get()
@@ -105,6 +111,9 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is not found, naming the order
 		assertProblem(OrderProblemDetailMother.notFound(id, ORDERS + "/" + id), problem);
+
+		// And the use case is recorded as failed, with its error
+		assertRecordedOnce(notFound, useCaseMetrics.failedWith("GetOrder", "OrderNotFoundException"));
 	}
 
 	@Test

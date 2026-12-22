@@ -13,6 +13,7 @@ import static com.vromero.portfolio.shared_kernel.utils.mothers.criteria.PageMot
 import static com.vromero.portfolio.shared_kernel.utils.mothers.criteria.PageMother.withItems;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
 
 import java.net.URI;
 import java.time.Instant;
@@ -322,11 +323,30 @@ class SearchOrdersEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void answersAnEmptyPageWhenThereAreNoOrders() {
+		// Given the searches already recorded
+		long succeeded = useCaseMetrics.succeeded("SearchOrders");
+
 		// When the orders are searched
 		ResponseSpec response = search("");
 
 		// Then the first page is answered, empty and without pages
 		assertAnswersPage(firstWithAll(DEFAULT_SIZE), response);
+
+		// And the use case is recorded as succeeded
+		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("SearchOrders"));
+	}
+
+	@Test
+	void recordsARejectedSearchWithItsError() {
+		// Given the searches already rejected for an operator that a filter does not support
+		long rejected = useCaseMetrics.failedWith("SearchOrders", "InvalidFilterException");
+
+		// When the orders are searched with such an operator
+		search("status[gt]=CONFIRMED").expectStatus().isBadRequest();
+
+		// Then the use case is recorded as failed, with the error it throws: the invalid filter, which wraps the
+		// unsupported operator
+		assertRecordedOnce(rejected, useCaseMetrics.failedWith("SearchOrders", "InvalidFilterException"));
 	}
 
 	@Test

@@ -18,6 +18,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventReader;
+import com.vromero.portfolio.shared_kernel.utils.metrics.UseCaseMetricsReader;
 
 /**
  * Base class for end-to-end tests (ADR-0051): the whole service on a random port, called through its
@@ -29,11 +30,12 @@ import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql
  * {@link AccessTokenMother}, and {@link JwksServer} serves their public keys to the service, which
  * validates them as in production.
  * <p>
- * The events published by the use cases are read from the outbox with {@link #outboxEventReader}.
+ * The events published by the use cases are read from the outbox with {@link #outboxEventReader}, and
+ * their executions, as the timer of the use cases records them, with {@link #useCaseMetrics}.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import(OutboxEventReader.class)
+@Import({ OutboxEventReader.class, UseCaseMetricsReader.class })
 public abstract class AbstractEndToEndTest {
 
 	@ServiceConnection
@@ -72,6 +74,10 @@ public abstract class AbstractEndToEndTest {
 	/** Reader of the events stored in the outbox. */
 	@Autowired
 	protected OutboxEventReader outboxEventReader;
+
+	/** Reader of the executions of the use cases. */
+	@Autowired
+	protected UseCaseMetricsReader useCaseMetrics;
 
 	/** Client that sends no access token. */
 	@Autowired

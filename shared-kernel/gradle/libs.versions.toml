@@ -41,6 +41,7 @@ opentelemetry-logback-appender = { module = "io.opentelemetry.instrumentation:op
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 micrometer-observation = { module = "io.micrometer:micrometer-observation", version.ref = "micrometer" }
+micrometer-core = { module = "io.micrometer:micrometer-core", version.ref = "micrometer" }
 aspectjweaver = { module = "org.aspectj:aspectjweaver", version.ref = "aspectj" }
 spring-aop = { module = "org.springframework:spring-aop", version.ref = "spring-framework" }
 spring-context = { module = "org.springframework:spring-context", version.ref = "spring-framework" }
