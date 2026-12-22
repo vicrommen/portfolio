@@ -85,6 +85,25 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+      # The image has no healthcheck (see otel-collector): its exporters retry until it listens.
+      otel-collector:
+        condition: service_started
+
+  # OpenTelemetry Collector: receives the traces, metrics and logs of the microservices through OTLP
+  # (otel-collector/config.yaml). No backend is connected yet: it writes them to its own output.
+  otel-collector:
+    # The Collector publishes no floating tag: the newest exact version (ADR-0010).
+    image: 'otel/opentelemetry-collector-contrib:0.167.0'
+    volumes:
+      - './otel-collector/config.yaml:/etc/otelcol-contrib/config.yaml:ro'
+    ports:
+      # OTLP over gRPC and over HTTP, for applications running on the host
+      - '4317:4317'
+      - '4318:4318'
+      # Health of the Collector (health_check extension)
+      - '13133:13133'
+    # No healthcheck: the image is built from scratch, without a shell or an HTTP client to request the
+    # health_check extension with. Its health is checked from the host, at http://localhost:13133/.
 
   keycloak-db:
     image: 'postgres:18'

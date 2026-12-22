@@ -1,0 +1,48 @@
+# OpenTelemetry Collector of the development environment: receives the traces, metrics and logs of every
+# microservice through OTLP and, while no backend is connected, writes them to its own output
+# (`docker compose logs otel-collector`).
+
+extensions:
+  # Health of the Collector, at http://localhost:13133/. Listens on every interface: its default,
+  # localhost, is not reachable from outside the container.
+  health_check:
+    endpoint: '0.0.0.0:13133'
+
+receivers:
+  # OTLP over gRPC (4317) and over HTTP/protobuf (4318), the default of Spring Boot.
+  otlp:
+    protocols:
+      grpc:
+        endpoint: '0.0.0.0:4317'
+      http:
+        endpoint: '0.0.0.0:4318'
+
+processors:
+  # First in every pipeline: refuses data before the Collector runs out of memory. No batch processor: it
+  # is deprecated in favour of the batching of each exporter (sending_queue), configured with the exporters
+  # of the backends once they are connected.
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+
+exporters:
+  # No backend yet: one line per span, data point and log record.
+  debug:
+    verbosity: normal
+
+service:
+  extensions: [health_check]
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [debug]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [debug]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [debug]
