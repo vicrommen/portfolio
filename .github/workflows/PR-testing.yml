@@ -23,6 +23,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew test
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: shared-kernel/build/test-results/**/TEST-*.xml
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -46,6 +51,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew integrationTest
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: shared-kernel/build/test-results/**/TEST-*.xml
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -69,6 +79,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew architectureTest
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: shared-kernel/build/test-results/**/TEST-*.xml
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -92,6 +107,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew test
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -115,6 +135,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew integrationTest
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -138,6 +163,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew endToEndTest
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -161,6 +191,11 @@ jobs:
         uses: gradle/actions/setup-gradle@v5
       - name: Execute tests
         run: ./gradlew architectureTest
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7

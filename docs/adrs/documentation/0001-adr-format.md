@@ -65,6 +65,7 @@ Code or text that violates the decision.
 
 - Sections that do not apply (for example, Real world examples before any code exists) are kept and filled with `None yet.`
 - When a decision changes, its ADR is updated in place, including its Context, Consequences and Examples, so that it always describes the decision in force. The git history keeps how it evolved, and the commit message explains why it changed. No date of last change is written in the ADR: git already records it.
+- Adding an ADR modifies an existing one only when it changes its decision or makes something it states untrue. The new ADR links to the ADRs it relates to, but those are not edited to link back, nor to mention the new decision.
 - `Superseded by` is only used when other ADRs replace an ADR as a whole (for example, when its decisions are merged into another ADR or split into several). `Deprecated` marks a decision that is abandoned without a replacement.
 
 Where ADRs live and how they take precedence is defined in [ADR-0002](0002-adr-scope-and-precedence.md).
@@ -77,6 +78,7 @@ Where ADRs live and how they take precedence is defined in [ADR-0002](0002-adr-s
 - Each ADR always shows the decision in force; the history of decisions is kept in git.
 - Reading why a decision changed requires the git history, so commit messages that change an ADR must explain the reason.
 - Narrow ADRs are short, easy to apply and can change independently without rewriting unrelated rules.
+- A new decision changes few files, but an older ADR does not show the newer ones related to it: they are found through the index and the category folders.
 - Small decisions still require a full file, and a topic may be spread over several ADRs, which adds some overhead. The category folders and the Related ADRs section keep them discoverable.
 
 ## Examples

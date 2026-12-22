@@ -17,8 +17,6 @@ Every job that runs Gradle has these steps, in this order:
 3. `gradle/actions/setup-gradle`: caches the Gradle distribution and the dependencies between runs, and validates that `gradle-wrapper.jar` is an official one.
 4. `./gradlew <task>`.
 
-The jobs that run a test suite then upload its reports ([ADR-0104](0104-test-report-artifacts.md)).
-
 - The Gradle version is not set in the workflow: it is the one in the project's `gradle/wrapper/gradle-wrapper.properties`.
 - The actions are referenced by major version (for example, `actions/setup-java@v5`).
 
@@ -77,4 +75,3 @@ steps:
 - [ADR-0006: Java 25 for Java microservices](../../../platform/0006-java-25.md)
 - [ADR-0094: Pipeline triggers](0094-pipeline-triggers.md)
 - [ADR-0095: One job per test suite](0095-one-job-per-test-suite.md)
-- [ADR-0104: Test report artifacts](0104-test-report-artifacts.md)

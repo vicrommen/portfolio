@@ -53,6 +53,7 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 - Each job runs from the folder of its project with the project's own Gradle wrapper: there is no build at the repository root, because the projects are independent.
 - Each job installs Java 25 (Temurin) with `actions/setup-java`, and `gradle/actions/setup-gradle` caches Gradle between runs and validates the wrapper jar ([ADR-0096](../adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)).
 - The integration and end-to-end jobs start their infrastructure with Testcontainers, using the Docker engine of the GitHub-hosted runner.
+- Each job summarizes its test results on the page of the run, with the error of each failed test, using `test-summary/action` ([ADR-0105](../adrs/infrastructure/ci/github-actions/0105-test-result-summaries.md)).
 - Each job uploads the Gradle reports of its suite as an artifact named `<job>-reports`, also when the tests fail: the HTML test report and, when Gradle generates it, the problems report with compilation errors and deprecation warnings ([ADR-0104](../adrs/infrastructure/ci/github-actions/0104-test-report-artifacts.md)).
 
 ### How to verify
@@ -85,3 +86,4 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 - [ADR-0095: One job per test suite](../adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)
 - [ADR-0096: Job toolchain setup](../adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)
 - [ADR-0104: Test report artifacts](../adrs/infrastructure/ci/github-actions/0104-test-report-artifacts.md)
+- [ADR-0105: Test result summaries](../adrs/infrastructure/ci/github-actions/0105-test-result-summaries.md)

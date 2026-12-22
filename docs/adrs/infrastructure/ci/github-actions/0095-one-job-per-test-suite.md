@@ -69,4 +69,3 @@ order-service-test:
 - [ADR-0022: Separate test suites](../../../testing/0022-separate-test-suites.md)
 - [ADR-0094: Pipeline triggers](0094-pipeline-triggers.md)
 - [ADR-0096: Job toolchain setup](0096-job-toolchain-setup.md)
-- [ADR-0104: Test report artifacts](0104-test-report-artifacts.md)
