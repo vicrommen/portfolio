@@ -1,0 +1,71 @@
+# ADR-0104: Test report artifacts
+
+## Status
+
+Accepted
+
+## Context
+
+The runner of a job is destroyed when the job ends, and the reports that Gradle writes in `build/reports` are lost with it. Only the log is left, which makes a failure hard to investigate, above all in the integration and end-to-end suites, which are the slowest to reproduce locally.
+
+Gradle writes two kinds of report there: the HTML report of the tests (`tests/<task>`) and, only when there is something to report, the problems report of the build (`problems/problems-report.html`), with compilation errors and deprecation warnings. When the code does not compile, the tests do not run and the problems report is the only one.
+
+## Decision
+
+Every job that runs a test suite ends with an `actions/upload-artifact` step, after `./gradlew <task>`:
+
+- It uploads the whole `<project>/build/reports/` folder, without selecting subfolders.
+- It has the condition `if: ${{ !cancelled() }}`, so it runs whether the tests pass or fail.
+- The artifact is named `${{ github.job }}-reports`, which is unique in each run.
+- The path is written from the repository root: `defaults.run.working-directory` applies only to `run` steps, not to `uses` steps.
+
+## Consequences
+
+- A failure can be investigated from its reports, without reproducing it locally.
+- The reports must be downloaded and unzipped to be read, and they expire with the artifact retention of the repository.
+- Every job repeats one more step, and the artifacts use storage.
+- Anyone who can read the repository on GitHub can download the reports. They include the output of the tests, so tests must not print real secrets.
+
+## Examples
+
+### Good: The reports uploaded whether the tests pass or fail
+
+```yaml
+- name: Execute tests
+  run: ./gradlew integrationTest
+- name: Upload reports
+  if: ${{ !cancelled() }}
+  uses: actions/upload-artifact@v7
+  with:
+    name: ${{ github.job }}-reports
+    path: order-service/build/reports/
+```
+
+### Bad: No condition
+
+```yaml
+- name: Upload reports   # skipped when the tests fail, which is when the reports are needed
+  uses: actions/upload-artifact@v7
+```
+
+### Bad: The same artifact name in every job
+
+```yaml
+name: reports   # the uploads of the jobs of a run conflict with each other
+```
+
+### Bad: Only the test reports
+
+```yaml
+path: order-service/build/reports/tests/   # nothing is uploaded when the code does not compile
+```
+
+## Real world examples
+
+- [.github/workflows/PR-testing.yml](../../../../../.github/workflows/PR-testing.yml)
+
+## Related ADRs
+
+- [ADR-0022: Separate test suites](../../../testing/0022-separate-test-suites.md)
+- [ADR-0095: One job per test suite](0095-one-job-per-test-suite.md)
+- [ADR-0096: Job toolchain setup](0096-job-toolchain-setup.md)

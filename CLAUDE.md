@@ -169,6 +169,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0094 - Pipeline triggers](docs/adrs/infrastructure/ci/github-actions/0094-pipeline-triggers.md)
 - [0095 - One job per test suite](docs/adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)
 - [0096 - Job toolchain setup](docs/adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)
+- [0104 - Test report artifacts](docs/adrs/infrastructure/ci/github-actions/0104-test-report-artifacts.md)
 
 ##### infrastructure/observability/opentelemetry
 
