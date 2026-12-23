@@ -62,7 +62,7 @@ order-service-test:
 
 ## Real world examples
 
-- [.github/workflows/PR-testing.yml](../../../../../.github/workflows/PR-testing.yml): the jobs of `order-service` and of the shared kernel.
+- [.github/workflows/PR-testing.yml](../../../../../.github/workflows/PR-testing.yml): the jobs of the microservices and of the shared kernel.
 
 ## Related ADRs
 
