@@ -2,18 +2,27 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.vromero.portfolio.inventory_service.AbstractIntegrationTest;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
@@ -43,6 +52,12 @@ class PostgreSqlStockQueryRepositoryIntegrationTest extends AbstractIntegrationT
 	@Autowired
 	private StockRepository stockRepository;
 
+	@Autowired
+	private PlatformTransactionManager transactionManager;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
+
 	@BeforeEach
 	void startWithAnEmptyDatabase() {
 		emptyTheDatabase();
@@ -69,6 +84,54 @@ class PostgreSqlStockQueryRepositoryIntegrationTest extends AbstractIntegrationT
 
 		// Then nothing is found
 		assertThat(found).isEmpty();
+	}
+
+	@Test
+	void findsTheStocksToUpdateSortedByProductAndLeavesOutTheMissingOnes() {
+		// Given stored stocks of the products 1, 2 and 3, and none of the product 4
+		Stock second = store(StockMother.withId(StockMother.random(), product(2)));
+		Stock first = store(StockMother.withId(StockMother.random(), product(1)));
+		store(StockMother.withId(StockMother.random(), product(3)));
+
+		// When those of the products 4, 2 and 1 are searched to update them
+		List<Stock> found = inTransaction(
+				() -> stockQueryRepository.findByIdsForUpdate(Set.of(product(4), product(2), product(1))));
+
+		// Then the stored ones are found as they were stored, sorted by product
+		assertThat(found).extracting(Stock::id).containsExactly(first.id(), second.id());
+		assertSameState(first, found.getFirst());
+		assertSameState(second, found.getLast());
+	}
+
+	@Test
+	void locksOnlyTheStocksFoundToUpdate() {
+		// Given two stored stocks
+		Stock locked = store(StockMother.random());
+		Stock free = store(StockMother.random());
+
+		inTransaction(() -> {
+			// When one of them is found to update it, in a transaction that has not ended
+			stockQueryRepository.findByIdsForUpdate(Set.of(locked.id()));
+
+			// Then another transaction cannot lock it, but it can lock the other one
+			assertThat(canBeLockedByAnotherTransaction(locked)).isFalse();
+			assertThat(canBeLockedByAnotherTransaction(free)).isTrue();
+			return null;
+		});
+
+		// And it can lock it once the transaction ends
+		assertThat(canBeLockedByAnotherTransaction(locked)).isTrue();
+	}
+
+	@Test
+	void rejectsFindingStocksToUpdateWithoutATransaction() {
+		// Given a stored stock
+		Stock stock = store(StockMother.random());
+
+		// When it is searched to update it without a transaction
+		// Then it is rejected, since it would not stay locked
+		assertThatThrownBy(() -> stockQueryRepository.findByIdsForUpdate(Set.of(stock.id())))
+				.isInstanceOf(IllegalTransactionStateException.class);
 	}
 
 	@Test
@@ -237,6 +300,20 @@ class PostgreSqlStockQueryRepositoryIntegrationTest extends AbstractIntegrationT
 	private Page<Stock> searchFewestUnitsFirst(int page, int size) {
 		return stockQueryRepository
 				.search(StockValidatedCriteriaMother.sortedBy(StockSortMother.fewestUnitsFirst(), page, size));
+	}
+
+	private <T> T inTransaction(Supplier<T> action) {
+		return new TransactionTemplate(transactionManager).execute(status -> action.get());
+	}
+
+	/** Tries to lock the row of the stock in a transaction of its own, without waiting. */
+	private boolean canBeLockedByAnotherTransaction(Stock stock) {
+		TransactionTemplate another = new TransactionTemplate(transactionManager);
+		another.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+		List<UUID> locked = another.execute(status -> jdbcTemplate.queryForList(
+				"SELECT product_id FROM stocks WHERE product_id = ? FOR UPDATE SKIP LOCKED", UUID.class,
+				stock.id().value()));
+		return !locked.isEmpty();
 	}
 
 	/** Stores the stock as a new one. */

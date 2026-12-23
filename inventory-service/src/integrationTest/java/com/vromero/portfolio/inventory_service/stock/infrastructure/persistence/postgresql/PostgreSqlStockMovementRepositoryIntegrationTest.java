@@ -41,7 +41,7 @@ class PostgreSqlStockMovementRepositoryIntegrationTest extends AbstractIntegrati
 
 	@Test
 	void rejectsAMovementWhoseIdIsAlreadyStoredAndKeepsTheStoredOne() {
-		// Given a stored movement, and another one with its id but other units
+		// Given a stored movement, and another one of the same product with its id but other units
 		StockMovement movement = StockMovementMother.of(storeStock(), QuantityChangeMother.entryOf(5));
 		stockMovementRepository.save(movement);
 		StockMovement sameId = StockMovementMother.withChange(movement, QuantityChangeMother.entryOf(3));
@@ -51,6 +51,22 @@ class PostgreSqlStockMovementRepositoryIntegrationTest extends AbstractIntegrati
 		assertThatThrownBy(() -> stockMovementRepository.save(sameId))
 				.isInstanceOf(DataIntegrityViolationException.class);
 		assertSameState(movement, stored(movement));
+	}
+
+	@Test
+	void savesMovementsOfSeveralProductsWithTheSameId() {
+		// Given two movements of different products with the same id
+		StockMovement first = StockMovementMother.of(storeStock(), QuantityChangeMother.exitOf(1));
+		StockMovement second = StockMovementMother
+				.withId(StockMovementMother.of(storeStock(), QuantityChangeMother.exitOf(2)), first.id());
+
+		// When both are saved
+		stockMovementRepository.save(first);
+		stockMovementRepository.save(second);
+
+		// Then each one is stored as it was
+		assertSameState(first, stored(first));
+		assertSameState(second, stored(second));
 	}
 
 	@Test
@@ -69,7 +85,7 @@ class PostgreSqlStockMovementRepositoryIntegrationTest extends AbstractIntegrati
 	}
 
 	private StockMovement stored(StockMovement movement) {
-		return StockMovementMapper.toDomain(stockMovementJpaRepository.findById(movement.id().value()).orElseThrow());
+		return StockMovementMapper.toDomain(stockMovementJpaRepository.findById(StockMovementMapper.toEntity(movement).getId()).orElseThrow());
 	}
 
 }

@@ -40,8 +40,8 @@ class StockMovementMapperTest {
 	void rejectsAStoredChangeOfZeroUnits() {
 		// Given a stored movement of zero units
 		StockMovementEntity stored = StockMovementMapper.toEntity(StockMovementMother.random());
-		StockMovementEntity entity = new StockMovementEntity(stored.getId(), stored.getProductId(),
-				QuantityChangeMother.zero(), stored.getCreatedAt());
+		StockMovementEntity entity = new StockMovementEntity(stored.getId(), QuantityChangeMother.zero(),
+				stored.getCreatedAt());
 
 		// When it is rebuilt
 		// Then it is rejected because of the change

@@ -14,9 +14,10 @@ A movement is not an aggregate: it has no version and never changes. It also mak
 
 - The ports are `StockMovementRepository` and `StockMovementQueryRepository`, in `domain.movement`, next to the entity.
 - `search(ProductId, ValidatedCriteria)` receives the product first, so movements are never searched without it. The product is not a field of the criteria: the adapter adds it as a filter to the validated criteria, as root ADR-0062 defines.
-- `findById(StockMovementId)` does not receive the product, since the id identifies a single movement.
+- `findById(ProductId, StockMovementId)` receives the product too, since the movements of an operation on several products share their id ([ADR-0004](0004-movement-ids-chosen-by-the-client.md)).
+- `findByIds(Set<ProductId>, StockMovementId)` returns the movements of an operation on those products in a single query, which uses the primary key.
 - `save(StockMovement)` only inserts, and returns nothing: the stored movement is the given one.
-- A movement whose id is already stored is rejected by the database, and the stored one is kept. The JPA entity implements `Persistable` and is always new, so Spring Data inserts it; otherwise, it would overwrite the stored movement.
+- A movement whose product and id are already stored is rejected by the database, and the stored one is kept. The JPA entity implements `Persistable` and is always new, so Spring Data inserts it; otherwise, it would overwrite the stored movement.
 
 ## Consequences
 

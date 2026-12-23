@@ -1,13 +1,12 @@
 package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence.postgresql;
 
 import java.time.Instant;
-import java.util.UUID;
 
 import org.springframework.data.domain.Persistable;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
@@ -22,13 +21,10 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "stock_movements")
-class StockMovementEntity implements Persistable<UUID> {
+class StockMovementEntity implements Persistable<StockMovementEntityId> {
 
-	@Id
-	private UUID id;
-
-	@Column(name = "product_id", nullable = false)
-	private UUID productId;
+	@EmbeddedId
+	private StockMovementEntityId id;
 
 	@Column(name = "quantity_change", nullable = false)
 	private Integer change;
@@ -40,15 +36,14 @@ class StockMovementEntity implements Persistable<UUID> {
 	protected StockMovementEntity() {
 	}
 
-	public StockMovementEntity(UUID id, UUID productId, Integer change, Instant createdAt) {
+	public StockMovementEntity(StockMovementEntityId id, Integer change, Instant createdAt) {
 		this.id = id;
-		this.productId = productId;
 		this.change = change;
 		this.createdAt = createdAt;
 	}
 
 	@Override
-	public UUID getId() {
+	public StockMovementEntityId getId() {
 		return id;
 	}
 
@@ -56,10 +51,6 @@ class StockMovementEntity implements Persistable<UUID> {
 	@Override
 	public boolean isNew() {
 		return true;
-	}
-
-	public UUID getProductId() {
-		return productId;
 	}
 
 	public Integer getChange() {

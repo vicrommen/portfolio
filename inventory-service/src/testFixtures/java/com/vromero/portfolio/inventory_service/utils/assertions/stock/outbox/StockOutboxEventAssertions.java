@@ -3,6 +3,7 @@ package com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -35,6 +36,26 @@ public final class StockOutboxEventAssertions {
 				}
 				""".formatted(expected.id().value(), JSON.writeValueAsString(expected.productName().value()),
 				expected.quantity().value(), expected.createdAt().value()), actual);
+	}
+
+	/**
+	 * The event records that the stock was adjusted by the movement: a {@code stock.adjusted.v1} event of
+	 * the stock, that happened when it was last updated, and whose payload carries its product, the
+	 * movement with its change, and the units after it.
+	 */
+	public static void assertAdjusted(Stock expected, StockMovement movement, OutboxEventEntity actual) {
+		assertOfTheStock(expected, "stock.adjusted.v1", actual);
+		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
+		assertPayload("""
+				{
+				  "productId": "%s",
+				  "movementId": "%s",
+				  "change": %d,
+				  "quantity": %d,
+				  "occurredAt": "%s"
+				}
+				""".formatted(expected.id().value(), movement.id().value(), movement.change().value(),
+				expected.quantity().value(), expected.updatedAt().value()), actual);
 	}
 
 	/** An event of the given type of the stock, with a version 4 id. */

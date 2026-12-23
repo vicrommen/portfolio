@@ -31,8 +31,8 @@ public final class StockMovementAssertions {
 	}
 
 	/**
-	 * Both movements have every part equal. Movements are equal by id, so {@link #assertSameMovement}
-	 * does not compare their data; this does, for example, to check that a movement is rebuilt from
+	 * Both movements have every part equal. Movements are equal by product and id, so
+	 * {@link #assertSameMovement} does not compare their data; this does, for example, to check that a movement is rebuilt from
 	 * persistence as it was stored.
 	 */
 	public static void assertSameState(StockMovement expected, StockMovement actual) {

@@ -2,6 +2,8 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,8 +43,18 @@ class PostgreSqlStockMovementQueryRepository implements StockMovementQueryReposi
 
 	@Override
 	@Transactional(readOnly = true)
-	public Optional<StockMovement> findById(StockMovementId id) {
-		return stockMovementJpaRepository.findById(id.value()).map(StockMovementMapper::toDomain);
+	public Optional<StockMovement> findById(ProductId productId, StockMovementId id) {
+		return stockMovementJpaRepository.findById(new StockMovementEntityId(productId.value(), id.value()))
+				.map(StockMovementMapper::toDomain);
+	}
+
+	@Override
+	@Transactional(readOnly = true)
+	public List<StockMovement> findByIds(Set<ProductId> productIds, StockMovementId id) {
+		List<UUID> values = productIds.stream().map(ProductId::value).toList();
+		return stockMovementJpaRepository.findByIds(values, id.value()).stream()
+				.map(StockMovementMapper::toDomain)
+				.toList();
 	}
 
 	@Override

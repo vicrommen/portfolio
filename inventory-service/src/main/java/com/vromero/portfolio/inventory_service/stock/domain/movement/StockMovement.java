@@ -22,7 +22,9 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
  * Immutable, and never changed once created: a mistake is corrected with another movement. Every part
  * is mandatory.
  * <p>
- * Movements are equal by identity: two movements of the same units are different facts.
+ * Movements are equal by identity, which is the product and the id: an operation on several products
+ * makes one movement per product, all of them with the same id. Two movements of the same units are
+ * different facts.
  */
 public record StockMovement(StockMovementId id, ProductId productId, QuantityChange change, CreatedAt createdAt) {
 
@@ -47,12 +49,13 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 
 	@Override
 	public boolean equals(Object other) {
-		return this == other || (other instanceof StockMovement movement && id.equals(movement.id));
+		return this == other || (other instanceof StockMovement movement && id.equals(movement.id)
+				&& productId.equals(movement.productId));
 	}
 
 	@Override
 	public int hashCode() {
-		return id.hashCode();
+		return Objects.hash(id, productId);
 	}
 
 }

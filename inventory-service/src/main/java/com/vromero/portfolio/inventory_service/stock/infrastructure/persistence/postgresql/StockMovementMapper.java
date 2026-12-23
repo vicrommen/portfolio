@@ -19,13 +19,14 @@ final class StockMovementMapper {
 	}
 
 	static StockMovementEntity toEntity(StockMovement movement) {
-		return new StockMovementEntity(movement.id().value(), movement.productId().value(),
-				movement.change().value(), movement.createdAt().value());
+		StockMovementEntityId id = new StockMovementEntityId(movement.productId().value(), movement.id().value());
+		return new StockMovementEntity(id, movement.change().value(), movement.createdAt().value());
 	}
 
 	static StockMovement toDomain(StockMovementEntity entity) {
-		return new StockMovement(StockMovementId.of(entity.getId()), ProductId.of(entity.getProductId()),
-				QuantityChange.of(entity.getChange()), CreatedAt.restore(entity.getCreatedAt()));
+		return new StockMovement(StockMovementId.of(entity.getId().movementId()),
+				ProductId.of(entity.getId().productId()), QuantityChange.of(entity.getChange()),
+				CreatedAt.restore(entity.getCreatedAt()));
 	}
 
 }

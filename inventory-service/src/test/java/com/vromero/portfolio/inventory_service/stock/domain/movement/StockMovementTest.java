@@ -32,12 +32,12 @@ class StockMovementTest {
 	}
 
 	@Test
-	void isTheSameMovementWhenIdsAreEqualWhateverItsData() {
+	void isTheSameMovementWhenProductAndIdAreEqualWhateverItsData() {
 		// Given a movement
 		StockMovement movement = StockMovementMother.random();
 
-		// When another one has the same id but a different product
-		StockMovement otherData = StockMovementMother.withProductId(movement, ProductIdMother.random());
+		// When another one has the same product and id but a different change
+		StockMovement otherData = StockMovementMother.withChange(movement, QuantityChangeMother.exitOf(1));
 
 		// Then both are the same movement
 		assertSameMovement(movement, otherData);
@@ -53,6 +53,18 @@ class StockMovementTest {
 
 		// Then they are different movements
 		assertAnotherMovement(movement, otherId);
+	}
+
+	@Test
+	void isAnotherMovementWhenProductsDiffer() {
+		// Given a movement
+		StockMovement movement = StockMovementMother.random();
+
+		// When another one has the same id but a different product, as in an operation on both
+		StockMovement otherProduct = StockMovementMother.withProductId(movement, ProductIdMother.random());
+
+		// Then they are different movements
+		assertAnotherMovement(movement, otherProduct);
 	}
 
 	@Test

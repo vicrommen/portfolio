@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -64,7 +65,7 @@ class PostgreSqlStockMovementQueryRepositoryIntegrationTest extends AbstractInte
 		StockMovement movement = store(StockMovementMother.of(stock, QuantityChangeMother.random()));
 
 		// When it is searched by its id
-		Optional<StockMovement> found = stockMovementQueryRepository.findById(movement.id());
+		Optional<StockMovement> found = stockMovementQueryRepository.findById(stock.id(), movement.id());
 
 		// Then it is found as it was stored
 		assertThat(found).isPresent();
@@ -75,10 +76,43 @@ class PostgreSqlStockMovementQueryRepositoryIntegrationTest extends AbstractInte
 	void findsNothingForAMovementThatIsNotStored() {
 		// Given a movement id that is not stored
 		// When it is searched
-		Optional<StockMovement> found = stockMovementQueryRepository.findById(StockMovementIdMother.random());
+		Optional<StockMovement> found = stockMovementQueryRepository.findById(stock.id(),
+				StockMovementIdMother.random());
 
 		// Then nothing is found
 		assertThat(found).isEmpty();
+	}
+
+	@Test
+	void findsTheMovementOfTheProductAmongThoseWithTheSameId() {
+		// Given two stored movements of different products with the same id
+		StockMovement movement = store(StockMovementMother.of(stock, QuantityChangeMother.entryOf(5)));
+		store(StockMovementMother.withId(StockMovementMother.of(storeStock(), QuantityChangeMother.entryOf(3)),
+				movement.id()));
+
+		// When the one of the first product is searched
+		Optional<StockMovement> found = stockMovementQueryRepository.findById(stock.id(), movement.id());
+
+		// Then it is the one found
+		assertThat(found).isPresent();
+		assertSameState(movement, found.get());
+	}
+
+	@Test
+	void findsTheMovementsOfSeveralProductsWithTheSameId() {
+		// Given stored movements of three products with the same id, and another one of the first product
+		StockMovement first = store(StockMovementMother.of(stock, QuantityChangeMother.exitOf(1)));
+		StockMovement second = storeWithTheIdOf(first, storeStock());
+		storeWithTheIdOf(first, storeStock());
+		store(StockMovementMother.of(stock, QuantityChangeMother.random()));
+		Stock withoutMovement = storeStock();
+
+		// When those of the first two products and of one without movements are searched by that id
+		List<StockMovement> found = stockMovementQueryRepository
+				.findByIds(Set.of(first.productId(), second.productId(), withoutMovement.id()), first.id());
+
+		// Then only the movements of the first two products with that id are found
+		assertThat(found).containsExactlyInAnyOrder(first, second);
 	}
 
 	@Test
@@ -212,6 +246,12 @@ class PostgreSqlStockMovementQueryRepositoryIntegrationTest extends AbstractInte
 	private StockMovement store(StockMovement movement) {
 		stockMovementRepository.save(movement);
 		return movement;
+	}
+
+	/** Stores a movement of the stock with the id of the given one, as in an operation on both. */
+	private StockMovement storeWithTheIdOf(StockMovement movement, Stock other) {
+		return store(StockMovementMother.withId(StockMovementMother.of(other, QuantityChangeMother.random()),
+				movement.id()));
 	}
 
 	private StockMovement storeCreatedHoursAgo(int hours) {

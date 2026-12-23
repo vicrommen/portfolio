@@ -20,11 +20,13 @@ CREATE TABLE stocks (
 );
 
 -- quantity_change is positive when units enter the stock and negative when they leave.
+-- The movements of an operation on several products share their id, so the key includes the product.
 CREATE TABLE stock_movements (
-    id              UUID        PRIMARY KEY,
+    id              UUID        NOT NULL,
     product_id      UUID        NOT NULL REFERENCES stocks (product_id),
     quantity_change INTEGER     NOT NULL,
-    created_at      TIMESTAMPTZ NOT NULL
+    created_at      TIMESTAMPTZ NOT NULL,
+    PRIMARY KEY (product_id, id)
 );
 
 -- The movements of a product by creation date, with the id as the last sort criterion (ADR-0063).

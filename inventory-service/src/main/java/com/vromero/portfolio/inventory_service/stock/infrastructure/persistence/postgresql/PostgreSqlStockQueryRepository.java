@@ -2,8 +2,11 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
@@ -37,6 +40,13 @@ class PostgreSqlStockQueryRepository implements StockQueryRepository {
 	@Transactional(readOnly = true)
 	public Optional<Stock> findById(ProductId id) {
 		return stockJpaRepository.findById(id.value()).map(StockMapper::toDomain);
+	}
+
+	@Override
+	@Transactional(propagation = Propagation.MANDATORY)
+	public List<Stock> findByIdsForUpdate(Set<ProductId> ids) {
+		List<UUID> values = ids.stream().map(ProductId::value).toList();
+		return stockJpaRepository.findByIdInOrderById(values).stream().map(StockMapper::toDomain).toList();
 	}
 
 	@Override
