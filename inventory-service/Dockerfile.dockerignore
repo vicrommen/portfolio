@@ -1,0 +1,12 @@
+# Ignore file for inventory-service/Dockerfile. The build context is the repository root,
+# so only the folders this image needs are sent.
+*
+!shared-kernel
+!inventory-service
+**/.gradle
+**/build
+**/.idea
+**/*.iml
+inventory-service/HELP.md
+inventory-service/docs
+inventory-service/kafka
