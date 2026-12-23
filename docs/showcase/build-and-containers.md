@@ -45,7 +45,7 @@ Each microservice is packaged as a Docker image built with a multi-stage `Docker
 
 ### Where it is used
 
-- [order-service/Dockerfile](../../order-service/Dockerfile): build and runtime stages.
+- [order-service/Dockerfile](../../order-service/Dockerfile) and [inventory-service/Dockerfile](../../inventory-service/Dockerfile): build and runtime stages.
 - [order-service/Dockerfile.dockerignore](../../order-service/Dockerfile.dockerignore): sends only `order-service` and `shared-kernel` to the build, without build output or IDE files.
 
 ### How it is used
@@ -86,8 +86,9 @@ A single `compose.yaml` in the repository root runs the whole system locally: ev
 
 ### How it is used
 
-- Database per microservice: `order-service` connects to its own `order-service-db` service (PostgreSQL 18), with its own database and user named `order_service`.
-- Startup order: every infrastructure service and every microservice declares a healthcheck (`pg_isready` for the database, the health endpoint of Actuator for `order-service`, requested with bash because its image has no HTTP client), and services only start once what they need is healthy.
+- Database per microservice: `order-service` connects to its own `order-service-db` service (PostgreSQL 18), with its own database and user named `order_service`, and `inventory-service` to `inventory-service-db`, named `inventory_service`.
+- Ports: every microservice listens on 8080 inside its container, and is published on the host at 8080+n in the order they were added: `order-service` on 8080, `inventory-service` on 8081.
+- Startup order: every infrastructure service and every microservice declares a healthcheck (`pg_isready` for the database, the health endpoint of Actuator for the microservices, requested with bash because their images have no HTTP client), and services only start once what they need is healthy.
 - One-shot services: configuration kept as code (the Kafka topics, the Kafka Connect connectors) is applied by `kafka-topics-init` and `kafka-connect-init`, which run an idempotent script on every `docker compose up` and exit. Services that need it wait with `service_completed_successfully`, so a wrong configuration stops the environment at its init service, with its error.
 - Configuration through environment variables: the datasource URL uses the Compose service name as host.
 - Pinned versions: images use an explicit version (`postgres:18`), the same one used by the tests.
@@ -110,22 +111,23 @@ A single `compose.yaml` in the repository root runs the whole system locally: ev
    docker compose up -d --build
    ```
 
-3. Check that the database is healthy and the service is up:
+3. Check that the databases are healthy and the services are up:
 
    ```bash
    docker compose ps
    curl http://localhost:8080/actuator/health
+   curl http://localhost:8081/actuator/health
    ```
 
-   Expected: `order-service-db` and `order-service` show `(healthy)`, and the health endpoint returns `"status":"UP"`. `docker compose ps -a` also lists `kafka-topics-init` and, once it has registered the connectors, `kafka-connect-init` as `Exited (0)`.
+   Expected: `order-service-db`, `order-service`, `inventory-service-db` and `inventory-service` show `(healthy)`, and both health endpoints return `"status":"UP"`. `docker compose ps -a` also lists `kafka-topics-init` and, once it has registered the connectors, `kafka-connect-init` as `Exited (0)`.
 
-4. Check that the service is connected to its own database:
+4. Check that each service is connected to its own database:
 
    ```bash
-   docker compose logs order-service | grep "Database:"
+   docker compose logs order-service inventory-service | grep "Database:"
    ```
 
-   Expected: `jdbc:postgresql://order-service-db:5432/order_service (PostgreSQL 18.x)`.
+   Expected: `jdbc:postgresql://order-service-db:5432/order_service (PostgreSQL 18.x)` for `order-service`, and `jdbc:postgresql://inventory-service-db:5432/inventory_service (PostgreSQL 18.x)` for `inventory-service`.
 
 5. Stop the environment:
 

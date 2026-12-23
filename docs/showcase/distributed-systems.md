@@ -86,7 +86,7 @@ The integration events are published to Apache Kafka. The development environmen
 ### Where it is used
 
 - [compose.yaml](../../compose.yaml): the nodes `kafka-1` to `kafka-3`, their shared settings, and the service `kafka-topics-init`.
-- [order-service/kafka/topics/](../../order-service/kafka/topics): the topics of order-service, one file per topic.
+- [order-service/kafka/topics/](../../order-service/kafka/topics) and [inventory-service/kafka/topics/](../../inventory-service/kafka/topics): the topics of each microservice, one file per topic. inventory-service has no use cases yet, so nothing is published to its topic of events.
 - [kafka/create-topics.sh](../../kafka/create-topics.sh): the script that creates the declared topics.
 
 ### How it is used
@@ -147,8 +147,8 @@ Debezium sends the events of the outbox to Kafka. It reads the write-ahead log o
 
 ### Where it is used
 
-- [order-service/debezium/order-service-outbox.json](../../order-service/debezium/order-service-outbox.json): the connector of order-service.
-- [compose.yaml](../../compose.yaml): the services `kafka-connect` and `kafka-connect-init`, and the logical replication of `order-service-db`.
+- [order-service/debezium/order-service-outbox.json](../../order-service/debezium/order-service-outbox.json) and [inventory-service/debezium/inventory-service-outbox.json](../../inventory-service/debezium/inventory-service-outbox.json): the connector of each microservice.
+- [compose.yaml](../../compose.yaml): the services `kafka-connect` and `kafka-connect-init`, and the logical replication of `order-service-db` and `inventory-service-db`.
 - [kafka/register-connectors.sh](../../kafka/register-connectors.sh): the script that registers the declared connectors.
 - [order-service/postgres/init/create-debezium-user.sh](../../order-service/postgres/init/create-debezium-user.sh): the database user of Debezium.
 - [V20261218_1040__create_outbox_events.sql](../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql): the outbox table and its publication.
@@ -156,22 +156,24 @@ Debezium sends the events of the outbox to Kafka. It reads the write-ahead log o
 ### How it is used
 
 - Kafka Connect: one worker, in distributed mode, with the Debezium image. It stores its connectors, their positions and their status in compacted topics of its own, so connectors survive restarts, and more workers would share its tasks.
-- Connectors as code: each microservice declares its connectors as JSON files. `kafka-connect-init` registers them with `PUT /connectors/<name>/config`, which creates or updates them, once order-service is healthy (its migrations create the publication), and fails unless each connector and its task reach `RUNNING`.
-- Capture: the connector reads only the outbox, through the publication `outbox_events_publication` that the outbox migration creates, with a replication slot of its own. `snapshot.mode=when_needed` publishes the rows already stored on its first start, and reads the table again if its position is ever lost from the log. A heartbeat every 10 seconds confirms its position even when no event is stored, so PostgreSQL can remove old log; it is published to its own declared topic, `__debezium-heartbeat.order-service`.
-- Message: the router sends each row to `order-service.<aggregate_type>.events`, with `aggregate_id` as key, the payload as plain JSON (without the schema of Kafka Connect, keeping its `null` members) and the headers `id`, `eventType` and `occurredAt`.
+- Connectors as code: each microservice declares its connectors as JSON files. `kafka-connect-init` registers them with `PUT /connectors/<name>/config`, which creates or updates them, once the microservices are healthy (their migrations create the publications), and fails unless each connector and its task reach `RUNNING`.
+- Capture: the connector reads only the outbox, through the publication `outbox_events_publication` that the outbox migration creates, with a replication slot of its own. `snapshot.mode=when_needed` publishes the rows already stored on its first start, and reads the table again if its position is ever lost from the log. A heartbeat every 10 seconds confirms its position even when no event is stored, so PostgreSQL can remove old log; it is published to its own declared topic, `__debezium-heartbeat.<microservice>`.
+- Message: the router sends each row to `<microservice>.<aggregate_type>.events`, with `aggregate_id` as key, the payload as plain JSON (without the schema of Kafka Connect, keeping its `null` members) and the headers `id`, `eventType` and `occurredAt`.
 - Least privilege: Debezium connects with its own user, with `REPLICATION` and `SELECT` only, created when the database is created. Its password never reaches the connector configuration, which Kafka Connect stores in plain text: the connector says `${env:ORDER_SERVICE_DB_DEBEZIUM_PASSWORD}`, resolved by the worker, which only resolves the variables of Debezium credentials.
 
 ### How to verify
 
-1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), wait for the connector to be registered, and check it:
+1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), wait for the connectors to be registered, and check them:
 
    ```bash
    docker compose wait kafka-connect-init
-   curl -s http://localhost:8083/connectors/order-service-outbox/status | jq -c '{connector: .connector.state, tasks: [.tasks[].state]}'
+   for CONNECTOR in order-service-outbox inventory-service-outbox; do
+     curl -s http://localhost:8083/connectors/$CONNECTOR/status | jq -c '{name, connector: .connector.state, tasks: [.tasks[].state]}'
+   done
    curl -s http://localhost:8083/connectors/order-service-outbox/config | jq '."database.password"'
    ```
 
-   Expected: `exited with status code 0`, then `{"connector":"RUNNING","tasks":["RUNNING"]}`, and `"${env:ORDER_SERVICE_DB_DEBEZIUM_PASSWORD}"`: the stored configuration has no password.
+   Expected: `exited with status code 0`, then `{"name":"order-service-outbox","connector":"RUNNING","tasks":["RUNNING"]}` and the same for `inventory-service-outbox`, and `"${env:ORDER_SERVICE_DB_DEBEZIUM_PASSWORD}"`: the stored configuration has no password.
 
 2. Keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify), and place an order and keep its URL in `ORDER`, as in steps 2 and 3 of [REST API](rest-api.md#how-to-verify). Then define a command that reads the events of the order, from the repository root:
 

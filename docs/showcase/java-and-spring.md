@@ -12,8 +12,8 @@ Java 25 was chosen over the previous LTS, Java 21, because of virtual thread pin
 
 ### Where it is used
 
-- [order-service/build.gradle](../../order-service/build.gradle): Java toolchain set to version 25.
-- [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): `spring.threads.virtual.enabled: true`.
+- [order-service/build.gradle](../../order-service/build.gradle) and [inventory-service/build.gradle](../../inventory-service/build.gradle): Java toolchain set to version 25.
+- [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml) and [inventory-service/src/main/resources/application.yaml](../../inventory-service/src/main/resources/application.yaml): `spring.threads.virtual.enabled: true`.
 
 ### How it is used
 
@@ -26,8 +26,8 @@ Java 25 was chosen over the previous LTS, Java 21, because of virtual thread pin
 1. Check the toolchain and the property:
 
    ```bash
-   grep -n "languageVersion" order-service/build.gradle
-   grep -n -A2 "threads" order-service/src/main/resources/application.yaml
+   grep -n "languageVersion" order-service/build.gradle inventory-service/build.gradle
+   grep -n -A2 "threads" order-service/src/main/resources/application.yaml inventory-service/src/main/resources/application.yaml
    ```
 
 2. Build and run the tests with JDK 25:

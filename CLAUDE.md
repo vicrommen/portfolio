@@ -201,3 +201,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 ### order-service
 
 - None yet.
+
+### inventory-service
+
+- None yet.

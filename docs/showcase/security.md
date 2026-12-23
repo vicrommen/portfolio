@@ -97,7 +97,7 @@ A token signed by the right issuer is not enough: the same issuer signs ID token
 | `typ` | `at+jwt`: an ID token (`JWT`) is rejected |
 | `alg` | `RS256` only, with a public key of Keycloak selected by `kid` |
 | `iss` | The realm, at its public URL |
-| `aud` | Contains the name of the service, `order-service` |
+| `aud` | Contains the name of the service, such as `order-service` or `inventory-service` |
 | `exp` | Not expired; tokens last five minutes |
 
 The services read only `sub`, `client_id`, `scope` and `roles` (a flat list of the realm roles).

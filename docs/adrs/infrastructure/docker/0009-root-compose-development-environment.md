@@ -17,6 +17,7 @@ The portfolio contains several microservices and their infrastructure. Evaluator
 - Exception: an image without a shell (built `FROM scratch`, such as the OpenTelemetry Collector) cannot run a healthcheck, so it declares none, and the services that need it wait with `condition: service_started`. A comment in `compose.yaml` explains why. The services must not fail when it is not ready yet: for example, telemetry is exported again on the next attempt.
 - Configuration that infrastructure keeps as code in the repository (for example, Kafka topics or Kafka Connect connectors) is applied by a one-shot service named `<infrastructure>-init`: it runs an idempotent script from the repository on every `docker compose up`, mounted read-only, and exits. The services that need that configuration wait with `condition: service_completed_successfully`. The script and the service are for development only: production applies its own configuration.
 - Microservices receive their configuration through environment variables (for example, `SPRING_DATASOURCE_URL`), using Compose service names as hosts.
+- Every microservice listens on port 8080 inside its container, the default of Spring Boot, and is published on the host at port 8080+n, where n is its position in the order the microservices were added, starting at 0: `order-service` on 8080 and `inventory-service` on 8081. A port already used by another service of `compose.yaml` (for example, 8083 by Kafka Connect) is skipped. The port of a microservice never changes once assigned.
 - Microservices do not include their own Compose files or the Spring Boot Docker Compose integration.
 
 ## Consequences
@@ -26,6 +27,7 @@ The portfolio contains several microservices and their infrastructure. Evaluator
 - A configuration error (a missing topic, a connector that does not run) stops `docker compose up` at its init service, with its message, instead of appearing later as a service that does not work.
 - Init services remain as exited containers, and their scripts must be idempotent, since they run on every `docker compose up`.
 - Every microservice runs from the same image that would be deployed.
+- Every microservice can be called from the host at the same time, at a port known in advance. Inside the Compose network they all use 8080, so only the name of the service changes.
 - Rebuilding images is slower than running from the IDE, so day-to-day development of one microservice uses [ADR-0012](../0012-local-development-with-testcontainers.md).
 
 ## Examples
@@ -80,6 +82,27 @@ services:
     depends_on:
       otel-collector:
         condition: service_started
+```
+
+### Good: Host ports assigned in order, the same port inside every container
+
+```yaml
+  order-service:
+    ports:
+      - '8080:8080'
+  inventory-service:
+    ports:
+      - '8081:8080'
+```
+
+### Bad: The port changed inside the container
+
+```yaml
+  inventory-service:
+    environment:
+      - 'SERVER_PORT=8081'   # the healthcheck and the other services need to know the port of each microservice
+    ports:
+      - '8081:8081'
 ```
 
 ### Bad: Compose file inside a microservice and no readiness check

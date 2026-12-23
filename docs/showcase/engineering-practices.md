@@ -64,9 +64,9 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
    grep -E '^  [a-z0-9-]+-test:$' .github/workflows/PR-testing.yml
    ```
 
-   The output shows seven jobs: unit, integration and architecture for `shared-kernel`, and unit, integration, end-to-end and architecture for `order-service`.
+   The output shows ten jobs: unit, integration and architecture for `shared-kernel`; unit, integration, end-to-end and architecture for `order-service`; and integration, end-to-end and architecture for `inventory-service`, which has no unit tests yet.
 
-2. Open the [runs of the pipeline](https://github.com/vicrommen/portfolio/actions/workflows/PR-testing.yml) and select the latest run on `main`. Its seven jobs are green, each one with its own log.
+2. Open the [runs of the pipeline](https://github.com/vicrommen/portfolio/actions/workflows/PR-testing.yml) and select the latest run on `main`. Its jobs are green, each one with its own log.
 
 3. Run the same suites locally, from the folder of a project, for example:
 
