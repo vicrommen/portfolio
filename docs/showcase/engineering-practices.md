@@ -22,7 +22,7 @@ The ADRs also serve as instructions for AI coding agents: the repository include
 - Each ADR covers a single, narrowly scoped decision and follows a fixed structure: Status, Context, Decision, Consequences, Examples, Real world examples and Related ADRs ([ADR-0001](../adrs/documentation/0001-adr-format.md)).
 - Root ADRs apply to all microservices. Microservice ADRs extend them and take precedence only where they contradict them ([ADR-0002](../adrs/documentation/0002-adr-scope-and-precedence.md)).
 - ADRs are grouped by category (architecture, infrastructure, testing, documentation) for easy browsing ([ADR-0003](../adrs/documentation/0003-adr-categories-and-folder-structure.md)).
-- Decisions are never silently rewritten: a changed decision gets a new ADR and the old one is marked as superseded.
+- A changed decision is updated in its own ADR, and the Git history keeps the previous one. An ADR is only marked as superseded when others replace it as a whole.
 
 ### How to verify
 
@@ -64,7 +64,7 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
    grep -E '^  [a-z0-9-]+-test:$' .github/workflows/PR-testing.yml
    ```
 
-   The output shows ten jobs: unit, integration and architecture for `shared-kernel`; unit, integration, end-to-end and architecture for `order-service`; and integration, end-to-end and architecture for `inventory-service`, which has no unit tests yet.
+   The output shows one job per project and test suite, such as `shared-kernel-unit-test` or `order-service-e2e-test`. A project has a job only for the suites it has.
 
 2. Open the [runs of the pipeline](https://github.com/vicrommen/portfolio/actions/workflows/PR-testing.yml) and select the latest run on `main`. Its jobs are green, each one with its own log.
 

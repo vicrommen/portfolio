@@ -56,7 +56,7 @@ The Java microservices are built on Spring Boot 4.2. Spring Boot provides the em
 
 - Configuration from the environment: the datasource is configured through standard variables such as `SPRING_DATASOURCE_URL`, so the same image runs in any environment without changes.
 - Spring Boot Actuator exposes the health endpoint used to check that the service is up.
-- Flyway is wired to run database migrations on startup (no migrations exist yet).
+- Flyway is wired to run the database migrations on startup.
 - Shared auto-configuration: configuration common to every microservice, such as the system clock passed to the domain, is a Spring Boot auto-configuration in the shared kernel's `spring` feature. A microservice gets it by requiring the feature in Gradle, and can still override each bean with its own.
 - For local development, `./gradlew bootTestRun` starts the application with the Testcontainers configuration used by the tests, so no database needs to be installed or configured.
 

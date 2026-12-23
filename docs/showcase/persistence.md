@@ -73,7 +73,7 @@ The database schema is created and changed only by versioned Flyway migrations, 
    docker compose up -d --build --wait
    ```
 
-   Expected: both containers end `Healthy`.
+   Expected: `order-service-db` and `order-service` end `Healthy`.
 
 2. List the migrations Flyway applied:
 
@@ -82,7 +82,7 @@ The database schema is created and changed only by versioned Flyway migrations, 
        'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "select version, description, success from flyway_schema_history"'
    ```
 
-   Expected: two rows, `20261206.1340 | create orders | t`, the migration of the microservice, and `20261218.1040 | create outbox events | t`, the migration of the outbox from the shared kernel.
+   Expected: one row per migration, all with `success` as `t`. Among them, `20261206.1340 | create orders | t`, a migration of the microservice, and `20261218.1040 | create outbox events | t`, a migration of the outbox from the shared kernel.
 
 3. Look at the table and its indexes:
 

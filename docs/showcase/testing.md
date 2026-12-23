@@ -226,7 +226,7 @@ One integration test checks the other side: the tokens that a real Keycloak issu
    ./gradlew endToEndTest --tests '*AuthenticationEndToEndTest'
    ```
 
-   Expected: `BUILD SUCCESSFUL`, with 55 cases: the 6 protected endpoints (`GET /actuator` and the five of the API) without a token and with each of the 8 invalid tokens, and the health of the service answering without one. The report in `build/reports/tests/endToEndTest/index.html` names each case, such as `PATCH /api/v1/orders/{id}/shipping-address with a token issued for another audience`.
+   Expected: `BUILD SUCCESSFUL`, with a case for every protected endpoint (`GET /actuator` and those of the API) without a token and with each invalid token, and the health of the service answering without one. The report in `build/reports/tests/endToEndTest/index.html` names each case, such as `PATCH /api/v1/orders/{id}/shipping-address with a token issued for another audience`.
 3. Run the test against a real Keycloak:
 
    ```bash

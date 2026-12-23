@@ -72,7 +72,7 @@ Each use case of the order service is exposed by its own endpoint, under the maj
     ./gradlew endToEndTest
     ```
 
-    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest` (31 cases), `GetOrderEndToEndTest` (5), `SearchOrdersEndToEndTest` (45), `ChangeShippingAddressEndToEndTest` (19) and `RequestOrderCancellationEndToEndTest` (11).
+    Expected: `BUILD SUCCESSFUL`. The report lists `PlaceOrderEndToEndTest`, `GetOrderEndToEndTest`, `SearchOrdersEndToEndTest`, `ChangeShippingAddressEndToEndTest` and `RequestOrderCancellationEndToEndTest`.
 
 ## Error responses (RFC 9457)
 
@@ -238,7 +238,7 @@ A search receives its filters, sorts and page in the query string, with one synt
    ./gradlew endToEndTest --tests '*SearchOrdersEndToEndTest'
    ```
 
-   Expected: `BUILD SUCCESSFUL`, with 45 cases, such as `filtered, sorted and paged`, `sorted descending, ties by id`, `an unknown parameter` and `a filter with fewer values than its operator needs`.
+   Expected: `BUILD SUCCESSFUL`, with cases such as `filtered, sorted and paged`, `sorted descending, ties by id`, `an unknown parameter` and `a filter with fewer values than its operator needs`.
 
 ## JSON types
 
