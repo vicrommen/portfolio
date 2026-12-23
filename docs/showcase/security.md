@@ -122,7 +122,7 @@ The services read only `sub`, `client_id`, `scope` and `roles` (a flat list of t
    ```
 
 2. Decode its header, `jwt $TOKEN 1`. Expected: `"alg": "RS256"`, `"typ": "at+jwt"` and a `kid`.
-3. Decode its claims, `jwt $TOKEN 2`. Expected: `"iss": "http://localhost:8180/realms/portfolio"`, `"aud": "order-service"`, `"client_id": "portfolio-service"`, an `exp` five minutes after `iat`, and the `sub` of the service account of `portfolio-service`.
+3. Decode its claims, `jwt $TOKEN 2`. Expected: `"iss": "http://localhost:8180/realms/portfolio"`, `"aud": ["order-service", "inventory-service"]`, `"client_id": "portfolio-service"`, an `exp` five minutes after `iat`, and the `sub` of the service account of `portfolio-service`.
 4. Decode the header of the ID token of step 6 of [Authentication](#how-to-verify), `jwt $ID_TOKEN 1`. Expected: `"typ": "JWT"`, the type that the services reject.
 5. Run the end-to-end tests of authentication (Docker needed):
 
@@ -146,7 +146,7 @@ The realm defines its own client scopes, so tokens carry only what the services 
 | `portfolio-web` | Authorization code with PKCE (S256) | Browser applications |
 | `portfolio-cli` | Device authorization grant | Command line tools |
 | `portfolio-service` | Client credentials | Other services |
-| `order-service` | None | Only the audience of the tokens |
+| `order-service`, `inventory-service` | None | Only the audiences of the tokens |
 
 Its users have fixed ids: `admin` (role `ADMIN`), `alice` and `bob` (role `USER`).
 
@@ -164,7 +164,7 @@ Its users have fixed ids: `admin` (role `ADMIN`), `alice` and `bob` (role `USER`
 ### How to verify
 
 1. With the whole system started, read the configuration that the realm publishes: `curl -s http://localhost:8180/realms/portfolio/.well-known/openid-configuration | jq '{issuer, jwks_uri, device_authorization_endpoint}'`. Expected: the issuer `http://localhost:8180/realms/portfolio` and the URLs of its keys and of the device flow.
-2. Open `http://localhost:8180/admin` and sign in with `KEYCLOAK_ADMIN_USER` and `KEYCLOAK_ADMIN_PASSWORD` of `.env`. In the realm `portfolio`, `Clients` lists `portfolio-web`, `portfolio-cli`, `portfolio-service` and `order-service`, besides the ones that Keycloak creates in every realm (`account`, `admin-cli`, ...), and `Users` lists `admin`, `alice` and `bob`.
+2. Open `http://localhost:8180/admin` and sign in with `KEYCLOAK_ADMIN_USER` and `KEYCLOAK_ADMIN_PASSWORD` of `.env`. In the realm `portfolio`, `Clients` lists `portfolio-web`, `portfolio-cli`, `portfolio-service`, `order-service` and `inventory-service`, besides the ones that Keycloak creates in every realm (`account`, `admin-cli`, ...), and `Users` lists `admin`, `alice` and `bob`.
 3. Try the password grant, which no client allows:
 
    ```bash

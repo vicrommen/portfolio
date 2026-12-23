@@ -123,12 +123,49 @@
           }
         }
       ]
+    },
+    {
+      "name": "inventory-service",
+      "description": "Adds inventory-service to the audience (aud) of the token",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "inventory-service audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "inventory-service",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true",
+            "lightweight.claim": "true"
+          }
+        }
+      ]
     }
   ],
   "clients": [
     {
       "clientId": "order-service",
       "name": "order-service",
+      "description": "Resource server: no flows, it is only the audience of the tokens",
+      "enabled": true,
+      "publicClient": false,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "inventory-service",
+      "name": "inventory-service",
       "description": "Resource server: no flows, it is only the audience of the tokens",
       "enabled": true,
       "publicClient": false,
@@ -183,7 +220,8 @@
         "basic",
         "acr",
         "roles",
-        "order-service"
+        "order-service",
+        "inventory-service"
       ],
       "optionalClientScopes": []
     },
@@ -224,7 +262,8 @@
         "basic",
         "acr",
         "roles",
-        "order-service"
+        "order-service",
+        "inventory-service"
       ],
       "optionalClientScopes": []
     },
@@ -266,7 +305,8 @@
         "basic",
         "acr",
         "roles",
-        "order-service"
+        "order-service",
+        "inventory-service"
       ],
       "optionalClientScopes": []
     }

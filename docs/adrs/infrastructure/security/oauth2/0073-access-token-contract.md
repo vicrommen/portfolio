@@ -67,7 +67,7 @@ spring:
 {
   "iss": "http://localhost:8180/realms/portfolio",
   "sub": "3703d0a2-89ca-4411-8434-65f9455be6e3",
-  "aud": "order-service",
+  "aud": ["order-service", "inventory-service"],
   "exp": 1797497399, "iat": 1797497099, "jti": "305570...",
   "client_id": "portfolio-cli", "scope": "openid", "auth_time": 1797497098, "acr": "1",
   "roles": ["USER"]
