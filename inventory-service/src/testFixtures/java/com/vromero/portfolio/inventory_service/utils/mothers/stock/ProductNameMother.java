@@ -16,6 +16,10 @@ public final class ProductNameMother {
 		return ProductName.of(validValue());
 	}
 
+	public static ProductName withValue(String value) {
+		return ProductName.of(value);
+	}
+
 	public static String validValue() {
 		return "Running shoes";
 	}

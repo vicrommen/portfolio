@@ -106,6 +106,20 @@ public final class StockAssertions {
 		ValueObjectAssertions.assertNotEquals(unexpected, actual);
 	}
 
+	/**
+	 * Both stocks have every part equal, including the version. Stocks are equal by id, so
+	 * {@link #assertSameStock} does not compare their state; this does, for example, to check that a
+	 * stock is rebuilt from persistence as it was stored.
+	 */
+	public static void assertSameState(Stock expected, Stock actual) {
+		assertThat(actual.id()).isEqualTo(expected.id());
+		assertThat(actual.productName()).isEqualTo(expected.productName());
+		assertThat(actual.quantity()).isEqualTo(expected.quantity());
+		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
+		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt());
+		assertThat(actual.version()).isEqualTo(expected.version());
+	}
+
 	public static void assertHasNoVersion(Stock actual) {
 		assertThat(actual.version()).isNull();
 	}
