@@ -11,7 +11,6 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistere
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
@@ -112,6 +111,9 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 		requireNonNull(ValueUtils.of(MOVEMENT, movement));
 		if (!id.equals(movement.productId())) {
 			throw new MovementOfAnotherProductException(id, movement.productId());
+		}
+		if (!quantity.covers(movement.change())) {
+			throw new InsufficientStockException(id, quantity, movement.change());
 		}
 		Quantity adjustedQuantity = quantity.apply(movement.change());
 		Stock adjusted = with(stock -> stock.quantity(adjustedQuantity)

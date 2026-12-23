@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
 
 import jakarta.persistence.LockModeType;
 
@@ -20,6 +21,7 @@ interface StockJpaRepository extends JpaRepository<StockEntity, UUID> {
 	 * that two transactions never wait for each other.
 	 */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
-	List<StockEntity> findByIdInOrderById(Collection<UUID> ids);
+	@Query("select s from StockEntity s where s.id in :ids order by s.id")
+	List<StockEntity> findByIdsForUpdate(Collection<UUID> ids);
 
 }

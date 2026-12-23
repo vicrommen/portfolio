@@ -46,7 +46,7 @@ class PostgreSqlStockQueryRepository implements StockQueryRepository {
 	@Transactional(propagation = Propagation.MANDATORY)
 	public List<Stock> findByIdsForUpdate(Set<ProductId> ids) {
 		List<UUID> values = ids.stream().map(ProductId::value).toList();
-		return stockJpaRepository.findByIdInOrderById(values).stream().map(StockMapper::toDomain).toList();
+		return stockJpaRepository.findByIdsForUpdate(values).stream().map(StockMapper::toDomain).toList();
 	}
 
 	@Override

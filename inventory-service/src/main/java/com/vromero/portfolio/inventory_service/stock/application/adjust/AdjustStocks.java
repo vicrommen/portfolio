@@ -38,13 +38,21 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
  * adjustment is rejected, everything is rolled back. A repeated operation, recognized by its id, changes
  * nothing, so it is neither stored nor published.
  * <p>
- * Logs each stock adjusted, with the ids of its product and its movement, and at
- * {@code DEBUG} each repeated operation. A rejected adjustment is not logged here: the API logs every error it answers (ADR-0064).
+ * Logs each stock adjusted, with the ids of its product and its movement, and at {@code DEBUG} each
+ * repeated operation. A rejected adjustment is not logged here: the API logs every error it answers
+ * (ADR-0064).
  */
 @Service
 public class AdjustStocks {
 
 	private static final Logger log = LoggerFactory.getLogger(AdjustStocks.class);
+
+	/**
+	 * Longest duration of an adjustment, which includes the wait for the locked stocks (inventory
+	 * ADR-0006). Each wait holds a connection, so without a limit a transaction that hangs would leave the
+	 * service without them.
+	 */
+	private static final int TIMEOUT_SECONDS = 2;
 
 	private final StockQueryRepository stockQueryRepository;
 	private final StockRepository stockRepository;
@@ -76,10 +84,10 @@ public class AdjustStocks {
 	 * change is missing or invalid
 	 * @throws StockNotFoundException if any product has no stock
 	 * @throws ConflictingMovementException if the id was already used with other products or units
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.quantity.InsufficientStockException if
+	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if
 	 * more units of a product leave than its stock has
 	 */
-	@Transactional
+	@Transactional(timeout = TIMEOUT_SECONDS)
 	public List<Stock> adjust(UUID movementId, Map<UUID, Integer> changes) {
 		StockMovementId id = StockMovementId.of(movementId);
 		Map<ProductId, QuantityChange> changesByProduct = toChangesByProduct(changes);

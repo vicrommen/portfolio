@@ -1,11 +1,9 @@
 package com.vromero.portfolio.inventory_service.utils.assertions.stock;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions;
@@ -33,14 +31,14 @@ public final class QuantityAssertions {
 		NumbersAssertions.assertRejectedAsTooSmall(NAME, 0, value, creation);
 	}
 
-	/** The operation is rejected because the available units are fewer than those that leave. */
-	public static void assertRejectedAsInsufficient(Quantity available, QuantityChange change,
-			ThrowingCallable operation) {
-		assertThatThrownBy(operation).isInstanceOfSatisfying(InsufficientStockException.class, exception -> {
-			assertThat(exception.code()).isEqualTo(InsufficientStockException.CODE);
-			assertThat(exception.available()).isEqualTo(available);
-			assertThat(exception.change()).isEqualTo(change);
-		}).hasMessage("stock of " + available + " units cannot be changed by " + change);
+	/** There are enough units for the change. */
+	public static void assertCovers(QuantityChange change, Quantity actual) {
+		assertThat(actual.covers(change)).isTrue();
+	}
+
+	/** There are fewer units than those that leave. */
+	public static void assertDoesNotCover(QuantityChange change, Quantity actual) {
+		assertThat(actual.covers(change)).isFalse();
 	}
 
 }

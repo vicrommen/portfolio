@@ -7,6 +7,7 @@ import java.time.Instant;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
+import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockAlreadyRegisteredException;
@@ -109,6 +110,18 @@ public final class StockAssertions {
 						exception -> assertThat(exception.code()).isEqualTo(MovementOfAnotherProductException.CODE))
 				.hasMessage("movement of product " + movement.productId() + " cannot be applied to the stock of product "
 						+ stock.id());
+	}
+
+	/** The operation is rejected because the stock has fewer units than those that leave. */
+	public static void assertRejectedAsInsufficient(Stock stock, StockMovement movement,
+			ThrowingCallable operation) {
+		assertThatThrownBy(operation).isInstanceOfSatisfying(InsufficientStockException.class, exception -> {
+			assertThat(exception.code()).isEqualTo(InsufficientStockException.CODE);
+			assertThat(exception.productId()).isEqualTo(stock.id());
+			assertThat(exception.available()).isEqualTo(stock.quantity());
+			assertThat(exception.change()).isEqualTo(movement.change());
+		}).hasMessage("stock of product " + stock.id() + " has " + stock.quantity()
+				+ " units, so it cannot be changed by " + movement.change());
 	}
 
 	public static void assertHasQuantity(Quantity expected, Stock actual) {

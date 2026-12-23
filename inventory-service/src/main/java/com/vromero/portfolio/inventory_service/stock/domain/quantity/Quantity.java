@@ -31,18 +31,20 @@ public final class Quantity extends Value<Integer> {
 		return new Quantity(MINIMUM);
 	}
 
+	/** Whether there are enough units for the given change: always if they enter. */
+	public boolean covers(QuantityChange change) {
+		return (long) value() + change.value() >= MINIMUM;
+	}
+
 	/**
 	 * This quantity after the given change: more units if they enter, fewer if they leave.
 	 *
-	 * @throws InsufficientStockException if more units leave than this quantity has
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the change is missing, or if
+	 * this quantity does not cover it, since there cannot be less than zero units
 	 */
 	public Quantity apply(QuantityChange change) {
 		Validations.requireNonNull(ValueUtils.of(CHANGE, change));
-		int changed = Math.addExact(value(), change.value());
-		if (changed < MINIMUM) {
-			throw new InsufficientStockException(this, change);
-		}
-		return new Quantity(changed);
+		return new Quantity(Math.addExact(value(), change.value()));
 	}
 
 	@Override

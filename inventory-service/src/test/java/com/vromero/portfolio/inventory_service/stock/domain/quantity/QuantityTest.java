@@ -1,8 +1,9 @@
 package com.vromero.portfolio.inventory_service.stock.domain.quantity;
 
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertCovers;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertDoesNotCover;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertEquals;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertHasValue;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertRejectedAsInsufficient;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertRejectedAsNegative;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions.assertRejectedAsNull;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
@@ -107,8 +108,38 @@ class QuantityTest {
 		QuantityChange change = QuantityChangeMother.exitOfMoreThan(quantity);
 
 		// When the change is applied
-		// Then it is rejected as insufficient
-		assertRejectedAsInsufficient(quantity, change, () -> quantity.apply(change));
+		// Then it is rejected: there would be one unit less than zero
+		assertRejectedAsNegative(-1, () -> quantity.apply(change));
+	}
+
+	@Test
+	void coversUnitsThatEnter() {
+		// Given a quantity of zero
+		Quantity quantity = Quantity.zero();
+
+		// When units enter
+		// Then it covers the change
+		assertCovers(QuantityChangeMother.entryOf(1), quantity);
+	}
+
+	@Test
+	void coversEveryUnitLeaving() {
+		// Given a quantity
+		Quantity quantity = QuantityMother.random();
+
+		// When every unit leaves
+		// Then it covers the change
+		assertCovers(QuantityChangeMother.exitOfAll(quantity), quantity);
+	}
+
+	@Test
+	void doesNotCoverMoreUnitsLeavingThanItHas() {
+		// Given a quantity
+		Quantity quantity = QuantityMother.random();
+
+		// When one unit more than it has leaves
+		// Then it does not cover the change
+		assertDoesNotCover(QuantityChangeMother.exitOfMoreThan(quantity), quantity);
 	}
 
 	@Test

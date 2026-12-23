@@ -1,6 +1,5 @@
 package com.vromero.portfolio.inventory_service.stock.domain;
 
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertRejectedAsInsufficient;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjusted;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjustedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAnotherStock;
@@ -9,6 +8,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegistered;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegisteredEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsAlreadyRegistered;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsInsufficient;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMovementOfAnotherProduct;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
@@ -247,7 +247,7 @@ class StockTest {
 
 		// When it is adjusted
 		// Then it is rejected as insufficient
-		assertRejectedAsInsufficient(stock.quantity(), movement.change(), () -> stock.adjust(movement));
+		assertRejectedAsInsufficient(stock, movement, () -> stock.adjust(movement));
 	}
 
 	@Test
