@@ -3,6 +3,8 @@ package com.vromero.portfolio.shared_kernel.domain.criteria;
 import java.util.List;
 import java.util.Objects;
 
+import com.vromero.portfolio.shared_kernel.domain.Value;
+
 /**
  * A {@link Filter} accepted by the white list of a search ({@link Criteria#validate}): its field is
  * searchable, the field supports its operator, and each value has been converted by the value object
@@ -12,9 +14,13 @@ import java.util.Objects;
  * It also tells whether its field compares text ignoring case, as the white list declares it, so
  * that every adapter runs the same search.
  * <p>
- * It can only be obtained through {@link Criteria#validate}, inside a {@link ValidatedCriteria}.
+ * A filter of a client can only be obtained through {@link Criteria#validate}, inside a
+ * {@link ValidatedCriteria}. A filter set by the application itself is created with {@link #of},
+ * from a value object, so its value is valid too.
  */
 public final class ValidatedFilter {
+
+	private static final String VALUES = "criteria.filter.values";
 
 	private final String field;
 	private final FilterOperator operator;
@@ -22,14 +28,29 @@ public final class ValidatedFilter {
 	private final boolean ignoringCase;
 
 	/**
-	 * Only {@link Criteria#validate} builds it, from a filter that is already valid and values the
-	 * white list has converted, so nothing is validated again.
+	 * Built by {@link Criteria#validate}, from a filter that is already valid and values the white list
+	 * has converted, and by {@link #of}, from a value object, so nothing is validated again.
 	 */
 	ValidatedFilter(String field, FilterOperator operator, List<Object> values, boolean ignoringCase) {
 		this.field = Objects.requireNonNull(field);
 		this.operator = Objects.requireNonNull(operator);
 		this.values = List.copyOf(values);
 		this.ignoringCase = ignoringCase;
+	}
+
+	/**
+	 * A filter set by the application, not by a client, so no white list checks it: the field compared
+	 * with the value of the value object (for example, the product whose movements are searched). Text is
+	 * compared with case. It is added to a search with {@link ValidatedCriteria#add}.
+	 *
+	 * @throws InvalidFilterException wrapping a {@link WrongNumberOfFilterValuesException} if the
+	 *         operator does not take a single value
+	 */
+	public static ValidatedFilter of(String field, FilterOperator operator, Value<?> value) {
+		Objects.requireNonNull(value, "value must not be null");
+		List<Object> values = List.of(value.value());
+		operator.requireAccepts(field, VALUES, values);
+		return new ValidatedFilter(field, operator, values, false);
 	}
 
 	/** The public name of the field, as the filter and the white list name it (for example, {@code createdAt}). */

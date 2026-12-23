@@ -1,5 +1,6 @@
 package com.vromero.portfolio.shared_kernel.domain.criteria;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -9,7 +10,8 @@ import java.util.Objects;
  * value object of the field, and every sort is on a sortable field.
  * <p>
  * It can only be obtained through {@link Criteria#validate}, so a read repository that receives it
- * never runs a search that the white list has not accepted. Its sorts, page and size are those of
+ * never runs a search that the white list has not accepted. The application can only narrow it, with
+ * {@link #add}. Its sorts, page and size are those of
  * the criteria, which already enforces their rules.
  */
 public final class ValidatedCriteria {
@@ -20,14 +22,25 @@ public final class ValidatedCriteria {
 	private final int size;
 
 	/**
-	 * Only {@link Criteria#validate} builds it, from a criteria that is already valid and filters the
-	 * white list has accepted, so nothing is validated again.
+	 * Built by {@link Criteria#validate}, from a criteria that is already valid and filters the white
+	 * list has accepted, and by {@link #add}, so nothing is validated again.
 	 */
 	ValidatedCriteria(List<ValidatedFilter> filters, List<Sort> sorts, int page, int size) {
 		this.filters = List.copyOf(filters);
 		this.sorts = List.copyOf(sorts);
 		this.page = page;
 		this.size = size;
+	}
+
+	/**
+	 * The same search, which must also meet the given filter, added after the others. This criteria does
+	 * not change.
+	 */
+	public ValidatedCriteria add(ValidatedFilter filter) {
+		Objects.requireNonNull(filter, "filter must not be null");
+		List<ValidatedFilter> added = new ArrayList<>(filters);
+		added.add(filter);
+		return new ValidatedCriteria(added, sorts, page, size);
 	}
 
 	public List<ValidatedFilter> filters() {

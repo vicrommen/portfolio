@@ -1,18 +1,55 @@
 package com.vromero.portfolio.shared_kernel.domain.criteria;
 
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.FilterAssertions.assertRejectedAsWrongNumberOfValues;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValidatedFilterAssertions.assertEquals;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValidatedFilterAssertions.assertValidatedFrom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
+import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.FilterMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.criteria.ValidatedFilterMother;
 
 class ValidatedFilterTest {
+
+	@Test
+	void createsFromTheValueOfAValueObject() {
+		// Given a value object
+		Version value = VersionMother.stored();
+
+		// When a filter that compares a field with it is created
+		ValidatedFilter filter = ValidatedFilter.of(FilterMother.field(), FilterOperator.EQ, value);
+
+		// Then it holds the value of the value object, compared with case
+		assertValidatedFrom(FilterMother.equalTo(), List.of(VersionMother.storedValue()), false, filter);
+	}
+
+	@Test
+	void rejectsAMissingValueObject() {
+		// When a filter is created without a value object
+		// Then it is rejected
+		assertThatNullPointerException()
+				.isThrownBy(() -> ValidatedFilter.of(FilterMother.field(), FilterOperator.EQ, null))
+				.withMessage("value must not be null");
+	}
+
+	@Test
+	void rejectsAnOperatorThatDoesNotTakeASingleValue() {
+		// Given a value object
+		Version value = VersionMother.stored();
+
+		// When a filter between values is created with it
+		// Then it is rejected in that filter, because between takes two
+		assertRejectedAsWrongNumberOfValues(FilterMother.field(), FilterOperator.BETWEEN, "2", 1,
+				() -> ValidatedFilter.of(FilterMother.field(), FilterOperator.BETWEEN, value));
+	}
 
 	@Test
 	void isEqualWhenItsPartsAreEqual() {

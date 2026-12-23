@@ -30,6 +30,18 @@ public final class StockMovementAssertions {
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 	}
 
+	/**
+	 * Both movements have every part equal. Movements are equal by id, so {@link #assertSameMovement}
+	 * does not compare their data; this does, for example, to check that a movement is rebuilt from
+	 * persistence as it was stored.
+	 */
+	public static void assertSameState(StockMovement expected, StockMovement actual) {
+		assertThat(actual.id()).isEqualTo(expected.id());
+		assertThat(actual.productId()).isEqualTo(expected.productId());
+		assertThat(actual.change()).isEqualTo(expected.change());
+		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
+	}
+
 	/** Both are the same movement, whatever their data: movements are equal by identity. */
 	public static void assertSameMovement(StockMovement expected, StockMovement actual) {
 		ValueObjectAssertions.assertEquals(expected, actual);

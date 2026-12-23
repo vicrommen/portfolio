@@ -1,8 +1,10 @@
 package com.vromero.portfolio.shared_kernel.domain.criteria;
 
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValidatedCriteriaAssertions.assertEquals;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValidatedCriteriaAssertions.assertValidatedFrom;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatExceptionOfType;
+import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,6 +54,32 @@ class ValidatedCriteriaTest {
 		// Then the criteria keeps its filters and sorts
 		assertThat(criteria.filters()).containsExactly(ValidatedFilterMother.equalTo());
 		assertThat(criteria.sorts()).containsExactly(SortMother.newestFirst());
+	}
+
+	@Test
+	void addsAFilterToANewCriteriaAndDoesNotChange() {
+		// Given a validated criteria with a filter
+		Criteria criteria = CriteriaMother.firstPage();
+		ValidatedCriteria validated = ValidatedCriteriaMother.firstPage();
+
+		// When another filter is added
+		ValidatedCriteria added = validated.add(ValidatedFilterMother.between());
+
+		// Then the new criteria has both, in order, and the same sorts, page and size, and the first one
+		// keeps its only filter
+		assertValidatedFrom(criteria, List.of(ValidatedFilterMother.equalTo(), ValidatedFilterMother.between()), added);
+		assertValidatedFrom(criteria, List.of(ValidatedFilterMother.equalTo()), validated);
+	}
+
+	@Test
+	void rejectsAddingAMissingFilter() {
+		// Given a validated criteria
+		ValidatedCriteria criteria = ValidatedCriteriaMother.firstPage();
+
+		// When a missing filter is added
+		// Then it is rejected
+		assertThatNullPointerException().isThrownBy(() -> criteria.add(null))
+				.withMessage("filter must not be null");
 	}
 
 	@Test
