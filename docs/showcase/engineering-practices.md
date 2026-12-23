@@ -43,18 +43,20 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 
 ### Where it is used
 
-- [.github/workflows/PR-testing.yml](../../.github/workflows/PR-testing.yml): the test pipeline.
+- [.github/workflows/PR-testing.yml](../../.github/workflows/PR-testing.yml): the test pipeline, with one job per project and test suite.
+- [.github/workflows/ms-testing.yml](../../.github/workflows/ms-testing.yml): the reusable workflow that every job calls, with the steps that run a suite.
 - [Actions tab of the repository](https://github.com/vicrommen/portfolio/actions/workflows/PR-testing.yml): its runs and their results.
 
 ### How it is used
 
 - Triggers: pull requests to `main`, pushes to `main`, and by hand from the Actions tab ([ADR-0094](../adrs/infrastructure/ci/github-actions/0094-pipeline-triggers.md)).
 - One job per project and test suite (unit, integration, end-to-end and architecture), so the failing suite is visible in the list of jobs and the suites run in parallel ([ADR-0095](../adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)).
+- The jobs share their steps through a reusable workflow, which receives the folder of the project and the Gradle task of the suite as inputs.
 - Each job runs from the folder of its project with the project's own Gradle wrapper: there is no build at the repository root, because the projects are independent.
 - Each job installs Java 25 (Temurin) with `actions/setup-java`, and `gradle/actions/setup-gradle` caches Gradle between runs and validates the wrapper jar ([ADR-0096](../adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)).
 - The integration and end-to-end jobs start their infrastructure with Testcontainers, using the Docker engine of the GitHub-hosted runner.
 - Each job summarizes its test results on the page of the run, with the error of each failed test, using `test-summary/action` ([ADR-0105](../adrs/infrastructure/ci/github-actions/0105-test-result-summaries.md)).
-- Each job that fails uploads the Gradle reports of its suite as an artifact named `<job>-reports`: the HTML test report and, when Gradle generates it, the problems report with compilation errors and deprecation warnings ([ADR-0104](../adrs/infrastructure/ci/github-actions/0104-test-report-artifacts.md)).
+- Each job that fails uploads the Gradle reports of its suite as an artifact named `<project>-<gradle task>-reports`: the HTML test report and, when Gradle generates it, the problems report with compilation errors and deprecation warnings ([ADR-0104](../adrs/infrastructure/ci/github-actions/0104-test-report-artifacts.md)).
 
 ### How to verify
 

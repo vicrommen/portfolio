@@ -7,310 +7,57 @@ on:
     branches: ["main"]
 jobs:
   shared-kernel-unit-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: shared-kernel
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew test
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: shared-kernel/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: shared-kernel/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: shared-kernel
+      gradle-task: test
   shared-kernel-integration-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: shared-kernel
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew integrationTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: shared-kernel/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: shared-kernel/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: shared-kernel
+      gradle-task: integrationTest
   shared-kernel-arch-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: shared-kernel
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew architectureTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: shared-kernel/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: shared-kernel/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: shared-kernel
+      gradle-task: architectureTest
   order-service-unit-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: order-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew test
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: order-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: order-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: order-service
+      gradle-task: test
   order-service-integration-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: order-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew integrationTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: order-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: order-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: order-service
+      gradle-task: integrationTest
   order-service-e2e-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: order-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew endToEndTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: order-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: order-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: order-service
+      gradle-task: endToEndTest
   order-service-arch-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: order-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew architectureTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: order-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: order-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: order-service
+      gradle-task: architectureTest
   inventory-service-unit-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: inventory-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew test
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: inventory-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: inventory-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: inventory-service
+      gradle-task: test
   inventory-service-integration-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: inventory-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew integrationTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: inventory-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: inventory-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: inventory-service
+      gradle-task: integrationTest
   inventory-service-e2e-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: inventory-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew endToEndTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: inventory-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: inventory-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: inventory-service
+      gradle-task: endToEndTest
   inventory-service-arch-test:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: inventory-service
-    steps:
-      - name: Get code
-        uses: actions/checkout@v7
-      - name: Install java
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-      - name: Install gradle
-        uses: gradle/actions/setup-gradle@v5
-      - name: Execute tests
-        run: ./gradlew architectureTest
-      - name: Summarize test results
-        if: ${{ !cancelled() }}
-        uses: test-summary/action@v2
-        with:
-          paths: inventory-service/build/test-results/**/TEST-*.xml
-      - name: Upload reports
-        if: ${{ failure() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ github.job }}-reports
-          path: inventory-service/build/reports/
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: inventory-service
+      gradle-task: architectureTest

@@ -18,14 +18,16 @@ Every job that runs Gradle has these steps, in this order:
 4. `./gradlew <task>`.
 
 - The Gradle version is not set in the workflow: it is the one in the project's `gradle/wrapper/gradle-wrapper.properties`.
+- `setup-gradle` separates its cache entries by `github.job`, which is the same in every call to a reusable workflow. A reusable workflow sets `GRADLE_BUILD_ACTION_CACHE_KEY_JOB` in that step to a value that is unique for each project and suite.
 - The actions are referenced by major version (for example, `actions/setup-java@v5`).
 
 ## Consequences
 
 - The pipeline builds with the same Java and Gradle versions as a developer machine.
 - Runs after the first one reuse the cache and start faster.
+- `GRADLE_BUILD_ACTION_CACHE_KEY_JOB` is not in the documented inputs of the action: a new major version may change it, and the suites would then share one entry without any error.
 - A pull request that replaces `gradle-wrapper.jar` with an unofficial one fails before any Gradle code runs.
-- Changing the Java version means updating ADR-0006, the projects and every job of the workflow.
+- Changing the Java version means updating ADR-0006, the projects and the workflow that runs their suites.
 
 ## Examples
 
@@ -67,7 +69,7 @@ steps:
 
 ## Real world examples
 
-- [.github/workflows/PR-testing.yml](../../../../../.github/workflows/PR-testing.yml)
+- [.github/workflows/ms-testing.yml](../../../../../.github/workflows/ms-testing.yml)
 
 ## Related ADRs
 

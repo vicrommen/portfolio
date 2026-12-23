@@ -1,0 +1,44 @@
+name: Test suite of a project
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        description: Folder of the project, from the repository root
+        required: true
+        type: string
+      gradle-task:
+        description: Gradle task that runs the test suite
+        required: true
+        type: string
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - name: Get code
+        uses: actions/checkout@v7
+      - name: Install java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install gradle
+        uses: gradle/actions/setup-gradle@v5
+        env:
+          # github.job is the same in every call: without this, all the suites would share one cache entry
+          GRADLE_BUILD_ACTION_CACHE_KEY_JOB: ${{ inputs.working-directory }}-${{ inputs.gradle-task }}
+      - name: Execute tests
+        run: ./gradlew ${{ inputs.gradle-task }}
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: ${{ inputs.working-directory }}/build/test-results/**/TEST-*.xml
+      - name: Upload reports
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ inputs.working-directory }}-${{ inputs.gradle-task }}-reports
+          path: ${{ inputs.working-directory }}/build/reports/

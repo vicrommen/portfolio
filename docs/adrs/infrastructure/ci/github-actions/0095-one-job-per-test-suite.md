@@ -27,7 +27,7 @@ Each Java project has its own test suites ([ADR-0022](../../../testing/0022-sepa
 
 - The failing project and suite are visible in the list of jobs, without opening the logs.
 - The suites run in parallel, on separate runners.
-- Each job checks out the code, installs its tools and compiles the project again, which costs runner time and repeats the same steps in the workflow.
+- Each job checks out the code, installs its tools and compiles the project again, which costs runner time.
 - The Gradle version used in the pipeline is the one each project declares in its wrapper, the same as on a developer machine.
 
 ## Examples
@@ -36,14 +36,10 @@ Each Java project has its own test suites ([ADR-0022](../../../testing/0022-sepa
 
 ```yaml
 order-service-integration-test:
-  runs-on: ubuntu-latest
-  defaults:
-    run:
-      working-directory: order-service
-  steps:
-    # ...
-    - name: Execute tests
-      run: ./gradlew integrationTest
+  uses: ./.github/workflows/ms-testing.yml   # runs ./gradlew <gradle-task> from the working directory
+  with:
+    working-directory: order-service
+    gradle-task: integrationTest
 ```
 
 ### Bad: Every suite in one job

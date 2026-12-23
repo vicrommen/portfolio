@@ -32,12 +32,12 @@ Every job that runs a test suite has a `test-summary/action` step, between `./gr
 
 ```yaml
 - name: Execute tests
-  run: ./gradlew integrationTest
+  run: ./gradlew ${{ inputs.gradle-task }}
 - name: Summarize test results
   if: ${{ !cancelled() }}
   uses: test-summary/action@v2
   with:
-    paths: order-service/build/test-results/**/TEST-*.xml
+    paths: ${{ inputs.working-directory }}/build/test-results/**/TEST-*.xml
 ```
 
 ### Bad: No condition
@@ -55,7 +55,7 @@ paths: build/test-results/**/TEST-*.xml   # working-directory does not apply to 
 
 ## Real world examples
 
-- [.github/workflows/PR-testing.yml](../../../../../.github/workflows/PR-testing.yml)
+- [.github/workflows/ms-testing.yml](../../../../../.github/workflows/ms-testing.yml)
 
 ## Related ADRs
 
