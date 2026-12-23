@@ -1,0 +1,109 @@
+package com.vromero.portfolio.inventory_service.utils.assertions.stock;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+
+import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.Stock;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
+import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
+import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
+
+/**
+ * Reusable assertions for {@link Stock}.
+ */
+public final class StockAssertions {
+
+	private StockAssertions() {
+	}
+
+	/**
+	 * The stock is a newly registered one: of the given product, without units and without a version,
+	 * created and updated at the given moment.
+	 */
+	public static void assertRegistered(ProductId productId, ProductName productName, Instant now, Stock actual) {
+		assertThat(actual.id()).isEqualTo(productId);
+		assertThat(actual.productName()).isEqualTo(productName);
+		assertThat(actual.quantity().value()).isZero();
+		assertThat(actual.createdAt().value()).isEqualTo(now);
+		assertThat(actual.updatedAt().value()).isEqualTo(now);
+		assertThat(actual.version()).isNull();
+	}
+
+	/** The result is a change whose event records that the stock was registered, with its data. */
+	public static void assertRegisteredEvent(Result<Stock, StockEvent> actual) {
+		Stock stock = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(StockRegistered.class);
+		StockRegistered event = (StockRegistered) actual.event().orElseThrow();
+		assertThat(event.productId()).isEqualTo(stock.id());
+		assertThat(event.productName()).isEqualTo(stock.productName());
+		assertThat(event.quantity()).isEqualTo(stock.quantity());
+		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
+	}
+
+	/**
+	 * The result holds the stock with the expected quantity, updated at the given moment, and every
+	 * other part as in the original stock.
+	 */
+	public static void assertAdjusted(Stock original, Quantity expectedQuantity, Instant now,
+			Result<Stock, StockEvent> actual) {
+		Stock adjusted = actual.value();
+		assertThat(adjusted.quantity()).isEqualTo(expectedQuantity);
+		assertThat(adjusted.updatedAt().value()).isEqualTo(now);
+		assertThat(adjusted.id()).isEqualTo(original.id());
+		assertThat(adjusted.productName()).isEqualTo(original.productName());
+		assertThat(adjusted.createdAt()).isEqualTo(original.createdAt());
+		assertThat(adjusted.version()).isEqualTo(original.version());
+	}
+
+	/** The result is a change whose event records the units that moved and the quantity after it. */
+	public static void assertAdjustedEvent(QuantityChange change, Result<Stock, StockEvent> actual) {
+		Stock stock = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(StockAdjusted.class);
+		StockAdjusted event = (StockAdjusted) actual.event().orElseThrow();
+		assertThat(event.productId()).isEqualTo(stock.id());
+		assertThat(event.change()).isEqualTo(change);
+		assertThat(event.quantity()).isEqualTo(stock.quantity());
+		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
+	}
+
+	public static void assertHasQuantity(Quantity expected, Stock actual) {
+		assertThat(actual.quantity()).isEqualTo(expected);
+	}
+
+	/** Both are the same stock, whatever their state: aggregates are equal by identity. */
+	public static void assertSameStock(Stock expected, Stock actual) {
+		ValueObjectAssertions.assertEquals(expected, actual);
+	}
+
+	public static void assertAnotherStock(Stock unexpected, Stock actual) {
+		ValueObjectAssertions.assertNotEquals(unexpected, actual);
+	}
+
+	public static void assertHasNoVersion(Stock actual) {
+		assertThat(actual.version()).isNull();
+	}
+
+	public static void assertRejectedAsMissing(String field, ThrowingCallable creation) {
+		ValidationsAssertions.assertRejectedAsNull(field, creation);
+	}
+
+	public static void assertRejectedAsUpdatedBeforeCreated(UpdatedAt updatedAt, CreatedAt createdAt,
+			ThrowingCallable creation) {
+		UpdatedAtAssertions.assertRejectedAsBeforeCreation(updatedAt, createdAt, creation);
+	}
+
+}

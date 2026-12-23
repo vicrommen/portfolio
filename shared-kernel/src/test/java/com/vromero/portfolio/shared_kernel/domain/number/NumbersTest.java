@@ -2,12 +2,15 @@ package com.vromero.portfolio.shared_kernel.domain.number;
 
 import static com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions.assertRejectedAsNegative;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions.assertRejectedAsTooSmall;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions.assertRejectedAsZero;
 import static org.assertj.core.api.Assertions.assertThatNoException;
 
 import java.math.BigDecimal;
 import java.util.Currency;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.vromero.portfolio.shared_kernel.domain.ValueObjectName;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
@@ -62,6 +65,21 @@ class NumbersTest {
 		// When a number below the minimum is required to be at least the minimum
 		// Then it is rejected, named after the value
 		assertRejectedAsTooSmall("sample", 1, 0, () -> Numbers.requireAtLeast(ValueUtils.of("sample", 0), 1));
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = { 1, -1 })
+	void acceptsANumberOtherThanZero(int number) {
+		// When a number other than zero is required not to be zero
+		// Then it is accepted
+		assertThatNoException().isThrownBy(() -> Numbers.requireNotZero(ValueUtils.of("sample", number)));
+	}
+
+	@Test
+	void rejectsZero() {
+		// When zero is required not to be zero
+		// Then it is rejected, named after the value
+		assertRejectedAsZero("sample", () -> Numbers.requireNotZero(ValueUtils.of("sample", 0)));
 	}
 
 	@ValueObjectName("sampleAmount")

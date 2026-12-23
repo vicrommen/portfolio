@@ -26,6 +26,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `FutureValueException`               | shared kernel | `value.future`                                  |
   | `NegativeValueException`             | shared kernel | `value.negative`                                |
   | `ValueTooSmallException`             | shared kernel | `value.too-small`                               |
+  | `ZeroValueException`                 | shared kernel | `value.zero`                                    |
   | `TooManyDecimalsException`           | shared kernel | `value.too-many-decimals`                       |
   | `EmptyValueException`                | shared kernel | `value.empty`                                   |
   | `CurrencyMismatchException`          | shared kernel | `value.currency-mismatch`                       |
@@ -42,11 +43,12 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `BusinessRuleViolationException`     | shared kernel | (none: base class, codes are set by subclasses) |
   | `InvalidPostalCodeException`         | order-service | `value.invalid-postal-code`                     |
   | `UnsupportedCountryException`        | order-service | `value.unsupported-country`                     |
-  | `UpdatedBeforeCreatedException`      | order-service | `value.updated-before-created`                  |
+  | `UpdatedBeforeCreatedException`      | order-service, inventory-service | `value.updated-before-created`                  |
   | `ConflictingOrderLinesException`     | order-service | `value.conflicting-lines`                       |
   | `OrderTotalMismatchException`        | order-service | `value.total-mismatch`                          |
   | `OrderStatusNotAllowedException`     | order-service | `order.status-not-allowed`                      |
   | `OrderNotFoundException`             | order-service | `order.not-found`                               |
+  | `InsufficientStockException`         | inventory-service | `stock.insufficient`                        |
 
 - Exceptions for generic rules live in the shared kernel; exceptions for rules of a single domain live in that domain (for example, `InvalidPostalCodeException` in `order/domain`).
 - When one kind of error has several cases, the exception provides a static factory method per case (for example, `InvalidPostalCodeException.malformed(...)` and `notValidFor(...)`).

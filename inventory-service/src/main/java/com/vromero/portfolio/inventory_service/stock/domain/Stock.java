@@ -1,0 +1,110 @@
+package com.vromero.portfolio.inventory_service.stock.domain;
+
+import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonNull;
+
+import java.time.Clock;
+import java.util.Objects;
+
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
+import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.InsufficientStockException;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Aggregate;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
+
+import io.soabase.recordbuilder.core.RecordBuilder;
+
+/**
+ * Units of a product in stock: the root of the stock aggregate.
+ * <p>
+ * There is one stock per product, so it is identified by the id of the product, which comes from the
+ * catalog.
+ * <p>
+ * Immutable: every change returns a new instance. New stocks are registered with {@link #register};
+ * the canonical constructor only rebuilds an existing stock (for example, from persistence). Both
+ * validate it, so an invalid stock cannot exist.
+ * <p>
+ * Invariants:
+ * <ul>
+ * <li>Every part is mandatory except the version.</li>
+ * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
+ * <li>The version is {@code null} until the stock is stored. The stock carries it without comparing
+ * or incrementing it: new stocks have none, {@link #adjust} keeps it, and the persistence adapters set
+ * the stored one (ADR-0036).</li>
+ * </ul>
+ * Stocks are equal by identity: two instances with the same id are the same stock, whatever their
+ * state.
+ */
+@RecordBuilder
+public record Stock(ProductId id, ProductName productName, Quantity quantity, CreatedAt createdAt, UpdatedAt updatedAt,
+		Version version)
+		implements Aggregate<ProductId>, StockBuilder.With {
+
+	private static final String PRODUCT_ID = "productId";
+	private static final String PRODUCT_NAME = "productName";
+	private static final String QUANTITY = "quantity";
+	private static final String CREATED_AT = "createdAt";
+	private static final String UPDATED_AT = "updatedAt";
+
+	public Stock {
+		requireNonNull(ValueUtils.of(PRODUCT_ID, id));
+		requireNonNull(ValueUtils.of(PRODUCT_NAME, productName));
+		requireNonNull(ValueUtils.of(QUANTITY, quantity));
+		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
+		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
+		updatedAt.validateNotBefore(createdAt);
+	}
+
+	/**
+	 * Registers the stock of a product, without units and without a version. It is created and updated
+	 * at the current moment of the clock, read once so that both moments are the same. Emits
+	 * {@link StockRegistered}.
+	 * <p>
+	 * It does not know whether the product already has a stock: registering the same product again
+	 * returns another instance of the same stock, without units, so the caller has to check it first.
+	 */
+	public static Result<Stock, StockEvent> register(ProductId productId, ProductName productName, Clock clock) {
+		Objects.requireNonNull(clock, "clock must not be null");
+		CreatedAt createdAt = CreatedAt.now(clock);
+		UpdatedAt updatedAt = UpdatedAt.of(createdAt.value(), clock);
+		Stock stock = new Stock(productId, productName, Quantity.zero(), createdAt, updatedAt, null);
+		return Result.changed(stock, StockRegistered.of(stock));
+	}
+
+	/**
+	 * Adjusts the units in stock by the given change, positive when units enter and negative when they
+	 * leave, and updates the stock at the current moment of the clock. Emits {@link StockAdjusted}.
+	 * <p>
+	 * The change is relative, so it does not depend on the quantity that the caller read: the stock
+	 * keeps the version it was loaded with, and persistence rejects it if it was changed in between.
+	 * <p>
+	 * Not idempotent: every call moves units again, since two equal changes can be two different
+	 * movements. The caller has to discard repeated requests.
+	 *
+	 * @throws InsufficientStockException if more units leave than the stock has
+	 */
+	public Result<Stock, StockEvent> adjust(QuantityChange change, Clock clock) {
+		Objects.requireNonNull(clock, "clock must not be null");
+		Quantity adjustedQuantity = quantity.apply(change);
+		Stock adjusted = with(stock -> stock.quantity(adjustedQuantity).updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(adjusted, StockAdjusted.of(adjusted, change));
+	}
+
+	@Override
+	public boolean equals(Object other) {
+		return this == other || (other instanceof Stock stock && id.equals(stock.id));
+	}
+
+	@Override
+	public int hashCode() {
+		return id.hashCode();
+	}
+
+}

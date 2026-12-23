@@ -5,6 +5,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import com.vromero.portfolio.shared_kernel.domain.number.NegativeValueException;
 import com.vromero.portfolio.shared_kernel.domain.number.Numbers;
 import com.vromero.portfolio.shared_kernel.domain.number.ValueTooSmallException;
+import com.vromero.portfolio.shared_kernel.domain.number.ZeroValueException;
 
 /**
  * Reusable assertions for the validations of {@link Numbers}. The expected messages are defined
@@ -24,6 +25,11 @@ public final class NumbersAssertions {
 			ThrowingCallable creation) {
 		ValueObjectAssertions.assertRejected(ValueTooSmallException.class, ValueTooSmallException.CODE, name,
 				name + " must be at least " + minimum + ", but was " + value, creation);
+	}
+
+	public static void assertRejectedAsZero(String name, ThrowingCallable creation) {
+		ValueObjectAssertions.assertRejected(ZeroValueException.class, ZeroValueException.CODE, name,
+				name + " must not be zero", creation);
 	}
 
 }

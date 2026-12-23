@@ -46,4 +46,15 @@ public final class Numbers {
 		}
 	}
 
+	/**
+	 * Rejects the value if its number is zero, reading its name and number from the value itself.
+	 *
+	 * @throws ZeroValueException if the number is zero
+	 */
+	public static void requireNotZero(Value<Integer> value) {
+		if (value.value() == 0) {
+			throw new ZeroValueException(value.name());
+		}
+	}
+
 }

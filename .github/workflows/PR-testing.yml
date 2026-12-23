@@ -202,6 +202,34 @@ jobs:
         with:
           name: ${{ github.job }}-reports
           path: order-service/build/reports/
+  inventory-service-unit-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: inventory-service
+    steps:
+      - name: Get code
+        uses: actions/checkout@v7
+      - name: Install java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - name: Install gradle
+        uses: gradle/actions/setup-gradle@v5
+      - name: Execute tests
+        run: ./gradlew test
+      - name: Summarize test results
+        if: ${{ !cancelled() }}
+        uses: test-summary/action@v2
+        with:
+          paths: inventory-service/build/test-results/**/TEST-*.xml
+      - name: Upload reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ github.job }}-reports
+          path: inventory-service/build/reports/
   inventory-service-integration-test:
     runs-on: ubuntu-latest
     defaults:

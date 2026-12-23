@@ -18,13 +18,6 @@ repositories {
 	mavenCentral()
 }
 
-// Compiles every package-info.java to a class, which javac does by default only when it has annotations. The
-// architecture rules require at least one class in a domain package (ADR-0019), and until the stock domain has
-// its first class, only its package-info declares it (ADR-0015).
-tasks.named('compileJava') {
-	options.compilerArgs.add('-Xpkginfo:always')
-}
-
 dependencies {
 	implementation libs.shared.kernel
 	// Shared Spring configuration, such as the clock (ADR-0057, ADR-0032)
