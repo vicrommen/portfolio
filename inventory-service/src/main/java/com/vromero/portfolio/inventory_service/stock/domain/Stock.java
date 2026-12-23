@@ -25,8 +25,7 @@ import io.soabase.recordbuilder.core.RecordBuilder;
 /**
  * Units of a product in stock: the root of the stock aggregate.
  * <p>
- * There is one stock per product, so it is identified by the id of the product, which comes from the
- * catalog.
+ * There is one stock per product, so it is identified by the id of the product.
  * <p>
  * Immutable: every change returns a new instance. New stocks are registered with {@link #register};
  * the canonical constructor only rebuilds an existing stock (for example, from persistence). Both

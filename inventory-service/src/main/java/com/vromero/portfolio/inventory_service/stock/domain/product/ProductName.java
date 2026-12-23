@@ -5,8 +5,8 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.text.ShortText;
 
 /**
- * Name of a product: a copy of the one managed by the catalog, kept to show the stock without
- * depending on that service. It may be outdated, so no rule is based on it.
+ * Name of a product: a copy, since products are not managed by this service, kept to show the stock
+ * without asking another service for it. It may be outdated, so no rule is based on it.
  */
 @ValueObjectName("productName")
 public final class ProductName extends ShortText {

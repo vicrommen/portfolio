@@ -8,8 +8,8 @@ import com.vromero.portfolio.shared_kernel.domain.id.Id;
 
 /**
  * Identifier of a product, which also identifies its stock: there is one stock per product. Products
- * are managed by the catalog, not by this service, so the identifier is never generated here: it is
- * only rebuilt from an existing value. Validation and equality are defined by {@link Id}.
+ * are not managed by this service, so the identifier is never generated here: it is only rebuilt from
+ * an existing value. Validation and equality are defined by {@link Id}.
  */
 @ValueObjectName("productId")
 public final class ProductId extends Id {

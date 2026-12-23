@@ -1,0 +1,50 @@
+# ADR-0002: Stock registration
+
+## Status
+
+Accepted
+
+## Context
+
+A stock has to exist before units can enter or leave it. If it could be created with units, part of its quantity would not come from any movement. The stock is also shown with the name of its product, which this service does not manage.
+
+Root ADR-0031 lets the factory of an aggregate create a new one, with a new identifier, on every call. The stock is identified by its product ([ADR-0001](0001-stock-identified-by-its-product.md)), so registering a product twice does not create two stocks. This service deviates from root ADR-0031 only on that point.
+
+## Decision
+
+- A stock is created by `Stock.register(productId, productName, clock)`, which receives only the data of the product, never a quantity.
+- A registered stock has no units (`Quantity.zero()`). Its units are only changed afterwards, by its movements ([ADR-0003](0003-stock-movements-stored-apart.md)).
+- The stock keeps a copy of the product name, to be shown without asking another service for it. The copy may be outdated, so no rule is based on it.
+- `register` does not know whether the product already has a stock: called again with the same product, it returns another instance of the same stock, without units.
+
+## Consequences
+
+- The quantity of a stock is always the sum of its movements.
+- A product without units is told from a product without a stock.
+- The factory alone does not protect a stock that already exists: its caller has to take it into account.
+- The name shown with the stock can differ from the current name of the product.
+
+## Examples
+
+### Good: A stock registered without units
+
+```java
+Result<Stock, StockEvent> registered = Stock.register(productId, productName, clock);   // quantity 0
+```
+
+### Bad: Initial units given when the stock is registered
+
+```java
+Stock.register(productId, productName, Quantity.of(10), clock);   // 10 units that no movement explains
+```
+
+## Real world examples
+
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): the `register` factory.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java): the copy of the name of the product.
+
+## Related ADRs
+
+- Overrides: [Root ADR-0031: Idempotent operations](../../../../docs/adrs/architecture/0031-idempotent-operations.md)
+- [ADR-0001: Stock identified by its product](0001-stock-identified-by-its-product.md)
+- [ADR-0003: Stock movements stored apart](0003-stock-movements-stored-apart.md)

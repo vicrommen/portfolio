@@ -1,0 +1,63 @@
+# ADR-0003: Stock movements stored apart
+
+## Status
+
+Accepted
+
+## Context
+
+The units that enter and leave a stock have to be recorded, and the recorded units must be the ones applied to the stock. Movements grow without limit and no rule of the stock needs the previous ones, so holding them in the aggregate would load the whole history on every change. As an independent aggregate, a movement could be stored with a quantity different from the one applied, and it would emit an event that repeats the one of the stock.
+
+Root ADR-0035 gives repositories to aggregates only. This service deviates from it for the movements.
+
+## Decision
+
+- A movement is a `StockMovement`: an entity of the `Stock` aggregate, with an identity of its own, since two movements of the same units are different facts.
+- The units of a stock only change through `Stock.adjust(movement)`, which receives the movement, not a loose quantity. A single operation covers entries and exits: the `QuantityChange` of the movement is positive when units enter and negative when they leave, and never zero.
+- `adjust` rejects the movement of another product, and takes the moment of the update from the movement.
+- The stock does not hold its movements. They are stored apart, through a repository of their own.
+- A movement does not implement `Aggregate`: it has no version, returns no `Result` and emits no event. The only event is `StockAdjusted`, emitted by the stock, which carries the id of the movement.
+- A movement never changes once created. A mistake is corrected with another movement.
+
+## Consequences
+
+- The recorded change is always the applied one, because it is the same object.
+- Loading a stock costs the same whatever its history.
+- The domain cannot guarantee that both the stock and the movement are stored: it depends on its caller.
+- The sign is the only difference between an entry and an exit, so a wrong sign is not noticed.
+
+## Examples
+
+### Good: The stock is adjusted by the movement that is stored
+
+```java
+StockMovement movement = StockMovement.of(movementId, productId, change, clock);
+Result<Stock, StockEvent> result = stock.adjust(movement);
+```
+
+### Bad: The change is given twice
+
+```java
+StockMovement movement = StockMovement.of(movementId, productId, QuantityChange.of(5), clock);
+stock.adjust(QuantityChange.of(3), clock);   // nothing relates it to the movement
+```
+
+### Bad: The stock holds its movements
+
+```java
+public record Stock(ProductId id, List<StockMovement> movements, ...) {   // grows without limit
+}
+```
+
+## Real world examples
+
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovement.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovement.java): the entity.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): `adjust`, which applies a movement.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/event/StockAdjusted.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/event/StockAdjusted.java): the only event of an adjustment, with the id of the movement.
+
+## Related ADRs
+
+- Overrides: [Root ADR-0035: Repositories](../../../../docs/adrs/architecture/0035-repositories.md)
+- [Root ADR-0029: Operation results](../../../../docs/adrs/architecture/0029-operation-results.md)
+- [ADR-0002: Stock registration](0002-stock-registration.md)
+- [ADR-0004: Movement ids chosen by the client](0004-movement-ids-chosen-by-the-client.md)

@@ -204,4 +204,9 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 
 ### inventory-service
 
-- None yet.
+#### architecture
+
+- [0001 - Stock identified by its product](inventory-service/docs/adrs/architecture/0001-stock-identified-by-its-product.md)
+- [0002 - Stock registration](inventory-service/docs/adrs/architecture/0002-stock-registration.md)
+- [0003 - Stock movements stored apart](inventory-service/docs/adrs/architecture/0003-stock-movements-stored-apart.md)
+- [0004 - Movement ids chosen by the client](inventory-service/docs/adrs/architecture/0004-movement-ids-chosen-by-the-client.md)
