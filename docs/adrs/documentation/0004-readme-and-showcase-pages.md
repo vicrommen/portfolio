@@ -25,6 +25,7 @@ This repository is a portfolio. Its main human readers are recruiters and techni
 - A new technology or skill is added as a section of an existing category page whenever it fits; a new category is only created when none fits.
 - Only technologies and skills actually demonstrated in the code are listed. A dependency that is declared but not yet used is not listed.
 - Verification steps must be run before they are documented, so they are known to work.
+- Expected results never state totals that grow with the code, such as the number of tests, migrations or jobs: they name representative examples instead. A number is only written when it is the behaviour being verified, such as the partitions of a topic.
 - When a technology or skill is added, changed or removed in any microservice, the README table and the corresponding category page are updated in the same change.
 
 ## Consequences
@@ -32,6 +33,7 @@ This repository is a portfolio. Its main human readers are recruiters and techni
 - Evaluators get a quick overview from a short README table and can go deeper only into the areas they care about.
 - Verification steps let evaluators confirm the claimed skills instead of taking them on trust.
 - Listing only what is implemented keeps the portfolio credible.
+- Adding a test, a migration or a job does not make the expected results outdated.
 - README and showcase pages must be maintained alongside the code, which adds work to every change that introduces a technology.
 
 ## Examples
@@ -40,6 +42,22 @@ This repository is a portfolio. Its main human readers are recruiters and techni
 
 ```markdown
 | Testing | Separate test suites, object mothers and custom assertions, Testcontainers | order-service | [Read more](docs/showcase/testing.md) |
+```
+
+### Good: An expected result that names examples, and a number that is the behaviour verified
+
+```markdown
+Expected: one row per migration, all with `success` as `t`. Among them, `20261206.1340 | create orders | t`.
+
+Expected: `PartitionCount: 3`, `ReplicationFactor: 3`.
+```
+
+### Bad: An expected result with a total that grows with the code
+
+```markdown
+Expected: two rows, `create orders` and `create outbox events`.   # wrong as soon as a migration is added
+
+Expected: `BUILD SUCCESSFUL`, with 55 cases.
 ```
 
 ### Bad: Long README that explains every technology inline
