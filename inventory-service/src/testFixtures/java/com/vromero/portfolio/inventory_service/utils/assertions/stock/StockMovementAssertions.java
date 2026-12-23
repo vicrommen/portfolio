@@ -1,0 +1,46 @@
+package com.vromero.portfolio.inventory_service.utils.assertions.stock;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.Instant;
+
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+
+import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementId;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
+import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
+
+/**
+ * Reusable assertions for {@link StockMovement}.
+ */
+public final class StockMovementAssertions {
+
+	private StockMovementAssertions() {
+	}
+
+	/** The movement has the given parts and was created at the given moment. */
+	public static void assertCreated(StockMovementId id, ProductId productId, QuantityChange change, Instant now,
+			StockMovement actual) {
+		assertThat(actual.id()).isEqualTo(id);
+		assertThat(actual.productId()).isEqualTo(productId);
+		assertThat(actual.change()).isEqualTo(change);
+		assertThat(actual.createdAt().value()).isEqualTo(now);
+	}
+
+	/** Both are the same movement, whatever their data: movements are equal by identity. */
+	public static void assertSameMovement(StockMovement expected, StockMovement actual) {
+		ValueObjectAssertions.assertEquals(expected, actual);
+	}
+
+	public static void assertAnotherMovement(StockMovement unexpected, StockMovement actual) {
+		ValueObjectAssertions.assertNotEquals(unexpected, actual);
+	}
+
+	public static void assertRejectedAsMissing(String field, ThrowingCallable creation) {
+		ValidationsAssertions.assertRejectedAsNull(field, creation);
+	}
+
+}

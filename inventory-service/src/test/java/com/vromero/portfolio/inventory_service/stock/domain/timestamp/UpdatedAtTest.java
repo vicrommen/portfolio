@@ -44,6 +44,18 @@ class UpdatedAtTest {
 	}
 
 	@Test
+	void createsFromTheCreationOfWhatCausedTheUpdate() {
+		// Given the creation moment of what caused the update
+		CreatedAt createdAt = CreatedAtMother.random();
+
+		// When a UpdatedAt is created from it
+		UpdatedAt updatedAt = UpdatedAt.of(createdAt);
+
+		// Then it holds the same moment
+		assertCreatedFrom(createdAt.value(), updatedAt);
+	}
+
+	@Test
 	void truncatesTheMomentToMicroseconds() {
 		// Given a past moment with nanoseconds
 		Instant value = InstantMother.withNanoseconds();

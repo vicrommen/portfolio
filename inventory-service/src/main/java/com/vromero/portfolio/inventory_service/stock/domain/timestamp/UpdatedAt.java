@@ -39,6 +39,11 @@ public final class UpdatedAt extends InstantValue {
 		});
 	}
 
+	/** The moment of the creation of what caused the update, which was already checked. */
+	public static UpdatedAt of(CreatedAt createdAt) {
+		return new UpdatedAt(createdAt.value());
+	}
+
 	/**
 	 * A moment rebuilt from persistence. It is not checked against the current moment: it was valid
 	 * when it was stored (ADR-0055). Returns {@code null} if the moment is missing (ADR-0054).

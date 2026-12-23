@@ -7,7 +7,7 @@
  * <p>
  * This package holds only the aggregate root, the identifiers it holds, its ports and the
  * exceptions of the rules that span several of its parts. The parts of the aggregate live in one
- * subpackage per business concept ({@code product}, {@code quantity} and {@code timestamp}), and
- * its domain events in {@code event} (ADR-0015).
+ * subpackage per business concept ({@code movement}, {@code product}, {@code quantity} and
+ * {@code timestamp}), and its domain events in {@code event} (ADR-0015).
  */
 package com.vromero.portfolio.inventory_service.stock.domain;

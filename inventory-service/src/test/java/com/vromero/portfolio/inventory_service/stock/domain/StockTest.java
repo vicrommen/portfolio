@@ -9,6 +9,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegistered;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegisteredEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMissing;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMovementOfAnotherProduct;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameStock;
 
@@ -17,15 +18,16 @@ import java.time.Clock;
 import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductNameMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.UpdatedAtMother;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
@@ -152,39 +154,41 @@ class StockTest {
 
 	@Test
 	void adjustAddsTheUnitsThatEnter() {
-		// Given a stock of 3 units
+		// Given a stock of 3 units and a movement of 5 that enter
 		Stock stock = StockMother.withQuantity(StockMother.random(), QuantityMother.of(3));
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.entryOf(5));
 
-		// When 5 units enter
-		Result<Stock, StockEvent> result = stock.adjust(QuantityChangeMother.entryOf(5), clock);
+		// When the stock is adjusted by the movement
+		Result<Stock, StockEvent> result = stock.adjust(movement);
 
-		// Then it has 8, is updated now and keeps everything else
-		assertAdjusted(stock, QuantityMother.of(8), InstantMother.now(), result);
+		// Then it has 8, is updated at the moment of the movement and keeps everything else
+		assertAdjusted(stock, QuantityMother.of(8), movement, result);
 	}
 
 	@Test
 	void adjustRemovesTheUnitsThatLeave() {
-		// Given a stock of 3 units
+		// Given a stock of 3 units and a movement of 2 that leave
 		Stock stock = StockMother.withQuantity(StockMother.random(), QuantityMother.of(3));
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.exitOf(2));
 
-		// When 2 units leave
-		Result<Stock, StockEvent> result = stock.adjust(QuantityChangeMother.exitOf(2), clock);
+		// When the stock is adjusted by the movement
+		Result<Stock, StockEvent> result = stock.adjust(movement);
 
-		// Then it has 1, is updated now and keeps everything else
-		assertAdjusted(stock, QuantityMother.of(1), InstantMother.now(), result);
+		// Then it has 1, is updated at the moment of the movement and keeps everything else
+		assertAdjusted(stock, QuantityMother.of(1), movement, result);
 	}
 
 	@Test
 	void adjustEmitsStockAdjusted() {
-		// Given a stock and a change
+		// Given a stock and a movement of its product
 		Stock stock = StockMother.random();
-		QuantityChange change = QuantityChangeMother.random();
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.random());
 
-		// When the stock is adjusted
-		Result<Stock, StockEvent> result = stock.adjust(change, clock);
+		// When the stock is adjusted by the movement
+		Result<Stock, StockEvent> result = stock.adjust(movement);
 
-		// Then the change is recorded by a StockAdjusted event
-		assertAdjustedEvent(change, result);
+		// Then the change is recorded by a StockAdjusted event with the movement
+		assertAdjustedEvent(movement, result);
 	}
 
 	@Test
@@ -194,7 +198,7 @@ class StockTest {
 		Quantity quantity = stock.quantity();
 
 		// When it is adjusted
-		stock.adjust(QuantityChangeMother.random(), clock);
+		stock.adjust(StockMovementMother.of(stock, QuantityChangeMother.random()));
 
 		// Then the original keeps its quantity
 		assertHasQuantity(quantity, stock);
@@ -202,23 +206,34 @@ class StockTest {
 
 	@Test
 	void adjustRejectsMoreUnitsLeavingThanTheStockHas() {
-		// Given a stock and a change of one unit more than it has
+		// Given a stock and a movement of one unit more than it has
 		Stock stock = StockMother.random();
-		QuantityChange change = QuantityChangeMother.exitOfMoreThan(stock.quantity());
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.exitOfMoreThan(stock.quantity()));
 
 		// When it is adjusted
 		// Then it is rejected as insufficient
-		assertRejectedAsInsufficient(stock.quantity(), change, () -> stock.adjust(change, clock));
+		assertRejectedAsInsufficient(stock.quantity(), movement.change(), () -> stock.adjust(movement));
 	}
 
 	@Test
-	void adjustRejectsMissingChange() {
+	void adjustRejectsAMovementOfAnotherProduct() {
+		// Given a stock and a movement of another product
+		Stock stock = StockMother.random();
+		StockMovement movement = StockMovementMother.random();
+
+		// When the stock is adjusted by the movement
+		// Then it is rejected
+		assertRejectedAsMovementOfAnotherProduct(stock, movement, () -> stock.adjust(movement));
+	}
+
+	@Test
+	void adjustRejectsMissingMovement() {
 		// Given a stock
 		Stock stock = StockMother.random();
 
-		// When it is adjusted without a change
+		// When it is adjusted without a movement
 		// Then it is rejected
-		assertRejectedAsMissing("change", () -> stock.adjust(null, clock));
+		assertRejectedAsMissing("movement", () -> stock.adjust(null));
 	}
 
 }

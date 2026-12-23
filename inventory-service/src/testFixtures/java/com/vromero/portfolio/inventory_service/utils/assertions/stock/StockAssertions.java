@@ -1,6 +1,7 @@
 package com.vromero.portfolio.inventory_service.utils.assertions.stock;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 
@@ -11,9 +12,10 @@ import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
@@ -54,30 +56,41 @@ public final class StockAssertions {
 	}
 
 	/**
-	 * The result holds the stock with the expected quantity, updated at the given moment, and every
-	 * other part as in the original stock.
+	 * The result holds the stock with the expected quantity, updated at the moment of the movement, and
+	 * every other part as in the original stock.
 	 */
-	public static void assertAdjusted(Stock original, Quantity expectedQuantity, Instant now,
+	public static void assertAdjusted(Stock original, Quantity expectedQuantity, StockMovement movement,
 			Result<Stock, StockEvent> actual) {
 		Stock adjusted = actual.value();
 		assertThat(adjusted.quantity()).isEqualTo(expectedQuantity);
-		assertThat(adjusted.updatedAt().value()).isEqualTo(now);
+		assertThat(adjusted.updatedAt().value()).isEqualTo(movement.createdAt().value());
 		assertThat(adjusted.id()).isEqualTo(original.id());
 		assertThat(adjusted.productName()).isEqualTo(original.productName());
 		assertThat(adjusted.createdAt()).isEqualTo(original.createdAt());
 		assertThat(adjusted.version()).isEqualTo(original.version());
 	}
 
-	/** The result is a change whose event records the units that moved and the quantity after it. */
-	public static void assertAdjustedEvent(QuantityChange change, Result<Stock, StockEvent> actual) {
+	/** The result is a change whose event records the movement and the quantity after it. */
+	public static void assertAdjustedEvent(StockMovement movement, Result<Stock, StockEvent> actual) {
 		Stock stock = actual.value();
 		assertThat(actual.changed()).isTrue();
 		assertThat(actual.event()).containsInstanceOf(StockAdjusted.class);
 		StockAdjusted event = (StockAdjusted) actual.event().orElseThrow();
 		assertThat(event.productId()).isEqualTo(stock.id());
-		assertThat(event.change()).isEqualTo(change);
+		assertThat(event.movementId()).isEqualTo(movement.id());
+		assertThat(event.change()).isEqualTo(movement.change());
 		assertThat(event.quantity()).isEqualTo(stock.quantity());
 		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
+	}
+
+	/** The operation is rejected because the movement is of a product other than the one of the stock. */
+	public static void assertRejectedAsMovementOfAnotherProduct(Stock stock, StockMovement movement,
+			ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOfSatisfying(MovementOfAnotherProductException.class,
+						exception -> assertThat(exception.code()).isEqualTo(MovementOfAnotherProductException.CODE))
+				.hasMessage("movement of product " + movement.productId() + " cannot be applied to the stock of product "
+						+ stock.id());
 	}
 
 	public static void assertHasQuantity(Quantity expected, Stock actual) {

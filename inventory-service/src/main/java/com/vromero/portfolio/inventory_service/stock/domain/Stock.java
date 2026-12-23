@@ -8,10 +8,11 @@ import java.util.Objects;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
@@ -52,6 +53,7 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 	private static final String QUANTITY = "quantity";
 	private static final String CREATED_AT = "createdAt";
 	private static final String UPDATED_AT = "updatedAt";
+	private static final String MOVEMENT = "movement";
 
 	public Stock {
 		requireNonNull(ValueUtils.of(PRODUCT_ID, id));
@@ -79,22 +81,28 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 	}
 
 	/**
-	 * Adjusts the units in stock by the given change, positive when units enter and negative when they
-	 * leave, and updates the stock at the current moment of the clock. Emits {@link StockAdjusted}.
+	 * Adjusts the units in stock by the given movement, which adds the units that enter and removes
+	 * those that leave, and updates the stock at the moment of the movement. Emits
+	 * {@link StockAdjusted}. The caller stores the movement together with the stock.
 	 * <p>
-	 * The change is relative, so it does not depend on the quantity that the caller read: the stock
+	 * The movement is relative, so it does not depend on the quantity that the caller read: the stock
 	 * keeps the version it was loaded with, and persistence rejects it if it was changed in between.
 	 * <p>
-	 * Not idempotent: every call moves units again, since two equal changes can be two different
-	 * movements. The caller has to discard repeated requests.
+	 * Not idempotent: the stock does not know the movements already applied to it, so the caller has to
+	 * check by its id that the movement is new.
 	 *
+	 * @throws MovementOfAnotherProductException if the movement is of another product
 	 * @throws InsufficientStockException if more units leave than the stock has
 	 */
-	public Result<Stock, StockEvent> adjust(QuantityChange change, Clock clock) {
-		Objects.requireNonNull(clock, "clock must not be null");
-		Quantity adjustedQuantity = quantity.apply(change);
-		Stock adjusted = with(stock -> stock.quantity(adjustedQuantity).updatedAt(UpdatedAt.now(clock)));
-		return Result.changed(adjusted, StockAdjusted.of(adjusted, change));
+	public Result<Stock, StockEvent> adjust(StockMovement movement) {
+		requireNonNull(ValueUtils.of(MOVEMENT, movement));
+		if (!id.equals(movement.productId())) {
+			throw new MovementOfAnotherProductException(id, movement.productId());
+		}
+		Quantity adjustedQuantity = quantity.apply(movement.change());
+		Stock adjusted = with(stock -> stock.quantity(adjustedQuantity)
+				.updatedAt(UpdatedAt.of(movement.createdAt())));
+		return Result.changed(adjusted, StockAdjusted.of(adjusted, movement));
 	}
 
 	@Override

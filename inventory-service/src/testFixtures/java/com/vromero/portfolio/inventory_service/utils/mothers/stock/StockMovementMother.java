@@ -1,0 +1,48 @@
+package com.vromero.portfolio.inventory_service.utils.mothers.stock;
+
+import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.Stock;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementId;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
+
+/**
+ * Creates {@link StockMovement} instances for tests, rebuilt through the canonical constructor from
+ * the mothers of its parts. Each {@code withX} method returns the given movement with a single part
+ * changed, for scenarios about that part.
+ */
+public final class StockMovementMother {
+
+	private StockMovementMother() {
+	}
+
+	/** A movement of some units of a product, created now. */
+	public static StockMovement random() {
+		return new StockMovement(StockMovementIdMother.random(), ProductIdMother.random(),
+				QuantityChangeMother.random(), CreatedAtMother.at(InstantMother.now()));
+	}
+
+	/** A movement of the product of the given stock, created now. */
+	public static StockMovement of(Stock stock, QuantityChange change) {
+		return withChange(withProductId(random(), stock.id()), change);
+	}
+
+	public static StockMovement withId(StockMovement movement, StockMovementId id) {
+		return new StockMovement(id, movement.productId(), movement.change(), movement.createdAt());
+	}
+
+	public static StockMovement withProductId(StockMovement movement, ProductId productId) {
+		return new StockMovement(movement.id(), productId, movement.change(), movement.createdAt());
+	}
+
+	public static StockMovement withChange(StockMovement movement, QuantityChange change) {
+		return new StockMovement(movement.id(), movement.productId(), change, movement.createdAt());
+	}
+
+	public static StockMovement withCreatedAt(StockMovement movement, CreatedAt createdAt) {
+		return new StockMovement(movement.id(), movement.productId(), movement.change(), createdAt);
+	}
+
+}
