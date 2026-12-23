@@ -29,7 +29,7 @@ jobs:
         with:
           paths: shared-kernel/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -57,7 +57,7 @@ jobs:
         with:
           paths: shared-kernel/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -85,7 +85,7 @@ jobs:
         with:
           paths: shared-kernel/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -113,7 +113,7 @@ jobs:
         with:
           paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -141,7 +141,7 @@ jobs:
         with:
           paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -169,7 +169,7 @@ jobs:
         with:
           paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -197,7 +197,7 @@ jobs:
         with:
           paths: order-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -225,7 +225,7 @@ jobs:
         with:
           paths: inventory-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -253,7 +253,7 @@ jobs:
         with:
           paths: inventory-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -281,7 +281,7 @@ jobs:
         with:
           paths: inventory-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports
@@ -309,7 +309,7 @@ jobs:
         with:
           paths: inventory-service/build/test-results/**/TEST-*.xml
       - name: Upload reports
-        if: ${{ !cancelled() }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@v7
         with:
           name: ${{ github.job }}-reports

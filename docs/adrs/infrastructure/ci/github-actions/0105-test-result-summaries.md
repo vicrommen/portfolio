@@ -6,7 +6,7 @@ Accepted
 
 ## Context
 
-The report artifacts ([ADR-0104](0104-test-report-artifacts.md)) hold every detail of a run, but they must be downloaded and unzipped to know which test failed. GitHub Actions shows the Markdown that a job writes to `$GITHUB_STEP_SUMMARY` on the page of the run, and Gradle already writes the results of each suite as JUnit XML in `build/test-results`.
+The report artifacts ([ADR-0104](0104-test-report-artifacts.md)) hold every detail of a failed job, but they must be downloaded and unzipped to know which test failed. GitHub Actions shows the Markdown that a job writes to `$GITHUB_STEP_SUMMARY` on the page of the run, and Gradle already writes the results of each suite as JUnit XML in `build/test-results`.
 
 Some actions publish the results as a check of the pull request instead. They need the `checks: write` permission, which the read-only token of a pull request from a fork does not have. A script of our own would be more code to maintain, and possibly another language in the repository.
 

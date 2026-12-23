@@ -10,12 +10,14 @@ The runner of a job is destroyed when the job ends, and the reports that Gradle 
 
 Gradle writes two kinds of report there: the HTML report of the tests (`tests/<task>`) and, only when there is something to report, the problems report of the build (`problems/problems-report.html`), with compilation errors and deprecation warnings. When the code does not compile, the tests do not run and the problems report is the only one.
 
+When the suite passes, nobody needs the reports: uploading them only takes time and storage.
+
 ## Decision
 
 Every job that runs a test suite ends with an `actions/upload-artifact` step, after `./gradlew <task>`:
 
 - It uploads the whole `<project>/build/reports/` folder, without selecting subfolders.
-- It has the condition `if: ${{ !cancelled() }}`, so it runs whether the tests pass or fail.
+- It has the condition `if: ${{ failure() }}`, so it runs only when a previous step of the job has failed.
 - The artifact is named `${{ github.job }}-reports`, which is unique in each run.
 - The path is written from the repository root: `defaults.run.working-directory` applies only to `run` steps, not to `uses` steps.
 
@@ -23,18 +25,19 @@ Every job that runs a test suite ends with an `actions/upload-artifact` step, af
 
 - A failure can be investigated from its reports, without reproducing it locally.
 - The reports must be downloaded and unzipped to be read, and they expire with the artifact retention of the repository.
-- Every job repeats one more step, and the artifacts use storage.
+- Every job repeats one more step, but only the failed jobs use storage.
+- The reports of a job that passes are lost, including the deprecation warnings of its problems report: they must be generated locally.
 - Anyone who can read the repository on GitHub can download the reports. They include the output of the tests, so tests must not print real secrets.
 
 ## Examples
 
-### Good: The reports uploaded whether the tests pass or fail
+### Good: The reports uploaded only when the job fails
 
 ```yaml
 - name: Execute tests
   run: ./gradlew integrationTest
 - name: Upload reports
-  if: ${{ !cancelled() }}
+  if: ${{ failure() }}
   uses: actions/upload-artifact@v7
   with:
     name: ${{ github.job }}-reports
@@ -45,6 +48,14 @@ Every job that runs a test suite ends with an `actions/upload-artifact` step, af
 
 ```yaml
 - name: Upload reports   # skipped when the tests fail, which is when the reports are needed
+  uses: actions/upload-artifact@v7
+```
+
+### Bad: Uploaded also when the tests pass
+
+```yaml
+- name: Upload reports
+  if: ${{ !cancelled() }}   # stores reports that nobody needs
   uses: actions/upload-artifact@v7
 ```
 
