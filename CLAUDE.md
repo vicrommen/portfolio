@@ -171,6 +171,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0096 - Job toolchain setup](docs/adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)
 - [0104 - Test report artifacts](docs/adrs/infrastructure/ci/github-actions/0104-test-report-artifacts.md)
 - [0105 - Test result summaries](docs/adrs/infrastructure/ci/github-actions/0105-test-result-summaries.md)
+- [0106 - Reusable test workflow](docs/adrs/infrastructure/ci/github-actions/0106-reusable-test-workflow.md)
 
 ##### infrastructure/observability/opentelemetry
 

@@ -52,7 +52,7 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 - Triggers: pull requests to `main`, pushes to `main`, and by hand from the Actions tab ([ADR-0094](../adrs/infrastructure/ci/github-actions/0094-pipeline-triggers.md)).
 - One job per project and test suite (unit, integration, end-to-end and architecture), so the failing suite is visible in the list of jobs and the suites run in parallel ([ADR-0095](../adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)).
 - The jobs come from a matrix that lists every combination of project and suite; a failing suite does not cancel the others.
-- The jobs share their steps through a reusable workflow, which receives the folder of the project and the Gradle task of the suite as inputs.
+- The jobs share their steps through a reusable workflow, which receives the folder of the project and the Gradle task of the suite as inputs ([ADR-0106](../adrs/infrastructure/ci/github-actions/0106-reusable-test-workflow.md)).
 - Each job runs from the folder of its project with the project's own Gradle wrapper: there is no build at the repository root, because the projects are independent.
 - Each job installs Java 25 (Temurin) with `actions/setup-java`, and `gradle/actions/setup-gradle` caches Gradle between runs and validates the wrapper jar ([ADR-0096](../adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)).
 - The integration and end-to-end jobs start their infrastructure with Testcontainers, using the Docker engine of the GitHub-hosted runner.
@@ -90,3 +90,4 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 - [ADR-0096: Job toolchain setup](../adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)
 - [ADR-0104: Test report artifacts](../adrs/infrastructure/ci/github-actions/0104-test-report-artifacts.md)
 - [ADR-0105: Test result summaries](../adrs/infrastructure/ci/github-actions/0105-test-result-summaries.md)
+- [ADR-0106: Reusable test workflow](../adrs/infrastructure/ci/github-actions/0106-reusable-test-workflow.md)
