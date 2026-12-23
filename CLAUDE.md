@@ -210,3 +210,4 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0002 - Stock registration](inventory-service/docs/adrs/architecture/0002-stock-registration.md)
 - [0003 - Stock movements stored apart](inventory-service/docs/adrs/architecture/0003-stock-movements-stored-apart.md)
 - [0004 - Movement ids chosen by the client](inventory-service/docs/adrs/architecture/0004-movement-ids-chosen-by-the-client.md)
+- [0005 - Stock movement repositories](inventory-service/docs/adrs/architecture/0005-stock-movement-repositories.md)

@@ -17,7 +17,8 @@ Which fields a caller may search is a security decision of the use case, not a d
   - Its public name, as filters and sorts name it.
   - A `ValueParser` that reads the raw text as the type the value object of the field takes (`ValueParser.uuid`, `instant`, `enumeration`) and then validates it with the value object (for example, `ValueParser.uuid(CustomerId::of)`), so invalid values fail with the codes of the domain. A text that cannot be read is named after the field (`value.invalid-uuid`, `value.invalid-instant`, `value.unknown`); a value the value object rejects fails with the codes of the value object. Value objects do not parse text themselves.
   - The operators it supports. A field is not sortable and compares text with case unless it is declared so.
-- The application service checks the search before calling the read port: `criteria.validate(whiteList)` returns a `ValidatedCriteria`, with each filter as a `ValidatedFilter` whose values are already converted (a `UUID`, an `Instant`, the constant of an enum), and the sorts, page and size of the criteria. Only `validate` can create them, and read ports receive a `ValidatedCriteria` ([ADR-0035](../0035-repositories.md)), so no adapter can run a search the white list has not accepted, and adapters translate it without checking it again.
+- The application service checks the search before calling the read port: `criteria.validate(whiteList)` returns a `ValidatedCriteria`, with each filter as a `ValidatedFilter` whose values are already converted (a `UUID`, an `Instant`, the constant of an enum), and the sorts, page and size of the criteria. A filter of a client only becomes a `ValidatedFilter` through `validate`, and read ports receive a `ValidatedCriteria` ([ADR-0035](../0035-repositories.md)), so no adapter can run a search the white list has not accepted, and adapters translate it without checking it again.
+- The application can narrow a search already validated with a filter of its own, which does not come from the client and is not in the white list (for example, the product whose movements are searched): `validatedCriteria.add(filter)` returns a new `ValidatedCriteria` with the filter added after the others. The filter is created with `ValidatedFilter.of(field, operator, valueObject)`, which takes a value object, never a raw value, so its value is valid too, and rejects an operator that does not take a single value. A filter of a client is never added this way.
 - A filter on a field that is not in the white list, or with an operator its field does not support, is rejected with an `InvalidValueException` (`criteria.filter.field-unknown`, `criteria.filter.operator-unsupported`). So is a sort on a field that is not in the white list or cannot be sorted by (`criteria.sort.field-unsupported`). The filters are checked first, in order, and then the sorts; the first rejection is thrown.
 - Every rejection of a filter (its field, its operator or one of its values) is wrapped in an `InvalidFilterException` with the field and the operator of the filter, so that the caller can tell which filter was rejected, also when several filters share a field (`createdAt[gte]` and `createdAt[lt]`). It keeps the code, the name and the reason of the rejection it wraps. The white list throws it already wrapped, since it receives the whole filter, so no caller has to wrap it. The reasons of these rejections do not repeat the field or the operator: the wrapper tells them.
 - `SearchableFields`, `SearchableField`, `ValueParser`, `ValidatedCriteria`, `ValidatedFilter` and the rejections live in the shared kernel, `domain.criteria` ([ADR-0017](../0017-shared-kernel.md)), next to `Criteria`. They have no framework dependency.
@@ -27,6 +28,8 @@ Which fields a caller may search is a security decision of the use case, not a d
 - The search surface of a use case is reviewed in a single file, its white list, and each use case exposes only the fields it needs.
 - The protection is the same whatever the database: a read adapter cannot skip it, since its port only accepts a validated criteria, and it does not repeat it.
 - Values are read and validated once, by the value objects of the domain, and adapters receive them already typed.
+- Every filter must be met, so adding one never returns items that the validated search would not.
+- Nothing checks the field of a filter added by the application, so a wrong name is only detected when the query runs.
 - Use cases that search the same aggregate declare their white lists separately, even when they share fields.
 - A field declared with an operator its values cannot support (for example, `CONTAINS` on instants) is only detected when an adapter translates it.
 
@@ -58,6 +61,18 @@ public Page<Order> search(Criteria criteria) {
 }
 ```
 
+### Good: The application narrows a validated search with a value object
+
+```java
+criteria.add(ValidatedFilter.of("productId", FilterOperator.EQ, productId));   // productId is a ProductId
+```
+
+### Bad: A filter of the client added without the white list
+
+```java
+criteria.add(ValidatedFilter.of(filter.field(), filter.operator(), value));   // the client chooses the field
+```
+
 ### Bad: The read port receives the search unchecked, and each adapter decides what it accepts
 
 ```java
@@ -82,7 +97,7 @@ catch (InvalidValueException rejected) {
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/search/SearchOrdersWhiteList.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/search/SearchOrdersWhiteList.java): the white list of the order search, with its values validated by value objects.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/search/SearchOrders.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/search/SearchOrders.java): the use case that validates the search before calling the read port.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/SearchableFields.java](../../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/SearchableFields.java): checks the filters and sorts, and wraps every rejection of a filter.
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/ValidatedCriteria.java](../../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/ValidatedCriteria.java): the search accepted by a white list, which only `Criteria.validate` creates.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/ValidatedCriteria.java](../../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/criteria/ValidatedCriteria.java): the search accepted by a white list, which the application can only narrow.
 
 ## Related ADRs
 
