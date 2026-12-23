@@ -19,9 +19,10 @@ Each Java project has its own test suites ([ADR-0022](../../../testing/0022-sepa
 | End-to-end   | `endToEndTest`     | `-e2e-test`         |
 | Architecture | `architectureTest` | `-arch-test`        |
 
+- The jobs come from a matrix whose `include` lists every combination of project and suite, with `fail-fast: false`: by default, the first job that fails cancels the others.
 - A project gets a job only for the suites it has: the shared kernel has no end-to-end job.
 - Each job runs from the folder of its project (`defaults.run.working-directory`) with the project's own wrapper (`./gradlew <task>`). There is no Gradle wrapper or build at the repository root.
-- A new Java project adds its jobs to the pipeline in the same change that creates it.
+- A new Java project adds its combinations to the matrix in the same change that creates it.
 
 ## Consequences
 
@@ -32,14 +33,29 @@ Each Java project has its own test suites ([ADR-0022](../../../testing/0022-sepa
 
 ## Examples
 
-### Good: A job for one suite of one project
+### Good: One job for each combination of project and suite
 
 ```yaml
-order-service-integration-test:
+test:
+  name: ${{ matrix.project }}-${{ matrix.suite }}-test
+  strategy:
+    fail-fast: false
+    matrix:
+      include:
+        - { project: order-service, suite: integration, gradle-task: integrationTest }
+        # ...
   uses: ./.github/workflows/ms-testing.yml   # runs ./gradlew <gradle-task> from the working directory
   with:
-    working-directory: order-service
-    gradle-task: integrationTest
+    working-directory: ${{ matrix.project }}
+    gradle-task: ${{ matrix.gradle-task }}
+```
+
+### Bad: A matrix that crosses every project with every suite
+
+```yaml
+matrix:
+  project: [shared-kernel, order-service]
+  gradle-task: [test, endToEndTest]   # the shared kernel has no end-to-end suite
 ```
 
 ### Bad: Every suite in one job

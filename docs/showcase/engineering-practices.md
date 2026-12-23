@@ -51,6 +51,7 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 
 - Triggers: pull requests to `main`, pushes to `main`, and by hand from the Actions tab ([ADR-0094](../adrs/infrastructure/ci/github-actions/0094-pipeline-triggers.md)).
 - One job per project and test suite (unit, integration, end-to-end and architecture), so the failing suite is visible in the list of jobs and the suites run in parallel ([ADR-0095](../adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)).
+- The jobs come from a matrix that lists every combination of project and suite; a failing suite does not cancel the others.
 - The jobs share their steps through a reusable workflow, which receives the folder of the project and the Gradle task of the suite as inputs.
 - Each job runs from the folder of its project with the project's own Gradle wrapper: there is no build at the repository root, because the projects are independent.
 - Each job installs Java 25 (Temurin) with `actions/setup-java`, and `gradle/actions/setup-gradle` caches Gradle between runs and validates the wrapper jar ([ADR-0096](../adrs/infrastructure/ci/github-actions/0096-job-toolchain-setup.md)).
@@ -63,10 +64,10 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 1. List the jobs of the pipeline:
 
    ```bash
-   grep -E '^  [a-z0-9-]+-test:$' .github/workflows/PR-testing.yml
+   grep 'project:.*suite:' .github/workflows/PR-testing.yml
    ```
 
-   The output shows one job per project and test suite, such as `shared-kernel-unit-test` or `order-service-e2e-test`. A project has a job only for the suites it has.
+   The output shows one line per project and test suite, such as `project: order-service, suite: e2e`, which runs as the job `order-service-e2e-test`. A project has a job only for the suites it has.
 
 2. Open the [runs of the pipeline](https://github.com/vicrommen/portfolio/actions/workflows/PR-testing.yml) and select the latest run on `main`. Its jobs are green, each one with its own log.
 

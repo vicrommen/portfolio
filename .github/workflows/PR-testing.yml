@@ -6,58 +6,24 @@ on:
   push:
     branches: ["main"]
 jobs:
-  shared-kernel-unit-test:
+  test:
+    name: ${{ matrix.project }}-${{ matrix.suite }}-test
+    strategy:
+      fail-fast: false   # a failing suite must not cancel the others
+      matrix:
+        include:
+          - { project: shared-kernel, suite: unit, gradle-task: test }
+          - { project: shared-kernel, suite: integration, gradle-task: integrationTest }
+          - { project: shared-kernel, suite: arch, gradle-task: architectureTest }
+          - { project: order-service, suite: unit, gradle-task: test }
+          - { project: order-service, suite: integration, gradle-task: integrationTest }
+          - { project: order-service, suite: e2e, gradle-task: endToEndTest }
+          - { project: order-service, suite: arch, gradle-task: architectureTest }
+          - { project: inventory-service, suite: unit, gradle-task: test }
+          - { project: inventory-service, suite: integration, gradle-task: integrationTest }
+          - { project: inventory-service, suite: e2e, gradle-task: endToEndTest }
+          - { project: inventory-service, suite: arch, gradle-task: architectureTest }
     uses: ./.github/workflows/ms-testing.yml
     with:
-      working-directory: shared-kernel
-      gradle-task: test
-  shared-kernel-integration-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: shared-kernel
-      gradle-task: integrationTest
-  shared-kernel-arch-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: shared-kernel
-      gradle-task: architectureTest
-  order-service-unit-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: order-service
-      gradle-task: test
-  order-service-integration-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: order-service
-      gradle-task: integrationTest
-  order-service-e2e-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: order-service
-      gradle-task: endToEndTest
-  order-service-arch-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: order-service
-      gradle-task: architectureTest
-  inventory-service-unit-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: inventory-service
-      gradle-task: test
-  inventory-service-integration-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: inventory-service
-      gradle-task: integrationTest
-  inventory-service-e2e-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: inventory-service
-      gradle-task: endToEndTest
-  inventory-service-arch-test:
-    uses: ./.github/workflows/ms-testing.yml
-    with:
-      working-directory: inventory-service
-      gradle-task: architectureTest
+      working-directory: ${{ matrix.project }}
+      gradle-task: ${{ matrix.gradle-task }}
