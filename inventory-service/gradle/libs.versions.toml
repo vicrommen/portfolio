@@ -1,0 +1,56 @@
+[versions]
+spring-boot = "4.2.0"
+spring-dependency-management = "1.1.7"
+archunit = "1.5.1"
+record-builder = "53"
+# Not managed by the Spring Boot BOM: the release built on the OpenTelemetry API that the BOM manages.
+opentelemetry-instrumentation = "2.34.0-alpha"
+
+# Library versions are managed by the Spring Boot BOM (via the dependency-management plugin),
+# so most entries below intentionally omit a version.
+
+[libraries]
+# Internal modules (resolved from the composite build, see settings.gradle)
+shared-kernel = { module = "com.vromero.portfolio:shared-kernel" }
+
+# Spring Boot starters
+spring-boot-starter-actuator = { module = "org.springframework.boot:spring-boot-starter-actuator" }
+spring-boot-starter-aspectj = { module = "org.springframework.boot:spring-boot-starter-aspectj" }
+spring-boot-starter-data-jpa = { module = "org.springframework.boot:spring-boot-starter-data-jpa" }
+spring-boot-starter-flyway = { module = "org.springframework.boot:spring-boot-starter-flyway" }
+spring-boot-starter-opentelemetry = { module = "org.springframework.boot:spring-boot-starter-opentelemetry" }
+opentelemetry-logback-appender = { module = "io.opentelemetry.instrumentation:opentelemetry-logback-appender-1.0", version.ref = "opentelemetry-instrumentation" }
+spring-boot-starter-security = { module = "org.springframework.boot:spring-boot-starter-security" }
+spring-boot-starter-security-oauth2-resource-server = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server" }
+spring-boot-starter-webmvc = { module = "org.springframework.boot:spring-boot-starter-webmvc" }
+spring-web = { module = "org.springframework:spring-web" }
+jackson-databind = { module = "tools.jackson.core:jackson-databind" }
+spring-data-commons = { module = "org.springframework.data:spring-data-commons" }
+spring-test = { module = "org.springframework:spring-test" }
+
+# Code generation (compile time only, ADR-0014 exception: nothing remains in the bytecode)
+record-builder-core = { module = "io.soabase.record-builder:record-builder-core", version.ref = "record-builder" }
+record-builder-processor = { module = "io.soabase.record-builder:record-builder-processor", version.ref = "record-builder" }
+
+# Database
+flyway-database-postgresql = { module = "org.flywaydb:flyway-database-postgresql" }
+postgresql = { module = "org.postgresql:postgresql" }
+
+# Testing
+assertj-core = { module = "org.assertj:assertj-core" }
+spring-boot-starter-actuator-test = { module = "org.springframework.boot:spring-boot-starter-actuator-test" }
+spring-boot-starter-data-jpa-test = { module = "org.springframework.boot:spring-boot-starter-data-jpa-test" }
+spring-boot-starter-flyway-test = { module = "org.springframework.boot:spring-boot-starter-flyway-test" }
+spring-boot-starter-security-oauth2-resource-server-test = { module = "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server-test" }
+spring-boot-starter-security-test = { module = "org.springframework.boot:spring-boot-starter-security-test" }
+spring-boot-starter-webmvc-test = { module = "org.springframework.boot:spring-boot-starter-webmvc-test" }
+spring-boot-testcontainers = { module = "org.springframework.boot:spring-boot-testcontainers" }
+testcontainers = { module = "org.testcontainers:testcontainers" }
+testcontainers-junit-jupiter = { module = "org.testcontainers:testcontainers-junit-jupiter" }
+testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgresql" }
+archunit-junit5 = { module = "com.tngtech.archunit:archunit-junit5", version.ref = "archunit" }
+junit-platform-launcher = { module = "org.junit.platform:junit-platform-launcher" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "spring-boot" }
+spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "spring-dependency-management" }
