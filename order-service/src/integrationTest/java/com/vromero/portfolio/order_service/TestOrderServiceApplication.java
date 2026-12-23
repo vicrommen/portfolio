@@ -6,7 +6,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 
-import com.vromero.portfolio.order_service.infrastructure.security.PortfolioRealmContainer;
+import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
+import com.vromero.portfolio.shared_kernel.utils.security.PortfolioRealmContainer;
 
 /**
  * Runs the service with its infrastructure for local development, with {@code ./gradlew bootTestRun}
@@ -22,7 +23,7 @@ public class TestOrderServiceApplication {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TestOrderServiceApplication.class);
 
 	public static void main(String[] args) {
-		PortfolioRealmContainer keycloak = new PortfolioRealmContainer();
+		PortfolioRealmContainer keycloak = new PortfolioRealmContainer(ContainerImages.KEYCLOAK);
 		keycloak.start();
 		LOGGER.info("Access tokens issued by {} (users admin, alice and bob, and the secret of "
 				+ "portfolio-service: all {})", keycloak.issuerUri(), PortfolioRealmContainer.PASSWORD);

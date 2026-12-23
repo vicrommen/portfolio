@@ -16,10 +16,11 @@ import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
-import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventReader;
 import com.vromero.portfolio.shared_kernel.utils.metrics.PublishedEventMetricsReader;
 import com.vromero.portfolio.shared_kernel.utils.metrics.UseCaseMetricsReader;
+import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMother;
+import com.vromero.portfolio.shared_kernel.utils.security.JwksServer;
 
 /**
  * Base class for end-to-end tests (ADR-0051): the whole service on a random port, called through its
@@ -39,6 +40,9 @@ import com.vromero.portfolio.shared_kernel.utils.metrics.UseCaseMetricsReader;
 @AutoConfigureRestTestClient
 @Import({ OutboxEventReader.class, UseCaseMetricsReader.class, PublishedEventMetricsReader.class })
 public abstract class AbstractEndToEndTest {
+
+	/** Audience of the access tokens: the name of the service, as its configuration requires. */
+	protected static final String AUDIENCE = "order-service";
 
 	@ServiceConnection
 	static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(ContainerImages.POSTGRES);
@@ -97,7 +101,7 @@ public abstract class AbstractEndToEndTest {
 
 	@BeforeEach
 	void authenticateAsANewUser() {
-		String accessToken = AccessTokenMother.random();
+		String accessToken = AccessTokenMother.random(AUDIENCE);
 		client = anonymousClient.mutate()
 				.defaultHeaders(headers -> headers.setBearerAuth(accessToken))
 				.build();

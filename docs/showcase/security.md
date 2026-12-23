@@ -154,7 +154,7 @@ Its users have fixed ids: `admin` (role `ADMIN`), `alice` and `bob` (role `USER`
 
 - [keycloak/portfolio-realm.json](../../keycloak/portfolio-realm.json): the realm.
 - [compose.yaml](../../compose.yaml): Keycloak, its database and the import of the realm.
-- [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/PortfolioRealmContainer.java](../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/PortfolioRealmContainer.java): the same file imported by the tests and by `bootTestRun`.
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/security/PortfolioRealmContainer.java](../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/security/PortfolioRealmContainer.java): the same file imported by the tests and by `bootTestRun`.
 
 ### How it is used
 

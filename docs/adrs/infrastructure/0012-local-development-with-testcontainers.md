@@ -30,7 +30,7 @@ When working on a single microservice, developers need to run it from the IDE or
 
 ```java
 public static void main(String[] args) {
-    PortfolioRealmContainer keycloak = new PortfolioRealmContainer();
+    PortfolioRealmContainer keycloak = new PortfolioRealmContainer(ContainerImages.KEYCLOAK);
     keycloak.start();
     LOGGER.info("Access tokens issued by {} ...", keycloak.issuerUri());
     SpringApplication.from(OrderServiceApplication::main)

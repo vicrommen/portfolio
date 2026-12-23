@@ -62,8 +62,8 @@ import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.CustomerIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
-import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.tracing.TraceParentMother;
 
 /**
@@ -88,7 +88,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
 		// Given a customer authenticated with an access token
 		CustomerId customerId = CustomerIdMother.random();
-		String accessToken = AccessTokenMother.ofUser(customerId.value());
+		String accessToken = AccessTokenMother.ofUser(AUDIENCE, customerId.value());
 
 		// And the request of an order with two lines, shipped to an address with every part
 		OrderLines lines = OrderLinesMother.random();

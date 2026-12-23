@@ -64,6 +64,12 @@ dependencies {
 	// Mothers of the failures of authentication. Compile only: the microservices that use them already
 	// have Spring Security.
 	testFixturesCompileOnly libs.spring.security.oauth2.resource.server
+	// Signed access tokens (JWT), with Nimbus, the library that validates them. Compile only: the
+	// microservices that use them already have it, through Spring Security.
+	testFixturesCompileOnly libs.spring.security.oauth2.jose
+	// Keycloak with the realm of the Compose environment. Compile only: only the suites that start it have
+	// Testcontainers, so the unit tests do not get it (ADR-0013).
+	testFixturesCompileOnly libs.testcontainers
 	// Reader of the outbox, for the tests that check the events published by a use case. Api: its
 	// results are outbox entities. Spring Data JPA compile only: the microservices with an outbox have it.
 	testFixturesApi(project()) {

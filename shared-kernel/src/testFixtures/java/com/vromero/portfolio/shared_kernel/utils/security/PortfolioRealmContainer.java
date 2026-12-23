@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.infrastructure.security;
+package com.vromero.portfolio.shared_kernel.utils.security;
 
 import java.nio.file.Path;
 import java.time.Duration;
@@ -16,7 +16,6 @@ import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
 import com.github.dockerjava.api.command.InspectContainerResponse;
-import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
 
 /**
  * Keycloak with the realm {@code portfolio} of the Compose environment
@@ -26,6 +25,9 @@ import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
  * User tokens need a browser in the flows of the realm, so once started the client
  * {@code portfolio-cli} also accepts the password grant, only in this container: its tokens are the
  * same as those of the device flow.
+ * <p>
+ * The realm file is read from the folder of a microservice, where Gradle runs its tests and
+ * {@code bootTestRun}.
  */
 public final class PortfolioRealmContainer extends GenericContainer<PortfolioRealmContainer> {
 
@@ -35,8 +37,9 @@ public final class PortfolioRealmContainer extends GenericContainer<PortfolioRea
 	private static final int HTTP_PORT = 8080;
 	private static final int MANAGEMENT_PORT = 9000;
 
-	public PortfolioRealmContainer() {
-		super(DockerImageName.parse(ContainerImages.KEYCLOAK));
+	/** @param image the image of Keycloak, which each microservice declares in its {@code ContainerImages} (ADR-0013) */
+	public PortfolioRealmContainer(String image) {
+		super(DockerImageName.parse(image));
 		withCommand("start-dev", "--import-realm");
 		withCopyFileToContainer(MountableFile.forHostPath(REALM_FILE), "/opt/keycloak/data/import/portfolio-realm.json");
 		withEnv("KC_BOOTSTRAP_ADMIN_USERNAME", "admin");
@@ -62,7 +65,7 @@ public final class PortfolioRealmContainer extends GenericContainer<PortfolioRea
 	}
 
 	/** Access token of a user, issued to the client {@code portfolio-cli}. */
-	String accessTokenOf(RealmUser user) {
+	public String accessTokenOf(RealmUser user) {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("grant_type", "password");
 		form.add("client_id", "portfolio-cli");
@@ -73,7 +76,7 @@ public final class PortfolioRealmContainer extends GenericContainer<PortfolioRea
 	}
 
 	/** Access token of the service account of the client {@code portfolio-service} (client credentials). */
-	String accessTokenOfPortfolioService() {
+	public String accessTokenOfPortfolioService() {
 		MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
 		form.add("grant_type", "client_credentials");
 		return requestToken(REALM, form, "portfolio-service");

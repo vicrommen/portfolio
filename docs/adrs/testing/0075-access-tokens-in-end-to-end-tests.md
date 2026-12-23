@@ -12,8 +12,8 @@ Turning off the validation of the signature in the tests, or mocking the decoder
 
 ## Decision
 
-- End-to-end tests sign their own tokens. `AccessTokenMother` (test fixtures) creates them as the identity provider does ([ADR-0073](../infrastructure/security/oauth2/0073-access-token-contract.md)), signed with an RSA key generated for the test run: valid ones for a given user or a new one, and invalid ones, each a valid token with one value changed (expired, another audience, another issuer, another type, another key, no signature, HMAC with the public key, not a JWT).
-- `JwksServer` publishes the public key of that run on a local port. `AbstractEndToEndTest` points the service at it (`jwk-set-uri`) and at the issuer of the mother (`issuer-uri`). The service validates the tokens with its real configuration: signature, type, issuer, audience and expiration.
+- End-to-end tests sign their own tokens. `AccessTokenMother` (test fixtures of the shared kernel, [ADR-0023](0023-shared-test-fixtures.md)) creates them as the identity provider does ([ADR-0073](../infrastructure/security/oauth2/0073-access-token-contract.md)), signed with an RSA key generated for the test run: valid ones for a given user or a new one, and invalid ones, each a valid token with one value changed (expired, another audience, another issuer, another type, another key, no signature, HMAC with the public key, not a JWT). Its methods receive the audience, the name of the microservice under test, which `AbstractEndToEndTest` declares once (`AUDIENCE`).
+- `JwksServer`, in the same fixtures, publishes the public key of that run on a local port. `AbstractEndToEndTest` points the service at it (`jwk-set-uri`) and at the issuer of the mother (`issuer-uri`). The service validates the tokens with its real configuration: signature, type, issuer, audience and expiration.
 - `AbstractEndToEndTest` gives two clients:
   - `client`: sends a valid token of a new user, created before each test. Tests use it unless the user matters.
   - `anonymousClient`: sends no token. Tests use it to send their own token, or none.
@@ -33,17 +33,18 @@ Turning off the validation of the signature in the tests, or mocking the decoder
 
 ```java
 CustomerId customerId = CustomerIdMother.random();
-String accessToken = AccessTokenMother.ofUser(customerId.value());
+String accessToken = AccessTokenMother.ofUser(AUDIENCE, customerId.value());
 
 OrderResponse response = place(request, accessToken);
 
 assertStoredAsPlaced(customerId, lines, shippingAddress, stored);
 ```
 
-### Good: An invalid token, a valid one with one value changed
+### Good: Invalid tokens, each a valid one with one value changed
 
 ```java
-named("issued for another audience", AccessTokenMother.withAudience("another-service")),
+named("expired", AccessTokenMother.expired(AUDIENCE)),
+named("issued for another audience", AccessTokenMother.random("another-service")),
 ```
 
 ### Bad: The signature not validated in the tests
@@ -55,7 +56,7 @@ JwtDecoder jwtDecoder;   // the service under test is not the one deployed
 
 ## Real world examples
 
-- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/security/AccessTokenMother.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/security/AccessTokenMother.java): valid and invalid tokens.
+- [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/security/AccessTokenMother.java](../../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/mothers/security/AccessTokenMother.java): valid and invalid tokens.
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java): the key server and the two clients.
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): a test that needs the token of a given user.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java): the tokens of a real Keycloak.
@@ -68,3 +69,4 @@ JwtDecoder jwtDecoder;   // the service under test is not the one deployed
 - [ADR-0073: Access token contract](../infrastructure/security/oauth2/0073-access-token-contract.md)
 - [ADR-0013: Shared containers for integration tests](0013-shared-containers-for-integration-tests.md)
 - [ADR-0020: Object mothers](0020-object-mothers.md)
+- [ADR-0023: Shared test fixtures](0023-shared-test-fixtures.md)

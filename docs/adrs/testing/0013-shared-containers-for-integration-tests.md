@@ -16,7 +16,7 @@ Spring reuses a test context only when the test configuration is identical. Diff
 - The base class declares each infrastructure container as a `static final` field annotated with `@ServiceConnection`, and starts them once per JVM in a static initializer with `Startables.deepStart(...)`.
 - Containers are not Spring beans and do not use the `@Testcontainers` / `@Container` JUnit extension, so their lifecycle is independent of test classes and Spring contexts. Testcontainers (Ryuk) removes them when the JVM exits.
 - The base class is annotated with `@SpringBootTest(webEnvironment = RANDOM_PORT)`, so subclasses test the application through its real HTTP port.
-- Container images are defined once, as plain names in a `ContainerImages` class of the test fixtures (`utils/containers/`), and used by both base classes and by the Testcontainers configuration of `bootTestRun`. The fixtures do not depend on Testcontainers, so the unit tests do not get it.
+- Container images are defined once, as plain names in a `ContainerImages` class of the test fixtures (`utils/containers/`), and used by both base classes and by the Testcontainers configuration of `bootTestRun`. The fixtures do not depend on Testcontainers, so the unit tests do not get it: a container shared through the fixtures of the shared kernel (`PortfolioRealmContainer`, [ADR-0023](0023-shared-test-fixtures.md)) declares it as a compile-only dependency, and receives its image from the `ContainerImages` of the microservice.
 - Tests must not modify shared infrastructure in a way that affects other tests (for example, dropping tables). How tests isolate their data is defined in [ADR-0052](0052-test-data-isolation.md).
 - The shared kernel has its own `AbstractIntegrationTest` and `ContainerImages`, for the integration tests of its adapters (for example, the outbox publisher, [ADR-0084](0084-published-event-tests.md)). It has no API, so its base class starts the application without a web server (`webEnvironment = NONE`), with a test application in its own package (`shared_kernel.testapplication`), outside the packages of the shared kernel, as the application of a microservice. Its images are pinned to the same versions as those of the microservices.
 - Exception: an integration test of an adapter that needs only part of the application and an infrastructure that the rest of the suite does not use (for example, the security of the API against Keycloak) does not extend `AbstractIntegrationTest`. It loads only the slice under test (for example, `@WebMvcTest` with the controller and the security configuration), mocks what lies behind it, and declares its own container as a `static final` field started in a static initializer, with its image in `ContainerImages`. So the rest of the suite does not pay for that container, and the test does not start the database.
@@ -58,7 +58,7 @@ class CreateOrderTest extends AbstractIntegrationTest {
 @Import(SecurityConfiguration.class)
 class KeycloakAccessTokenIntegrationTest {
 
-    private static final PortfolioRealmContainer KEYCLOAK = new PortfolioRealmContainer();
+    private static final PortfolioRealmContainer KEYCLOAK = new PortfolioRealmContainer(ContainerImages.KEYCLOAK);
 
     static {
         KEYCLOAK.start();
@@ -96,5 +96,6 @@ class CreateOrderWithFeatureTest {
 
 - [ADR-0010: Pinned container image versions](../infrastructure/docker/0010-pinned-container-image-versions.md)
 - [ADR-0012: Local development with Testcontainers](../infrastructure/0012-local-development-with-testcontainers.md)
+- [ADR-0023: Shared test fixtures](0023-shared-test-fixtures.md)
 - [ADR-0052: Test data isolation](0052-test-data-isolation.md)
 - [ADR-0084: Published event tests](0084-published-event-tests.md)

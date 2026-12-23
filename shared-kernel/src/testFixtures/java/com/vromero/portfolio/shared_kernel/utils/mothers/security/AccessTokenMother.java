@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.utils.mothers.security;
+package com.vromero.portfolio.shared_kernel.utils.mothers.security;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -27,13 +27,12 @@ import com.nimbusds.jwt.SignedJWT;
  * {@code acr} and {@code roles}.
  * <p>
  * They are signed with a key generated for the test run, published by {@link #jwkSet()}, and issued
- * by {@link #ISSUER} for {@link #AUDIENCE}: the service must be configured with them. Each invalid
- * token is a valid one with one value changed.
+ * by {@link #ISSUER} for the audience that each method receives, the name of the service under test:
+ * the service must be configured with both. Each invalid token is a valid one with one value changed.
  */
 public final class AccessTokenMother {
 
 	public static final String ISSUER = "http://keycloak.test/realms/portfolio";
-	public static final String AUDIENCE = "order-service";
 
 	private static final JOSEObjectType ACCESS_TOKEN_TYPE = new JOSEObjectType("at+jwt");
 	private static final Duration LIFESPAN = Duration.ofMinutes(5);
@@ -49,65 +48,60 @@ public final class AccessTokenMother {
 	}
 
 	/** A valid token of a new user (random subject) with the role {@code USER}. */
-	public static String random() {
-		return ofUser(UUID.randomUUID());
+	public static String random(String audience) {
+		return ofUser(audience, UUID.randomUUID());
 	}
 
 	/** A valid token of the given user with the role {@code USER}. */
-	public static String ofUser(UUID subject) {
-		return sign(header(), claims(subject, "USER").build(), KEY);
+	public static String ofUser(String audience, UUID subject) {
+		return sign(header(), claims(audience, subject, "USER").build(), KEY);
 	}
 
 	/** A valid token of a new administrator (random subject) with the role {@code ADMIN}. */
-	public static String ofAdministrator() {
-		return sign(header(), claims(UUID.randomUUID(), "ADMIN").build(), KEY);
+	public static String ofAdministrator(String audience) {
+		return sign(header(), claims(audience, UUID.randomUUID(), "ADMIN").build(), KEY);
 	}
 
 	/** A token of a new user that expired a minute ago. */
-	public static String expired() {
+	public static String expired(String audience) {
 		Instant issuedAt = Instant.now().minus(LIFESPAN).minusSeconds(60);
-		return sign(header(), claims(UUID.randomUUID(), "USER")
+		return sign(header(), claims(audience, UUID.randomUUID(), "USER")
 				.issueTime(Date.from(issuedAt))
 				.claim("auth_time", issuedAt.getEpochSecond())
 				.expirationTime(Date.from(issuedAt.plus(LIFESPAN)))
 				.build(), KEY);
 	}
 
-	/** A token of a new user issued for another audience. */
-	public static String withAudience(String audience) {
-		return sign(header(), claims(UUID.randomUUID(), "USER").audience(audience).build(), KEY);
-	}
-
 	/** A token of a new user issued by another issuer. */
-	public static String withIssuer(String issuer) {
-		return sign(header(), claims(UUID.randomUUID(), "USER").issuer(issuer).build(), KEY);
+	public static String withIssuer(String audience, String issuer) {
+		return sign(header(), claims(audience, UUID.randomUUID(), "USER").issuer(issuer).build(), KEY);
 	}
 
 	/** A token of a new user whose header declares another type, such as {@code JWT} for an ID token. */
-	public static String withType(String type) {
-		return sign(header(new JOSEObjectType(type)), claims(UUID.randomUUID(), "USER").build(), KEY);
+	public static String withType(String audience, String type) {
+		return sign(header(new JOSEObjectType(type)), claims(audience, UUID.randomUUID(), "USER").build(), KEY);
 	}
 
 	/** A token of a new user signed with a key that the service does not know. */
-	public static String signedWithAnotherKey() {
-		return sign(header(), claims(UUID.randomUUID(), "USER").build(), ANOTHER_KEY);
+	public static String signedWithAnotherKey(String audience) {
+		return sign(header(), claims(audience, UUID.randomUUID(), "USER").build(), ANOTHER_KEY);
 	}
 
 	/** A token of a new user without a signature: its header declares the algorithm {@code none}. */
-	public static String withoutSignature() {
+	public static String withoutSignature(String audience) {
 		PlainHeader header = new PlainHeader.Builder().type(ACCESS_TOKEN_TYPE).build();
-		return new PlainJWT(header, claims(UUID.randomUUID(), "USER").build()).serialize();
+		return new PlainJWT(header, claims(audience, UUID.randomUUID(), "USER").build()).serialize();
 	}
 
 	/**
 	 * A token of a new user signed with a symmetric algorithm ({@code HS256}) whose secret is the public
 	 * key of the service, which anyone can download: the attack of the confusion of algorithms.
 	 */
-	public static String signedWithHmacUsingThePublicKey() {
+	public static String signedWithHmacUsingThePublicKey(String audience) {
 		JWSHeader header = new JWSHeader.Builder(JWSAlgorithm.HS256).type(ACCESS_TOKEN_TYPE)
 				.keyID(KEY.getKeyID()).build();
 		try {
-			SignedJWT jwt = new SignedJWT(header, claims(UUID.randomUUID(), "USER").build());
+			SignedJWT jwt = new SignedJWT(header, claims(audience, UUID.randomUUID(), "USER").build());
 			jwt.sign(new MACSigner(KEY.toRSAPublicKey().getEncoded()));
 			return jwt.serialize();
 		} catch (JOSEException e) {
@@ -128,12 +122,12 @@ public final class AccessTokenMother {
 		return new JWSHeader.Builder(JWSAlgorithm.RS256).type(type).keyID(KEY.getKeyID()).build();
 	}
 
-	private static JWTClaimsSet.Builder claims(UUID subject, String role) {
+	private static JWTClaimsSet.Builder claims(String audience, UUID subject, String role) {
 		Instant now = Instant.now();
 		return new JWTClaimsSet.Builder()
 				.issuer(ISSUER)
 				.subject(subject.toString())
-				.audience(AUDIENCE)
+				.audience(audience)
 				.issueTime(Date.from(now))
 				.expirationTime(Date.from(now.plus(LIFESPAN)))
 				.jwtID(UUID.randomUUID().toString())

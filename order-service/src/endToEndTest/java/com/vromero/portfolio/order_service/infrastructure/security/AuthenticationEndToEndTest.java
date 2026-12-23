@@ -20,10 +20,10 @@ import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
-import com.vromero.portfolio.order_service.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.Endpoint;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.EndpointMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMother;
 
 /**
  * The checks of security common to every endpoint (ADR-0051), run on every endpoint of the service:
@@ -98,13 +98,13 @@ class AuthenticationEndToEndTest extends AbstractEndToEndTest {
 
 	private static Stream<Named<String>> invalidAccessTokens() {
 		return Stream.of(
-				named("expired", AccessTokenMother.expired()),
-				named("issued for another audience", AccessTokenMother.withAudience("another-service")),
-				named("issued by another issuer", AccessTokenMother.withIssuer("http://another-issuer.test/realms/portfolio")),
-				named("that is not an access token (an ID token)", AccessTokenMother.withType("JWT")),
-				named("signed with an unknown key", AccessTokenMother.signedWithAnotherKey()),
-				named("without a signature (algorithm none)", AccessTokenMother.withoutSignature()),
-				named("signed with HMAC using the public key", AccessTokenMother.signedWithHmacUsingThePublicKey()),
+				named("expired", AccessTokenMother.expired(AUDIENCE)),
+				named("issued for another audience", AccessTokenMother.random("another-service")),
+				named("issued by another issuer", AccessTokenMother.withIssuer(AUDIENCE, "http://another-issuer.test/realms/portfolio")),
+				named("that is not an access token (an ID token)", AccessTokenMother.withType(AUDIENCE, "JWT")),
+				named("signed with an unknown key", AccessTokenMother.signedWithAnotherKey(AUDIENCE)),
+				named("without a signature (algorithm none)", AccessTokenMother.withoutSignature(AUDIENCE)),
+				named("signed with HMAC using the public key", AccessTokenMother.signedWithHmacUsingThePublicKey(AUDIENCE)),
 				named("that is not a JWT", AccessTokenMother.malformedValue()));
 	}
 

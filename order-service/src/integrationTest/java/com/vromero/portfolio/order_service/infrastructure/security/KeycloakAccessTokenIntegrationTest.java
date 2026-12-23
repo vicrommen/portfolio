@@ -29,11 +29,14 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.vromero.portfolio.order_service.order.application.place.PlaceOrder;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.place.PlaceOrderController;
+import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiRestAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.security.ApiSecurityAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfiguration;
+import com.vromero.portfolio.shared_kernel.utils.security.PortfolioRealmContainer;
+import com.vromero.portfolio.shared_kernel.utils.security.RealmUser;
 
 /**
  * The access tokens that Keycloak issues with the realm of the Compose environment are accepted by the
@@ -52,7 +55,7 @@ import com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfigur
 @AutoConfigureRestTestClient
 class KeycloakAccessTokenIntegrationTest {
 
-	private static final PortfolioRealmContainer KEYCLOAK = new PortfolioRealmContainer();
+	private static final PortfolioRealmContainer KEYCLOAK = new PortfolioRealmContainer(ContainerImages.KEYCLOAK);
 
 	static {
 		KEYCLOAK.start();
