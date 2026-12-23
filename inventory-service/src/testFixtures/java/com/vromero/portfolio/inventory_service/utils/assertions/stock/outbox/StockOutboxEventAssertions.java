@@ -1,0 +1,53 @@
+package com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.vromero.portfolio.inventory_service.stock.domain.Stock;
+import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Reusable assertions for the events of the stock stored in the outbox ({@link OutboxEventEntity}).
+ * Types, members and values are literals: they are the contract that consumers rely on (ADR-0051).
+ */
+public final class StockOutboxEventAssertions {
+
+	private static final JsonMapper JSON = JsonMapper.builder().build();
+
+	private StockOutboxEventAssertions() {
+	}
+
+	/**
+	 * The event records that the stock was registered: a {@code stock.registered.v1} event of the stock,
+	 * that happened when it was created, and whose payload carries its product, the name of the product
+	 * and its units.
+	 */
+	public static void assertRegistered(Stock expected, OutboxEventEntity actual) {
+		assertOfTheStock(expected, "stock.registered.v1", actual);
+		assertThat(actual.getOccurredAt()).isEqualTo(expected.createdAt().value());
+		assertPayload("""
+				{
+				  "productId": "%s",
+				  "productName": %s,
+				  "quantity": %d,
+				  "occurredAt": "%s"
+				}
+				""".formatted(expected.id().value(), JSON.writeValueAsString(expected.productName().value()),
+				expected.quantity().value(), expected.createdAt().value()), actual);
+	}
+
+	/** An event of the given type of the stock, with a version 4 id. */
+	private static void assertOfTheStock(Stock expected, String expectedType, OutboxEventEntity actual) {
+		assertThat(actual.getId().version()).isEqualTo(4);
+		assertThat(actual.getAggregateType()).isEqualTo("stock");
+		assertThat(actual.getAggregateId()).isEqualTo(expected.id().value());
+		assertThat(actual.getType()).isEqualTo(expectedType);
+	}
+
+	/** The payload is the expected JSON: the same members with the same values, in any order. */
+	private static void assertPayload(String expectedJson, OutboxEventEntity actual) {
+		assertThat(JSON.readTree(actual.getPayload())).isEqualTo(JSON.readTree(expectedJson));
+	}
+
+}

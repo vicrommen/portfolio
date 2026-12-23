@@ -50,6 +50,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `OrderNotFoundException`             | order-service | `order.not-found`                               |
   | `InsufficientStockException`         | inventory-service | `stock.insufficient`                        |
   | `MovementOfAnotherProductException`  | inventory-service | `stock.movement-of-another-product`         |
+  | `StockAlreadyRegisteredException`    | inventory-service | `stock.already-registered`                  |
 
 - Exceptions for generic rules live in the shared kernel; exceptions for rules of a single domain live in that domain (for example, `InvalidPostalCodeException` in `order/domain`).
 - When one kind of error has several cases, the exception provides a static factory method per case (for example, `InvalidPostalCodeException.malformed(...)` and `notValidFor(...)`).

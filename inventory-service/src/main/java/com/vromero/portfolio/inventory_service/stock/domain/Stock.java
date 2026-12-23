@@ -69,7 +69,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 	 * {@link StockRegistered}.
 	 * <p>
 	 * It does not know whether the product already has a stock: registering the same product again
-	 * returns another instance of the same stock, without units, so the caller has to check it first.
+	 * returns another instance of the same stock, without units, so the caller has to check it first, and
+	 * call {@link #registerAgain} on the stock that exists.
 	 */
 	public static Result<Stock, StockEvent> register(ProductId productId, ProductName productName, Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
@@ -77,6 +78,20 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 		UpdatedAt updatedAt = UpdatedAt.of(createdAt.value(), clock);
 		Stock stock = new Stock(productId, productName, Quantity.zero(), createdAt, updatedAt, null);
 		return Result.changed(stock, StockRegistered.of(stock));
+	}
+
+	/**
+	 * Answers a repeated registration of the product of this stock, which already exists. With the same
+	 * product name it changes nothing, so a registration can be retried: the stock keeps its units.
+	 *
+	 * @throws StockAlreadyRegisteredException if the product name is another one
+	 */
+	public Result<Stock, StockEvent> registerAgain(ProductName productName) {
+		requireNonNull(ValueUtils.of(PRODUCT_NAME, productName));
+		if (!this.productName.equals(productName)) {
+			throw new StockAlreadyRegisteredException(id, this.productName, productName);
+		}
+		return Result.unchanged(this);
 	}
 
 	/**

@@ -9,6 +9,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
+import com.vromero.portfolio.inventory_service.stock.domain.StockAlreadyRegisteredException;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
@@ -53,6 +54,23 @@ public final class StockAssertions {
 		assertThat(event.productName()).isEqualTo(stock.productName());
 		assertThat(event.quantity()).isEqualTo(stock.quantity());
 		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
+	}
+
+	/** The operation changed nothing: the result is the same instance, without an event. */
+	public static void assertUnchanged(Stock original, Result<Stock, StockEvent> actual) {
+		assertThat(actual.changed()).isFalse();
+		assertThat(actual.value()).isSameAs(original);
+		assertThat(actual.event()).isEmpty();
+	}
+
+	/** The registration is rejected because the stock is already registered with another product name. */
+	public static void assertRejectedAsAlreadyRegistered(Stock stock, ProductName requested,
+			ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOfSatisfying(StockAlreadyRegisteredException.class,
+						exception -> assertThat(exception.code()).isEqualTo("stock.already-registered"))
+				.hasMessage("stock of product " + stock.id() + " is already registered with the name '"
+						+ stock.productName() + "', so it cannot be registered with the name '" + requested + "'");
 	}
 
 	/**

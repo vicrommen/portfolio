@@ -8,10 +8,12 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertHasNoVersion;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegistered;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegisteredEvent;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsAlreadyRegistered;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMovementOfAnotherProduct;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameStock;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertUnchanged;
 
 import java.time.Clock;
 
@@ -70,6 +72,39 @@ class StockTest {
 		// When a stock is registered without product name
 		// Then it is rejected
 		assertRejectedAsMissing("productName", () -> Stock.register(ProductIdMother.random(), null, clock));
+	}
+
+	@Test
+	void registerAgainWithTheSameNameChangesNothing() {
+		// Given a stock with units
+		Stock stock = StockMother.random();
+
+		// When it is registered again with the same product name
+		Result<Stock, StockEvent> result = stock.registerAgain(stock.productName());
+
+		// Then it is the same stock, with its units, and nothing is emitted
+		assertUnchanged(stock, result);
+	}
+
+	@Test
+	void registerAgainRejectsAnotherName() {
+		// Given a stock and another product name
+		Stock stock = StockMother.withProductName(StockMother.random(), ProductNameMother.withValue("Running shoes"));
+		ProductName another = ProductNameMother.withValue("Backpack");
+
+		// When it is registered again with the other name
+		// Then it is rejected as already registered
+		assertRejectedAsAlreadyRegistered(stock, another, () -> stock.registerAgain(another));
+	}
+
+	@Test
+	void registerAgainRejectsMissingProductName() {
+		// Given a stock
+		Stock stock = StockMother.random();
+
+		// When it is registered again without product name
+		// Then it is rejected
+		assertRejectedAsMissing("productName", () -> stock.registerAgain(null));
 	}
 
 	@Test

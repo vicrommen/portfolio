@@ -15,13 +15,18 @@ Root ADR-0031 lets the factory of an aggregate create a new one, with a new iden
 - A stock is created by `Stock.register(productId, productName, clock)`, which receives only the data of the product, never a quantity.
 - A registered stock has no units (`Quantity.zero()`). Its units are only changed afterwards, by its movements ([ADR-0003](0003-stock-movements-stored-apart.md)).
 - The stock keeps a copy of the product name, to be shown without asking another service for it. The copy may be outdated, so no rule is based on it.
-- `register` does not know whether the product already has a stock: called again with the same product, it returns another instance of the same stock, without units.
+- `register` does not know whether the product already has a stock: called again with the same product, it returns another instance of the same stock, without units. The use case looks for the stock first, and calls `register` only if there is none.
+- If the product already has a stock, the use case calls `registerAgain(productName)` on it:
+  - With the same product name, it returns the stock unchanged, so nothing is stored or published.
+  - With another product name, it is rejected with a `StockAlreadyRegisteredException`. Registering again never renames a stock.
 
 ## Consequences
 
 - The quantity of a stock is always the sum of its movements.
 - A product without units is told from a product without a stock.
 - The factory alone does not protect a stock that already exists: its caller has to take it into account.
+- A registration can be retried safely: the stock keeps its units, and no event is repeated.
+- Whoever registers a product again with another name finds out, instead of having the name ignored.
 - The name shown with the stock can differ from the current name of the product.
 
 ## Examples
@@ -32,6 +37,20 @@ Root ADR-0031 lets the factory of an aggregate create a new one, with a new iden
 Result<Stock, StockEvent> registered = Stock.register(productId, productName, clock);   // quantity 0
 ```
 
+### Good: A product registered again
+
+```java
+Result<Stock, StockEvent> result = stockQueryRepository.findById(id)
+        .map(stock -> stock.registerAgain(name))              // unchanged, or rejected with another name
+        .orElseGet(() -> Stock.register(id, name, clock));
+```
+
+### Bad: Registered without looking for the stock first
+
+```java
+stockRepository.save(Stock.register(id, name, clock).value());   // a retry fails, although the stock is registered
+```
+
 ### Bad: Initial units given when the stock is registered
 
 ```java
@@ -40,8 +59,9 @@ Stock.register(productId, productName, Quantity.of(10), clock);   // 10 units th
 
 ## Real world examples
 
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): the `register` factory.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): the `register` factory, and `registerAgain`.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java): the copy of the name of the product.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java): the use case, which looks for the stock before registering it.
 
 ## Related ADRs
 
