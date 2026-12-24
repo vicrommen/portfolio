@@ -2,7 +2,10 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssertions.assertCreatedFrom;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -64,6 +67,33 @@ class PostgreSqlStockRepositoryIntegrationTest extends AbstractIntegrationTest {
 		// When it is saved again as a new stock
 		// Then it is rejected by the primary key
 		assertThatThrownBy(() -> stockRepository.save(stock)).isInstanceOf(DataIntegrityViolationException.class);
+	}
+
+	@Test
+	void savesTheStockOfAProductWithoutOne() {
+		// Given a newly registered stock, without a version
+		Stock stock = register();
+
+		// When it is saved if its product has none
+		Stock saved = stockRepository.saveIfAbsent(stock).orElseThrow();
+
+		// Then it is returned with its first version, and stored as it was
+		assertCreatedFrom(0, saved.version());
+		assertSameState(StockMother.withVersion(stock, saved.version()), saved);
+		assertSameState(saved, stored(stock));
+	}
+
+	@Test
+	void leavesTheStockThatAProductAlreadyHas() {
+		// Given a product whose stock has been saved
+		Stock first = stockRepository.saveIfAbsent(register()).orElseThrow();
+
+		// When another new stock of the product is saved if it has none
+		Optional<Stock> second = stockRepository.saveIfAbsent(StockMother.withId(register(), first.id()));
+
+		// Then nothing is saved, and the first one is left as it was
+		assertThat(second).isEmpty();
+		assertSameState(first, stored(first));
 	}
 
 	@Test

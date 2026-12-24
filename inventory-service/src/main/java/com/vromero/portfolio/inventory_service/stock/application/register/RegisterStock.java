@@ -1,6 +1,7 @@
 package com.vromero.portfolio.inventory_service.stock.application.register;
 
 import java.time.Clock;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -20,9 +21,10 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 /**
  * Use case: the stock of a product is registered, without units.
  * <p>
- * If the product has no stock yet, registers it, stores it and publishes its {@code StockRegistered}
- * event through the outbox, in one transaction. If it already has one, the stock is registered again,
- * which changes nothing, so it is neither stored nor published.
+ * If the product has no stock yet, stores it and publishes its {@code StockRegistered} event through the
+ * outbox, in one transaction. If it already has one, that stock is registered again, which changes
+ * nothing, so nothing is published. The repository decides which case it is while it stores the stock,
+ * so of two simultaneous registrations one stores it and the other one finds it.
  * <p>
  * Logs each stock registered, with the id of its product, and at {@code DEBUG} each repeated
  * registration. A rejected registration is not logged here: the API logs every error it answers
@@ -61,20 +63,23 @@ public class RegisterStock {
 		ProductId id = ProductId.of(productId);
 		ProductName name = ProductName.of(productName);
 
-		Result<Stock, StockEvent> result = stockQueryRepository.findById(id)
-				.map(stock -> stock.registerAgain(name))
-				.orElseGet(() -> Stock.register(id, name, clock));
-
-		if (!result.changed()) {
-			log.debug("Stock of product {} unchanged: it was already registered, in version {}", result.value().id(),
-					result.value().version());
-			return result.value();
+		Result<Stock, StockEvent> result = Stock.register(id, name, clock);
+		Optional<Stock> saved = stockRepository.saveIfAbsent(result.value());
+		if (saved.isEmpty()) {
+			return registerAgain(id, name);
 		}
 
-		Stock saved = stockRepository.save(result.value());
 		result.event().ifPresent(outboxPublisher::publish);
-		log.info("Stock of product {} registered, in version {}", saved.id(), saved.version());
-		return saved;
+		log.info("Stock of product {} registered, in version {}", id, saved.get().version());
+		return saved.get();
+	}
+
+	/** The stock that the product already has, unchanged. */
+	private Stock registerAgain(ProductId id, ProductName name) {
+		Stock registered = stockQueryRepository.findById(id).orElseThrow();
+		Stock unchanged = registered.registerAgain(name).value();
+		log.debug("Stock of product {} unchanged: it was already registered, in version {}", id, unchanged.version());
+		return unchanged;
 	}
 
 }

@@ -68,8 +68,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 	 * {@link StockRegistered}.
 	 * <p>
 	 * It does not know whether the product already has a stock: registering the same product again
-	 * returns another instance of the same stock, without units, so the caller has to check it first, and
-	 * call {@link #registerAgain} on the stock that exists.
+	 * returns another instance of the same stock, without units, so the caller has to store it only if
+	 * there is none, and call {@link #registerAgain} on the stock that exists.
 	 */
 	public static Result<Stock, StockEvent> register(ProductId productId, ProductName productName, Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");

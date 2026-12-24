@@ -10,13 +10,16 @@ A stock has to exist before units can enter or leave it. If it could be created 
 
 Root ADR-0031 lets the factory of an aggregate create a new one, with a new identifier, on every call. The stock is identified by its product ([ADR-0001](0001-stock-identified-by-its-product.md)), so registering a product twice does not create two stocks. This service deviates from root ADR-0031 only on that point.
 
+Two registrations of a product can also be simultaneous. If the use case looked for the stock before storing it, neither would find it, and the second one would fail. So this service also deviates from root ADR-0035, whose write repositories only have `save`.
+
 ## Decision
 
 - A stock is created by `Stock.register(productId, productName, clock)`, which receives only the data of the product, never a quantity.
 - A registered stock has no units (`Quantity.zero()`). Its units are only changed afterwards, by its movements ([ADR-0003](0003-stock-movements-stored-apart.md)).
 - The stock keeps a copy of the product name, to be shown without asking another service for it. The copy may be outdated, so no rule is based on it.
-- `register` does not know whether the product already has a stock: called again with the same product, it returns another instance of the same stock, without units. The use case looks for the stock first, and calls `register` only if there is none.
-- If the product already has a stock, the use case calls `registerAgain(productName)` on it:
+- `register` does not know whether the product already has a stock: called again with the same product, it returns another instance of the same stock, without units. The use case does not look for the stock first: it stores the new one with `saveIfAbsent`.
+- `StockRepository.saveIfAbsent` stores the stock only if its product has none, in a single statement that waits for a simultaneous registration. It returns empty if the product already has a stock, which it leaves as it is.
+- If the product already has a stock, the use case loads it and calls `registerAgain(productName)` on it:
   - With the same product name, it returns the stock unchanged, so nothing is stored or published.
   - With another product name, it is rejected with a `StockAlreadyRegisteredException`. Registering again never renames a stock.
 
@@ -25,7 +28,7 @@ Root ADR-0031 lets the factory of an aggregate create a new one, with a new iden
 - The quantity of a stock is always the sum of its movements.
 - A product without units is told from a product without a stock.
 - The factory alone does not protect a stock that already exists: its caller has to take it into account.
-- A registration can be retried safely: the stock keeps its units, and no event is repeated.
+- A registration can be retried safely, also at the same time as the first one: the stock keeps its units, and no event is repeated.
 - Whoever registers a product again with another name finds out, instead of having the name ignored.
 - The name shown with the stock can differ from the current name of the product.
 
@@ -40,15 +43,18 @@ Result<Stock, StockEvent> registered = Stock.register(productId, productName, cl
 ### Good: A product registered again
 
 ```java
-Result<Stock, StockEvent> result = stockQueryRepository.findById(id)
-        .map(stock -> stock.registerAgain(name))              // unchanged, or rejected with another name
-        .orElseGet(() -> Stock.register(id, name, clock));
+Optional<Stock> saved = stockRepository.saveIfAbsent(Stock.register(id, name, clock).value());
+if (saved.isEmpty()) {
+    return registerAgain(id, name);   // unchanged, or rejected with another name
+}
 ```
 
-### Bad: Registered without looking for the stock first
+### Bad: Looking for the stock before storing it
 
 ```java
-stockRepository.save(Stock.register(id, name, clock).value());   // a retry fails, although the stock is registered
+if (stockQueryRepository.findById(id).isEmpty()) {
+    stockRepository.save(Stock.register(id, name, clock).value());   // fails if another registration stored it in between
+}
 ```
 
 ### Bad: Initial units given when the stock is registered
@@ -61,10 +67,11 @@ Stock.register(productId, productName, Quantity.of(10), clock);   // 10 units th
 
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): the `register` factory, and `registerAgain`.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java): the copy of the name of the product.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java): the use case, which looks for the stock before registering it.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java): the use case, which registers the stock again if the product already has one.
 
 ## Related ADRs
 
 - Overrides: [Root ADR-0031: Idempotent operations](../../../../docs/adrs/architecture/0031-idempotent-operations.md)
+- Overrides: [Root ADR-0035: Repositories](../../../../docs/adrs/architecture/0035-repositories.md)
 - [ADR-0001: Stock identified by its product](0001-stock-identified-by-its-product.md)
 - [ADR-0003: Stock movements stored apart](0003-stock-movements-stored-apart.md)

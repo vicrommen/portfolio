@@ -6,6 +6,7 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 import jakarta.persistence.LockModeType;
@@ -23,5 +24,20 @@ interface StockJpaRepository extends JpaRepository<StockEntity, UUID> {
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select s from StockEntity s where s.id in :ids order by s.id")
 	List<StockEntity> findByIdsForUpdate(Collection<UUID> ids);
+
+	/**
+	 * Inserts the stock in its first version, 0 as Hibernate does, unless there is one with its id.
+	 *
+	 * @return the number of rows inserted: 1, or 0 if there was one
+	 */
+	// Native: ON CONFLICT ignores a duplicate without an error, which would abort the transaction.
+	@Modifying
+	@Query(value = """
+			insert into stocks (product_id, product_name, quantity, created_at, updated_at, version)
+			values (:#{#stock.id}, :#{#stock.productName}, :#{#stock.quantity}, :#{#stock.createdAt},
+			        :#{#stock.updatedAt}, 0)
+			on conflict (product_id) do nothing
+			""", nativeQuery = true)
+	int insertIfAbsent(StockEntity stock);
 
 }
