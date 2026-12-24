@@ -9,10 +9,14 @@ import com.vromero.portfolio.shared_kernel.domain.number.Numbers;
 /**
  * Number of units of a product in stock.
  * <p>
- * Invariant: not below zero. Zero means that the product is out of stock.
+ * Invariant: between zero, when the product is out of stock, and {@link #MAXIMUM}, which the type of its
+ * value already guarantees.
  */
 @ValueObjectName("quantity")
 public final class Quantity extends Value<Integer> {
+
+	/** The most units that a stock can hold. */
+	public static final int MAXIMUM = Integer.MAX_VALUE;
 
 	private static final int MINIMUM = 0;
 	private static final String CHANGE = "change";
@@ -36,8 +40,14 @@ public final class Quantity extends Value<Integer> {
 		return (long) value() + change.value() >= MINIMUM;
 	}
 
+	/** Whether the units after the given change would be more than {@link #MAXIMUM}. */
+	public boolean isExceededBy(QuantityChange change) {
+		return (long) value() + change.value() > MAXIMUM;
+	}
+
 	/**
-	 * This quantity after the given change: more units if they enter, fewer if they leave.
+	 * This quantity after the given change: more units if they enter, fewer if they leave. The caller
+	 * checks first that the change does not exceed the maximum ({@link #isExceededBy}).
 	 *
 	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the change is missing, or if
 	 * this quantity does not cover it, since there cannot be less than zero units

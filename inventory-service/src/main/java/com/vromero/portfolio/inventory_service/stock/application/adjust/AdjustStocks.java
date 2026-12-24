@@ -1,6 +1,7 @@
 package com.vromero.portfolio.inventory_service.stock.application.adjust;
 
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -26,8 +27,11 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMoveme
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementQueryRepository;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementRepository;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.shared_kernel.domain.Validations;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.list.Lists;
 
 /**
  * Use case: the stocks of several products are adjusted at once, all of them or none.
@@ -54,6 +58,11 @@ public class AdjustStocks {
 	 */
 	private static final int TIMEOUT_SECONDS = 2;
 
+	private static final String MOVEMENT_ID = "movementId";
+	private static final String CHANGES = "changes";
+	private static final String PRODUCT_ID = "productId";
+	private static final String CHANGE = "change";
+
 	private final StockQueryRepository stockQueryRepository;
 	private final StockRepository stockRepository;
 	private final StockMovementQueryRepository stockMovementQueryRepository;
@@ -74,22 +83,23 @@ public class AdjustStocks {
 
 	/**
 	 * Adjusts the stock of each product by its change: positive when units enter, negative when they
-	 * leave. The movements of every product share the given id, chosen by the client
-	 * and never {@code null}.
+	 * leave. The movements of every product share the given id, chosen by the client.
 	 *
-	 * @param changes the change of each product, by the id of the product, which is never {@code null}
+	 * @param changes the change of each product, by the id of the product
 	 * @return the stocks as stored, with their new versions, or unchanged, as they are now, if the
 	 * operation was already applied; sorted by the id of their product
-	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if an id is invalid, or a
-	 * change is missing or invalid
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if an id or a change is
+	 * missing or invalid, or there are no changes
 	 * @throws StockNotFoundException if any product has no stock
 	 * @throws ConflictingMovementException if the id was already used with other products or units
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if
 	 * more units of a product leave than its stock has
+	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException if
+	 * more units of a product enter than its stock can hold
 	 */
 	@Transactional(timeout = TIMEOUT_SECONDS)
 	public List<Stock> adjust(UUID movementId, Map<UUID, Integer> changes) {
-		StockMovementId id = StockMovementId.of(movementId);
+		StockMovementId id = Validations.requireNonNull(ValueUtils.of(MOVEMENT_ID, StockMovementId.of(movementId)));
 		Map<ProductId, QuantityChange> changesByProduct = toChangesByProduct(changes);
 
 		List<Stock> stocks = retrieveForUpdate(changesByProduct.keySet());
@@ -143,10 +153,20 @@ public class AdjustStocks {
 		return saved;
 	}
 
+	/**
+	 * The change of each product as value objects.
+	 *
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if there are no changes, or a
+	 * product or its change is missing or invalid
+	 */
 	private static Map<ProductId, QuantityChange> toChangesByProduct(Map<UUID, Integer> changes) {
+		Validations.requireNonNull(ValueUtils.of(CHANGES, changes));
+		Lists.requireNotEmpty(ValueUtils.of(CHANGES, new ArrayList<>(changes.keySet())));
+
 		Map<ProductId, QuantityChange> changesByProduct = new LinkedHashMap<>();
-		changes.forEach((productId, change) -> changesByProduct.put(ProductId.of(productId),
-				QuantityChange.of(change)));
+		changes.forEach((productId, change) -> changesByProduct.put(
+				Validations.requireNonNull(ValueUtils.of(PRODUCT_ID, ProductId.of(productId))),
+				Validations.requireNonNull(ValueUtils.of(CHANGE, QuantityChange.of(change)))));
 		return changesByProduct;
 	}
 

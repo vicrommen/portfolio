@@ -3,7 +3,9 @@ package com.vromero.portfolio.inventory_service.stock.domain.quantity;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertCovers;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertDoesNotCover;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertEquals;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertExceededBy;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertHasValue;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertNotExceededBy;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertRejectedAsNegative;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions.assertRejectedAsNull;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
@@ -140,6 +142,26 @@ class QuantityTest {
 		// When one unit more than it has leaves
 		// Then it does not cover the change
 		assertDoesNotCover(QuantityChangeMother.exitOfMoreThan(quantity), quantity);
+	}
+
+	@Test
+	void isExceededByMoreUnitsThanItsMaximum() {
+		// Given a quantity with room for one unit
+		Quantity quantity = QuantityMother.of(Integer.MAX_VALUE - 1);
+
+		// When two units enter
+		// Then they exceed it
+		assertExceededBy(QuantityChangeMother.entryOf(2), quantity);
+	}
+
+	@Test
+	void isNotExceededByTheUnitsThatReachItsMaximum() {
+		// Given a quantity with room for one unit
+		Quantity quantity = QuantityMother.of(Integer.MAX_VALUE - 1);
+
+		// When one unit enters
+		// Then it does not exceed it
+		assertNotExceededBy(QuantityChangeMother.entryOf(1), quantity);
 	}
 
 	@Test

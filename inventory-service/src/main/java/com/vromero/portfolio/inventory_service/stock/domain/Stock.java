@@ -106,6 +106,7 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 	 *
 	 * @throws MovementOfAnotherProductException if the movement is of another product
 	 * @throws InsufficientStockException if more units leave than the stock has
+	 * @throws StockQuantityLimitExceededException if more units enter than the stock can hold
 	 */
 	public Result<Stock, StockEvent> adjust(StockMovement movement) {
 		requireNonNull(ValueUtils.of(MOVEMENT, movement));
@@ -114,6 +115,9 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 		}
 		if (!quantity.covers(movement.change())) {
 			throw new InsufficientStockException(id, quantity, movement.change());
+		}
+		if (quantity.isExceededBy(movement.change())) {
+			throw new StockQuantityLimitExceededException(id, quantity, movement.change());
 		}
 		Quantity adjustedQuantity = quantity.apply(movement.change());
 		Stock adjusted = with(stock -> stock.quantity(adjustedQuantity)

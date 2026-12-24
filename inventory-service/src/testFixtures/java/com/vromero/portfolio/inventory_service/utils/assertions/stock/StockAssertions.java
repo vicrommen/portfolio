@@ -11,6 +11,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockExc
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockAlreadyRegisteredException;
+import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
@@ -122,6 +123,16 @@ public final class StockAssertions {
 			assertThat(exception.change()).isEqualTo(movement.change());
 		}).hasMessage("stock of product " + stock.id() + " has " + stock.quantity()
 				+ " units, so it cannot be changed by " + movement.change());
+	}
+
+	/** The operation is rejected because more units enter than the stock can hold. */
+	public static void assertRejectedAsLimitExceeded(Stock stock, StockMovement movement,
+			ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOfSatisfying(StockQuantityLimitExceededException.class,
+						exception -> assertThat(exception.code()).isEqualTo("stock.quantity-limit-exceeded"))
+				.hasMessage("stock of product " + stock.id() + " has " + stock.quantity()
+						+ " units, so it cannot be changed by " + movement.change() + ": the maximum is 2147483647");
 	}
 
 	public static void assertHasQuantity(Quantity expected, Stock actual) {

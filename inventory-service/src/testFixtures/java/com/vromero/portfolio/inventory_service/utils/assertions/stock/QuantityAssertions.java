@@ -41,4 +41,14 @@ public final class QuantityAssertions {
 		assertThat(actual.covers(change)).isFalse();
 	}
 
+	/** The change would leave more units than the maximum. */
+	public static void assertExceededBy(QuantityChange change, Quantity actual) {
+		assertThat(actual.isExceededBy(change)).isTrue();
+	}
+
+	/** The change leaves at most the maximum of units. */
+	public static void assertNotExceededBy(QuantityChange change, Quantity actual) {
+		assertThat(actual.isExceededBy(change)).isFalse();
+	}
+
 }

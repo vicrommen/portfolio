@@ -9,6 +9,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegisteredEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsAlreadyRegistered;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsInsufficient;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsLimitExceeded;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMovementOfAnotherProduct;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
@@ -248,6 +249,17 @@ class StockTest {
 		// When it is adjusted
 		// Then it is rejected as insufficient
 		assertRejectedAsInsufficient(stock, movement, () -> stock.adjust(movement));
+	}
+
+	@Test
+	void adjustRejectsMoreUnitsEnteringThanTheStockCanHold() {
+		// Given a stock with the maximum of units, and a movement of one more that enters
+		Stock stock = StockMother.withQuantity(StockMother.random(), QuantityMother.of(Integer.MAX_VALUE));
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.entryOf(1));
+
+		// When it is adjusted
+		// Then it is rejected for exceeding the maximum
+		assertRejectedAsLimitExceeded(stock, movement, () -> stock.adjust(movement));
 	}
 
 	@Test
