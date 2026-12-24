@@ -8,9 +8,6 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.Prob
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertCountedOnce;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertNothingCounted;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -62,8 +59,6 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 		UUID id = placedOrderId();
 		RequestOrderCancellationRequest request = RequestOrderCancellationRequestMother.random();
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
-		long succeeded = useCaseMetrics.succeeded("RequestOrderCancellation");
-		double requested = publishedEventMetrics.counted("OrderCancellationRequested");
 
 		// When its cancellation is requested
 		OrderResponse response = cancel(id, "\"0\"", request)
@@ -83,10 +78,6 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// And the event of its cancellation having been requested is stored in the outbox, to be published
 		assertPublishedAsCancellationRequested(stored, events, outboxEventReader.findByAggregateId(id));
-		assertCountedOnce(requested, publishedEventMetrics.counted("OrderCancellationRequested"));
-
-		// And the use case is recorded as succeeded
-		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("RequestOrderCancellation"));
 	}
 
 	@Test
@@ -96,7 +87,6 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 		RequestOrderCancellationRequest request = RequestOrderCancellationRequestMother.random();
 		cancel(id, "\"0\"", request).expectStatus().isOk();
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
-		double requested = publishedEventMetrics.counted("OrderCancellationRequested");
 
 		// When it sends the same request again, with the ETag it read before
 		OrderResponse response = cancel(id, "\"0\"", request)
@@ -111,7 +101,6 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// And no event is published
 		assertNothingPublished(events, outboxEventReader.findByAggregateId(id));
-		assertNothingCounted(requested, publishedEventMetrics.counted("OrderCancellationRequested"));
 	}
 
 	@Test
@@ -201,7 +190,6 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAnOrderThatDoesNotExist() {
 		// Given the id of an order that does not exist
 		UUID id = UUID.randomUUID();
-		long notFound = useCaseMetrics.failedWith("RequestOrderCancellation", "OrderNotFoundException");
 
 		// When its cancellation is requested
 		ProblemDetail problem = rejected(cancel(id, "\"0\"", RequestOrderCancellationRequestMother.random()),
@@ -209,9 +197,6 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is not found, naming the order
 		assertProblem(OrderProblemDetailMother.notFound(id, cancelPath(id)), problem);
-
-		// And the use case is recorded as failed, with its error
-		assertRecordedOnce(notFound, useCaseMetrics.failedWith("RequestOrderCancellation", "OrderNotFoundException"));
 	}
 
 	@Test

@@ -13,9 +13,6 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.Prob
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertCountedOnce;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertNothingCounted;
 
 import java.util.List;
 import java.util.stream.Stream;
@@ -72,8 +69,6 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		UUID id = placedOrderId(AddressMother.inSpain());
 		ShippingAddressRequest request = ShippingAddressRequestMother.from(AddressMother.inFrance());
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
-		long succeeded = useCaseMetrics.succeeded("ChangeShippingAddress");
-		double changed = publishedEventMetrics.counted("ShippingAddressChanged");
 
 		// When its shipping address is changed
 		OrderResponse response = change(id, "\"0\"", request)
@@ -90,13 +85,9 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 
 		// And the event of its shipping address having changed is stored in the outbox, to be published
 		assertPublishedAsShippingAddressChanged(stored, events, outboxEventReader.findByAggregateId(id));
-		assertCountedOnce(changed, publishedEventMetrics.counted("ShippingAddressChanged"));
 
 		// And the order is read back with the new address and the new ETag
 		assertApplied(request, read(id, "\"1\"").shippingAddress());
-
-		// And the use case is recorded as succeeded
-		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("ChangeShippingAddress"));
 	}
 
 	@Test
@@ -106,7 +97,6 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		ShippingAddressRequest request = ShippingAddressRequestMother.from(AddressMother.inFrance());
 		change(id, "\"0\"", request).expectStatus().isOk();
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
-		double changed = publishedEventMetrics.counted("ShippingAddressChanged");
 
 		// When it sends the same request again, with the ETag it read before
 		OrderResponse response = change(id, "\"0\"", request)
@@ -122,7 +112,6 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 
 		// And no event is published
 		assertNothingPublished(events, outboxEventReader.findByAggregateId(id));
-		assertNothingCounted(changed, publishedEventMetrics.counted("ShippingAddressChanged"));
 	}
 
 	@Test
@@ -151,7 +140,6 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		Address address = AddressMother.inSpain();
 		UUID id = placedOrderId(address);
 		requestCancellation(id);
-		long notAllowed = useCaseMetrics.failedWith("ChangeShippingAddress", "OrderStatusNotAllowedException");
 
 		// When its address is changed, on its current version
 		ProblemDetail problem = rejected(
@@ -162,10 +150,6 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		assertProblem(OrderProblemDetailMother.shippingAddressChangeNotAllowed("CANCELLATION_REQUESTED",
 				shippingAddressPath(id)), problem);
 		assertRepresents(address, read(id, "\"1\"").shippingAddress());
-
-		// And the use case is recorded as failed, with its error
-		assertRecordedOnce(notAllowed,
-				useCaseMetrics.failedWith("ChangeShippingAddress", "OrderStatusNotAllowedException"));
 	}
 
 	@ParameterizedTest

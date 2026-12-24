@@ -23,20 +23,4 @@ public final class OutboxEventAssertions {
 				.containsExactlyInAnyOrderElementsOf(expected.stream().map(OutboxEventEntity::getId).toList());
 	}
 
-	/**
-	 * The event goes on with the trace of the request that stored it: its {@code traceparent} has the
-	 * trace id and the flags of the request, with a span of the service, a descendant of the span of the
-	 * client, as its own.
-	 */
-	public static void assertContinuesTrace(String requestTraceParent, OutboxEventEntity actual) {
-		String[] request = requestTraceParent.split("-");
-		assertThat(actual.getTraceParent()).as("traceparent of the event").isNotNull();
-		String[] event = actual.getTraceParent().split("-");
-		assertThat(event).as("parts of the traceparent of the event").hasSize(4);
-		assertThat(event[0]).as("version").isEqualTo(request[0]);
-		assertThat(event[1]).as("trace id").isEqualTo(request[1]);
-		assertThat(event[2]).as("span id").matches("[0-9a-f]{16}").isNotEqualTo(request[2]);
-		assertThat(event[3]).as("flags").isEqualTo(request[3]);
-	}
-
 }

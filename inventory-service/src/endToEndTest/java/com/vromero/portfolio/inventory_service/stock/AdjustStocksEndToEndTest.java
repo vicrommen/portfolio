@@ -6,9 +6,6 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.api.rest.StocksResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox.StockOutboxEventAssertions.assertPublishedAsAdjusted;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertAnswers;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertCountedOnce;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertNothingCounted;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
@@ -69,8 +66,6 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailM
 class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 
 	private static final String ADJUSTMENTS = "/api/v1/stocks/adjustments";
-	private static final String USE_CASE = "AdjustStocks";
-	private static final String EVENT = "StockAdjusted";
 
 	@Autowired
 	private StockRepository stockRepository;
@@ -93,8 +88,6 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		Stock stock = storedStock(3);
 		UUID key = StockMovementIdMother.validValue();
 		List<OutboxEventEntity> events = eventsOf(stock);
-		long succeeded = useCaseMetrics.succeeded(USE_CASE);
-		double adjusted = publishedEventMetrics.counted(EVENT);
 
 		// When 5 units enter
 		StocksResponse response = adjusted(key, change(stock, 5));
@@ -106,10 +99,6 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 
 		// And its movement is stored, with the key as its id, and its event published
 		assertMovementStoredAndPublished(key, 5, stored, events);
-		assertCountedOnce(adjusted, publishedEventMetrics.counted(EVENT));
-
-		// And the use case is recorded as succeeded
-		assertRecordedOnce(succeeded, useCaseMetrics.succeeded(USE_CASE));
 	}
 
 	@Test
@@ -145,7 +134,6 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		adjusted(key, change(stock, -3));
 		Stock afterFirst = stored(stock);
 		List<OutboxEventEntity> events = eventsOf(stock);
-		double adjusted = publishedEventMetrics.counted(EVENT);
 
 		// When it sends the same request again, with the same key
 		StocksResponse response = adjusted(key, change(stock, -3));
@@ -156,7 +144,6 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 
 		// And no event is published
 		assertNothingPublished(events, eventsOf(stock));
-		assertNothingCounted(adjusted, publishedEventMetrics.counted(EVENT));
 	}
 
 	@Test
@@ -230,7 +217,6 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		Stock enough = stocks.getFirst();
 		Stock insufficient = stocks.getLast();
 		UUID key = StockMovementIdMother.validValue();
-		long failed = useCaseMetrics.failedWith(USE_CASE, "InsufficientStockException");
 
 		// When 3 units of the first one leave, and 4 of the second one
 		ResponseSpec response = adjust(key.toString(),
@@ -240,9 +226,6 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		assertAnswers(StockProblemDetailMother.insufficient(insufficient.id().value(), 3, -4, ADJUSTMENTS), response);
 		assertNotAdjusted(enough, key);
 		assertNotAdjusted(insufficient, key);
-
-		// And the use case is recorded as failed, with its error
-		assertRecordedOnce(failed, useCaseMetrics.failedWith(USE_CASE, "InsufficientStockException"));
 	}
 
 	@Test

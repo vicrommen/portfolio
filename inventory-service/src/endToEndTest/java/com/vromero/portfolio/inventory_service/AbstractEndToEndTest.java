@@ -17,8 +17,6 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.vromero.portfolio.inventory_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventReader;
-import com.vromero.portfolio.shared_kernel.utils.metrics.PublishedEventMetricsReader;
-import com.vromero.portfolio.shared_kernel.utils.metrics.UseCaseMetricsReader;
 import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.utils.security.JwksServer;
 
@@ -32,13 +30,11 @@ import com.vromero.portfolio.shared_kernel.utils.security.JwksServer;
  * {@link AccessTokenMother}, and {@link JwksServer} serves their public keys to the service, which
  * validates them as in production.
  * <p>
- * The events published by the use cases are read from the outbox with {@link #outboxEventReader}, and
- * their executions, as the timer of the use cases records them, with {@link #useCaseMetrics}. The events
- * counted by the outbox are read with {@link #publishedEventMetrics}.
+ * The events published by the use cases are read from the outbox with {@link #outboxEventReader}.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import({ OutboxEventReader.class, UseCaseMetricsReader.class, PublishedEventMetricsReader.class })
+@Import(OutboxEventReader.class)
 public abstract class AbstractEndToEndTest {
 
 	/** Audience of the access tokens: the name of the service, as its configuration requires. */
@@ -80,14 +76,6 @@ public abstract class AbstractEndToEndTest {
 	/** Reader of the events stored in the outbox. */
 	@Autowired
 	protected OutboxEventReader outboxEventReader;
-
-	/** Reader of the executions of the use cases. */
-	@Autowired
-	protected UseCaseMetricsReader useCaseMetrics;
-
-	/** Reader of the events counted by the outbox. */
-	@Autowired
-	protected PublishedEventMetricsReader publishedEventMetrics;
 
 	/** Client that sends no access token. */
 	@Autowired

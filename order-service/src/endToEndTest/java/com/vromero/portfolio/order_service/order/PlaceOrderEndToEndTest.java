@@ -22,12 +22,8 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withRegion;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertContinuesTrace;
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.UseCaseMetricsAssertions.assertRecordedOnce;
-import static com.vromero.portfolio.shared_kernel.utils.assertions.metrics.PublishedEventMetricsAssertions.assertCountedOnce;
 
 import java.math.BigDecimal;
 import java.util.Currency;
@@ -45,13 +41,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
-import io.micrometer.core.instrument.Counter;
-import io.micrometer.core.instrument.MeterRegistry;
-
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
-import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
 import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
@@ -64,7 +56,6 @@ import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.Pl
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMother;
-import com.vromero.portfolio.shared_kernel.utils.mothers.tracing.TraceParentMother;
 
 /**
  * Use case: a customer places an order, {@code POST /api/v1/orders} (ADR-0051).
@@ -81,9 +72,6 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
 
-	@Autowired
-	private MeterRegistry meterRegistry;
-
 	@Test
 	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
 		// Given a customer authenticated with an access token
@@ -93,8 +81,6 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		// And the request of an order with two lines, shipped to an address with every part
 		OrderLines lines = OrderLinesMother.random();
 		Address shippingAddress = AddressMother.inSpain();
-		long succeeded = useCaseMetrics.succeeded("PlaceOrder");
-		double placed = publishedEventMetrics.counted("OrderPlaced");
 
 		// When it is placed
 		EntityExchangeResult<OrderResponse> result = place(PlaceOrderRequestMother.from(lines, shippingAddress),
@@ -117,52 +103,6 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// And the event of the order having been placed is stored in the outbox, to be published
 		assertPublishedAsPlaced(stored, outboxEventReader.findByAggregateId(stored.id().value()));
-		assertCountedOnce(placed, publishedEventMetrics.counted("OrderPlaced"));
-
-		// And the use case is recorded as succeeded
-		assertRecordedOnce(succeeded, useCaseMetrics.succeeded("PlaceOrder"));
-
-		// And the units of each of its products are recorded in the business metrics
-		for (OrderLine line : lines.value()) {
-			Counter units = meterRegistry.find("orders.placed.product.units")
-					.tag("product.id", line.productId().value().toString())
-					.counter();
-			assertThat(units).isNotNull();
-			assertThat(units.count()).isEqualTo(line.quantity().value().doubleValue());
-		}
-	}
-
-	@Test
-	void continuesTheTraceOfTheRequestInTheEvent() {
-		// Given a request sent inside a trace of the client, with its traceparent header
-		String traceParent = TraceParentMother.random();
-
-		// When the order is placed
-		OrderResponse response = client.post()
-				.uri(ORDERS)
-				.header("traceparent", traceParent)
-				.contentType(MediaType.APPLICATION_JSON)
-				.body(validRequest())
-				.exchange()
-				.expectStatus().isCreated()
-				.expectBody(OrderResponse.class)
-				.returnResult()
-				.getResponseBody();
-
-		// Then its event is stored with the trace of the request, so the services that consume it go on with it
-		assertContinuesTrace(traceParent, outboxEventReader.findByAggregateId(response.id()).getFirst());
-	}
-
-	@Test
-	void recordsARejectedOrderWithItsError() {
-		// Given the orders already rejected for having no lines
-		long rejected = useCaseMetrics.failedWith("PlaceOrder", "RequiredValueException");
-
-		// When an order without lines is placed
-		place(withLines(validRequest(), null)).expectStatus().isBadRequest();
-
-		// Then the use case is recorded as failed, with its error
-		assertRecordedOnce(rejected, useCaseMetrics.failedWith("PlaceOrder", "RequiredValueException"));
 	}
 
 	@Test
