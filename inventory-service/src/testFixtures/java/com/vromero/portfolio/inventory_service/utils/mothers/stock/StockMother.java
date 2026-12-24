@@ -25,6 +25,12 @@ public final class StockMother {
 				CreatedAtMother.random(), UpdatedAtMother.random(), VersionMother.stored());
 	}
 
+	/** A random stock with the given values of the fields that searches filter and sort by. */
+	public static Stock withSearchFields(ProductId id, ProductName productName, Quantity quantity,
+			CreatedAt createdAt, UpdatedAt updatedAt) {
+		return new Stock(id, productName, quantity, createdAt, updatedAt, random().version());
+	}
+
 	public static Stock withId(Stock stock, ProductId id) {
 		return new Stock(id, stock.productName(), stock.quantity(), stock.createdAt(), stock.updatedAt(),
 				stock.version());
