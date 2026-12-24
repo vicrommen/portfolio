@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import com.vromero.portfolio.shared_kernel.domain.UnknownValueException;
 import com.vromero.portfolio.shared_kernel.domain.Value;
 import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
+import com.vromero.portfolio.shared_kernel.domain.number.InvalidIntegerException;
 import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 
 /**
@@ -61,6 +62,22 @@ public interface ValueParser {
 				throw new InvalidInstantException(name, text);
 			}
 			return valueObject.apply(instant).value();
+		};
+	}
+
+	/**
+	 * Reads the text as an integer in decimal notation and validates it with the value object, for
+	 * example {@code Quantity::of}.
+	 */
+	static ValueParser integer(Function<Integer, ? extends Value<Integer>> valueObject) {
+		return (name, text) -> {
+			Integer integer;
+			try {
+				integer = Integer.valueOf(text);
+			} catch (NumberFormatException malformed) {
+				throw new InvalidIntegerException(name, text);
+			}
+			return valueObject.apply(integer).value();
 		};
 	}
 

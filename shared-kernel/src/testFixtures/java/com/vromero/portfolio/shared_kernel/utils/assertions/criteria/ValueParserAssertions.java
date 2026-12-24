@@ -4,6 +4,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.shared_kernel.domain.criteria.ValueParser;
 import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
+import com.vromero.portfolio.shared_kernel.domain.number.InvalidIntegerException;
 import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 import com.vromero.portfolio.shared_kernel.utils.assertions.EnumsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
@@ -25,6 +26,11 @@ public final class ValueParserAssertions {
 	public static void assertRejectedAsMalformedInstant(String name, String text, ThrowingCallable parsing) {
 		ValueObjectAssertions.assertRejected(InvalidInstantException.class, InvalidInstantException.CODE, name,
 				name + " must be an ISO-8601 instant, such as 2026-01-01T00:00:00Z, but was " + text, parsing);
+	}
+
+	public static void assertRejectedAsMalformedInteger(String name, String text, ThrowingCallable parsing) {
+		ValueObjectAssertions.assertRejected(InvalidIntegerException.class, InvalidIntegerException.CODE, name,
+				name + " must be an integer between -2147483648 and 2147483647, but was " + text, parsing);
 	}
 
 	/** {@code allowed} is written as the list prints it, for example {@code [ASC, DESC]}. */
