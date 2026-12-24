@@ -33,6 +33,18 @@ class DomainFieldNamesTest {
 	}
 
 	@Test
+	void translatesANameWithoutPositionIntoAMemberOfAList() {
+		// Given a request whose quantities are inside its lines, while the domain names one alone
+		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
+
+		// When the domain name of a quantity is translated, without the position of its line
+		String path = names.toRequestPath("units", request);
+
+		// Then it is placed inside the lines, without a position
+		assertThat(path).isEqualTo("lines.quantity");
+	}
+
+	@Test
 	void translatesAnyOfTheOriginsOfATarget() {
 		// Given a request whose unit price has several domain names
 		MockHttpServletRequest request = requestServedBy("place", SampleRequest.class);
@@ -279,6 +291,7 @@ class DomainFieldNamesTest {
 	@DomainName(origin = { "lines.price", "lines.cost" }, target = "lines.unitPrice")
 	@DomainName(origin = "city", target = "shippingAddress.city")
 	@DomainName(origin = "total", target = "lines")
+	@DomainName(origin = "units", target = "lines.quantity")
 	record SampleRequest(List<SampleLineRequest> lines, SampleAddressRequest shippingAddress) {
 	}
 

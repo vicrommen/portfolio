@@ -229,12 +229,17 @@ final class DomainFieldNames {
 
 	/**
 	 * The JSON path of the names in the body, putting back each position in the next list it walks
-	 * through, or nothing if the body does not have them or a position is left over.
+	 * through, or nothing if the body does not have them or a position is left over. A list without a
+	 * position is walked through too: the domain does not always know which element it rejects, and the
+	 * path then names the member of any of them ({@code lines.unitPrice}).
 	 */
 	private static Optional<String> pathIn(Type bodyType, List<String> names, Deque<String> positions) {
 		Type current = bodyType;
 		StringJoiner path = new StringJoiner(".");
 		for (String name : names) {
+			while (elementTypeOf(current) != null) {
+				current = elementTypeOf(current);
+			}
 			Optional<RecordComponent> component = componentOf(current, name);
 			if (component.isEmpty()) {
 				return Optional.empty();
