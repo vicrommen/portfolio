@@ -17,7 +17,7 @@ Root ADR-0036 detects concurrent changes with the version of the aggregate, and 
 - The stocks are loaded with their locks in a single query, always sorted by the id of their product, whatever the order of the request. Two adjustments of the same products lock them in the same order, so they never block each other.
 - The query repository offers this read as `findByIdsForUpdate`, apart from `findById`, which does not lock. It requires the transaction of its caller, since without one the locks would be released at once.
 - Each stock is stored together with its movement, in the same transaction.
-- The transaction of an adjustment lasts at most 2 seconds, including the wait for the locked stocks, which by default has no limit. A longer one fails and is rolled back. The limit is set in the use case, with `@Transactional(timeout = 2)`.
+- The transaction of an adjustment lasts at most 2 seconds, including the wait for the locked stocks, which by default has no limit. A longer one fails and is rolled back. The limit is set in the use case, with `@Transactional(timeout = 2)`, and the API answers it with a `503` (root ADR-0046).
 - `Stock.adjust` does not receive the version the client read: the client asks for a relative change, which does not depend on the quantity it saw.
 - Only adjustments lock the stock. Reads that do not change it never do.
 - The stock still has a version, like every aggregate, and `save` still checks it.
@@ -72,6 +72,7 @@ stock.adjust(expectedVersion, movement);   // rejected by any other movement sin
 
 - Overrides: [Root ADR-0036: Optimistic locking](../../../../docs/adrs/architecture/0036-optimistic-locking.md)
 - [Root ADR-0035: Repositories](../../../../docs/adrs/architecture/0035-repositories.md)
+- [Root ADR-0046: API error responses](../../../../docs/adrs/infrastructure/api/rest/0046-api-error-responses.md)
 - [Root ADR-0044: Transactional application services](../../../../docs/adrs/architecture/application/0044-transactional-application-services.md)
 - [ADR-0001: Stock identified by its product](0001-stock-identified-by-its-product.md)
 - [ADR-0003: Stock movements stored apart](0003-stock-movements-stored-apart.md)

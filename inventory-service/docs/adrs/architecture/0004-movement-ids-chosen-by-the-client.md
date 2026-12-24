@@ -13,6 +13,7 @@ Root ADR-0018 makes the services generate the identifiers of their own entities,
 ## Decision
 
 - The id is chosen by the client that requests the operation, one per operation: the movements of all its products share it. `StockMovementId` only has `of(UUID)`, never `generate()`, and its public name is `movementId`.
+- The REST API receives it in the `Idempotency-Key` header, which is mandatory, and not in the body: it identifies the request, not the units that move. An invalid one is rejected naming the header.
 - A movement is identified by its product and its id, both in the domain and in the primary key of its table. The same product and id are the same movement, whatever its data, which tells a repeated request from a new one.
 - `Stock.adjust` is not idempotent: the stock does not know the movements already applied to it, so it applies every movement it receives. Detecting a repeated movement is not a responsibility of the domain, but of the use case.
 - The use case searches, in a single query, the movements of the requested products with the id of the operation, once their stocks are locked ([ADR-0006](0006-pessimistic-locking-of-stock-adjustments.md)), so that a simultaneous repetition waits and then finds them:
@@ -55,6 +56,7 @@ StockMovement.of(StockMovementId.generate(), productId, change, clock);   // a r
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementId.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementId.java): an identifier that is never generated here.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): `adjust`, which documents that it is not idempotent.
 - [inventory-service/src/test/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementTest.java](../../../src/test/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementTest.java): movements are the same when their product and id are equal, whatever their data.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java): the header of the request passed as the id of the operation.
 
 ## Related ADRs
 

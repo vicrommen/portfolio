@@ -86,7 +86,7 @@ The integration events are published to Apache Kafka. The development environmen
 ### Where it is used
 
 - [compose.yaml](../../compose.yaml): the nodes `kafka-1` to `kafka-3`, their shared settings, and the service `kafka-topics-init`.
-- [order-service/kafka/topics/](../../order-service/kafka/topics) and [inventory-service/kafka/topics/](../../inventory-service/kafka/topics): the topics of each microservice, one file per topic. inventory-service has no use cases yet, so nothing is published to its topic of events.
+- [order-service/kafka/topics/](../../order-service/kafka/topics) and [inventory-service/kafka/topics/](../../inventory-service/kafka/topics): the topics of each microservice, one file per topic.
 - [kafka/create-topics.sh](../../kafka/create-topics.sh): the script that creates the declared topics.
 
 ### How it is used

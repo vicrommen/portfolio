@@ -1,6 +1,6 @@
 # Persistence
 
-How aggregates are stored and searched: PostgreSQL behind the repository ports, a schema owned by migrations, version checks on every write, and searches limited to a white list.
+How aggregates are stored and searched: PostgreSQL behind the repository ports, a schema owned by migrations, version checks on every write, locks on contended rows, and searches limited to a white list.
 
 ## PostgreSQL with Spring Data JPA
 
@@ -121,6 +121,50 @@ Every aggregate carries a version. A change is only saved if the stored version 
 
    Expected: `BUILD SUCCESSFUL`. The report lists, among others, `rejectsAnOrderChangedByAnotherOperation` (a change based on an old version is rejected) and `savesAChangeAndReturnsTheNewVersion`.
 
+## Pessimistic locking
+
+### Overview
+
+Every movement of a product changes the same row, its stock. With optimistic locking alone, most of the simultaneous adjustments of a popular product would be rejected, although they are compatible: "3 units leave" is as valid after another movement as before it, while there are units left. So an adjustment locks the rows of its stocks when it loads them, and simultaneous ones wait for each other instead of failing.
+
+### Where it is used
+
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/StockJpaRepository.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/StockJpaRepository.java): the query with `PESSIMISTIC_WRITE`.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java): the use case that locks the stocks, in a transaction with a time limit.
+- [inventory-service/src/integrationTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/PostgreSqlStockQueryRepositoryIntegrationTest.java](../../inventory-service/src/integrationTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/PostgreSqlStockQueryRepositoryIntegrationTest.java): only the stocks found are locked.
+- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java): simultaneous adjustments, and a stock that stays locked.
+
+### How it is used
+
+- Without deadlocks between adjustments: the stocks of an operation are locked in a single query sorted by product, whatever the order of the request, so two operations on the same products lock them in the same order.
+- Without overselling: the units are checked once the stock is locked, so each adjustment sees the quantity left by the previous one.
+- With a limit: the transaction lasts at most 2 seconds, including the wait. A longer one is rolled back and answered with `503`, so a transaction that hangs does not take every connection of the service.
+
+### How to verify
+
+1. Run the tests, with Docker running:
+
+   ```bash
+   cd inventory-service
+   ./gradlew integrationTest --tests '*PostgreSqlStockQueryRepositoryIntegrationTest' endToEndTest --tests '*AdjustStocksEndToEndTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The reports list, among others, `locksOnlyTheStocksFoundToUpdate`, `appliesEveryOperationSentAtTheSameTime` and `answersThatItCanBeRetriedWhenTheStockStaysLocked`.
+
+2. With the product and the `adjust` command of [Idempotent requests](rest-api.md#idempotent-requests), and from the repository root, lock its stock for 5 seconds from another session and adjust it meanwhile:
+
+   ```bash
+   docker compose exec -T inventory-service-db psql -U "$INVENTORY_SERVICE_DB_USER" -d inventory_service \
+     -c BEGIN -c "SELECT quantity FROM stocks WHERE product_id = '$PRODUCT' FOR UPDATE" -c 'SELECT pg_sleep(5)' -c COMMIT > /dev/null &
+   sleep 1
+   KEY=$(cat /proc/sys/kernel/random/uuid)
+   adjust $KEY 1
+   wait
+   adjust $KEY 1
+   ```
+
+   Expected: `503` with `"code":"server.timeout"` after 2 seconds, and then `200` with one more unit: the same request, with the same key, is applied once the stock is free.
+
 ## Search criteria
 
 ### Overview
@@ -174,6 +218,7 @@ Aggregates are listed with filters, sorts and pages through a single `search` me
 - [ADR-0007: Database per microservice](../adrs/architecture/0007-database-per-microservice.md)
 - [ADR-0035: Repositories](../adrs/architecture/0035-repositories.md)
 - [ADR-0036: Optimistic locking](../adrs/architecture/0036-optimistic-locking.md)
+- [inventory-service ADR-0006: Pessimistic locking of stock adjustments](../../inventory-service/docs/adrs/architecture/0006-pessimistic-locking-of-stock-adjustments.md)
 - [ADR-0039: Search criteria](../adrs/architecture/0039-search-criteria.md)
 - [ADR-0040: Instant precision](../adrs/architecture/0040-instant-precision.md)
 - [ADR-0033: Schema migrations with Flyway](../adrs/infrastructure/database/0033-schema-migrations-with-flyway.md)

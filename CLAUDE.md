@@ -120,6 +120,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0069 - One controller per use case](docs/adrs/infrastructure/api/rest/0069-one-controller-per-use-case.md)
 - [0070 - Domain names in request paths](docs/adrs/infrastructure/api/rest/0070-domain-names-in-request-paths.md)
 - [0071 - Search query string syntax](docs/adrs/infrastructure/api/rest/0071-search-query-string-syntax.md)
+- [0107 - Idempotency keys](docs/adrs/infrastructure/api/rest/0107-idempotency-keys.md)
 
 ##### infrastructure/security/oauth2
 
