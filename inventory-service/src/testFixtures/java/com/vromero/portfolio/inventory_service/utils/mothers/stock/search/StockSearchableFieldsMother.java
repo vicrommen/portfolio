@@ -12,6 +12,7 @@ import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator
 import static com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator.NIN;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.criteria.SearchableField;
@@ -33,7 +34,7 @@ public final class StockSearchableFieldsMother {
 				SearchableField.filterable("productId", ValueParser.uuid(ProductId::of), EQ, NE, IN, NIN).andSortable(),
 				SearchableField.filterable("productName", (name, text) -> text, EQ, NE, CONTAINS, IN, NIN).andSortable()
 						.ignoringCase(),
-				SearchableField.filterable("quantity", (name, text) -> Integer.valueOf(text), EQ, NE, GT, GTE, LT, LTE,
+				SearchableField.filterable("quantity", ValueParser.integer(Quantity::of), EQ, NE, GT, GTE, LT, LTE,
 						IN, NIN, BETWEEN).andSortable(),
 				SearchableField.filterable("createdAt", ValueParser.instant(CreatedAt::restore), GT, GTE, LT, LTE,
 						BETWEEN).andSortable(),

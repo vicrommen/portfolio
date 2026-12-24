@@ -2,6 +2,7 @@ package com.vromero.portfolio.inventory_service.utils.mothers.stock.search;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.shared_kernel.domain.criteria.Filter;
@@ -18,6 +19,11 @@ public final class StockFilterMother {
 	/** The product compared with the given products, with the given operator. */
 	public static Filter byProducts(FilterOperator operator, List<ProductId> productIds) {
 		return Filter.of("productId", operator, productIds.stream().map(ProductId::toString).toList());
+	}
+
+	/** The product compared with the given UUID, valid or not, with the given operator. */
+	public static Filter byProductId(FilterOperator operator, UUID productId) {
+		return Filter.of("productId", operator, productId.toString());
 	}
 
 	/** The product name compared with the given texts, with the given operator. */
@@ -38,6 +44,11 @@ public final class StockFilterMother {
 	/** The update moment compared with the given instants, with the given operator. */
 	public static Filter byUpdateMoments(FilterOperator operator, List<Instant> moments) {
 		return Filter.of("updatedAt", operator, moments.stream().map(Instant::toString).toList());
+	}
+
+	/** A filter on a part of the stock that cannot be searched. */
+	public static Filter byNonSearchableField() {
+		return Filter.of("version", FilterOperator.EQ, "0");
 	}
 
 }
