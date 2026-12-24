@@ -7,3 +7,10 @@ spring:
     open-in-view: false
   flyway:
     locations: classpath:db/shared-kernel/outbox
+
+# Telemetry is recorded but never sent, as in a microservice whose environment sets no Collector.
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false

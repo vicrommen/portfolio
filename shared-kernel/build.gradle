@@ -180,7 +180,16 @@ testing {
 						requireFeature('outbox')
 					}
 				}
+				implementation(project()) {
+					capabilities {
+						requireFeature('spring')
+					}
+				}
 				implementation testFixtures(project())
+				// The observability of a microservice: its metrics, its traces and the aspect of its use cases.
+				implementation libs.spring.boot.starter.actuator
+				implementation libs.spring.boot.starter.aspectj
+				implementation libs.spring.boot.starter.opentelemetry
 				implementation libs.spring.boot.starter.data.jpa
 				implementation libs.spring.boot.starter.data.jpa.test
 				implementation libs.spring.boot.starter.flyway
