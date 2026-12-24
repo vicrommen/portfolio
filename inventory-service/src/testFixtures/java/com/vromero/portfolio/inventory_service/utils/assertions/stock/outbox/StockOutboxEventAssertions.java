@@ -2,6 +2,9 @@ package com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.UUID;
+
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
@@ -56,6 +59,16 @@ public final class StockOutboxEventAssertions {
 				}
 				""".formatted(expected.id().value(), movement.id().value(), movement.change().value(),
 				expected.quantity().value(), expected.updatedAt().value()), actual);
+	}
+
+	/** The adjustment by the movement added one event to those of the stock, and it records it. */
+	public static void assertPublishedAsAdjusted(Stock expected, StockMovement movement,
+			List<OutboxEventEntity> before, List<OutboxEventEntity> after) {
+		List<UUID> previous = before.stream().map(OutboxEventEntity::getId).toList();
+		List<OutboxEventEntity> added = after.stream().filter(event -> !previous.contains(event.getId())).toList();
+		assertThat(after).hasSize(before.size() + 1);
+		assertThat(added).hasSize(1);
+		assertAdjusted(expected, movement, added.getFirst());
 	}
 
 	/** An event of the given type of the stock, with a version 4 id. */

@@ -90,6 +90,19 @@ public final class StockAssertions {
 		assertThat(adjusted.version()).isEqualTo(original.version());
 	}
 
+	/**
+	 * The stock was stored as adjusted: with the expected units, updated later and in its next version,
+	 * and with every other part as in the original stock.
+	 */
+	public static void assertStoredAsAdjusted(Stock original, int expectedQuantity, Stock actual) {
+		assertThat(actual.quantity().value()).isEqualTo(expectedQuantity);
+		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
+		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.productName()).isEqualTo(original.productName());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+	}
+
 	/** The result is a change whose event records the movement and the quantity after it. */
 	public static void assertAdjustedEvent(StockMovement movement, Result<Stock, StockEvent> actual) {
 		Stock stock = actual.value();
