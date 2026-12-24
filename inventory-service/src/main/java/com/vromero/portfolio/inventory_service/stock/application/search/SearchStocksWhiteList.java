@@ -19,7 +19,7 @@ import com.vromero.portfolio.shared_kernel.domain.criteria.SearchableFields;
 import com.vromero.portfolio.shared_kernel.domain.criteria.ValueParser;
 
 /**
- * White list of the fields the {@code SearchStocks} use case may search (ADR-0062). Any other field,
+ * White list of the fields the {@link SearchStocks} use case may search (ADR-0062). Any other field,
  * operator or sort is rejected before the read repository is called.
  */
 final class SearchStocksWhiteList {
