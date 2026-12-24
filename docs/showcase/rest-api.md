@@ -16,6 +16,8 @@ Each use case is exposed by its own endpoint, under the major version of the API
 | Change its shipping address | `PATCH /api/v1/orders/{id}/shipping-address` with `If-Match` | `200` with the new `ETag` |
 | Request its cancellation | `POST /api/v1/orders/{id}/cancel` with `If-Match` | `200` with the new `ETag` |
 | Adjust the stocks of several products | `POST /api/v1/stocks/adjustments` with `Idempotency-Key` | `200` with the stocks, without `ETag` |
+| Get the stock of a product | `GET /api/v1/stocks/{productId}` | `200` with `ETag`, or `304` with `If-None-Match` |
+| Search stocks | `GET /api/v1/stocks?productName[contains]=shoes&sort=quantity,desc` | `200` with a page of stocks, without `ETag` |
 
 ### Where it is used
 
@@ -203,7 +205,7 @@ Idempotency-Key: 5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76
 
 ### How to verify
 
-1. Start the whole system and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). From the repository root, store the stock of a product, since no endpoint registers it yet:
+1. Start the whole system and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). From the repository root, store the stock of a product, since no endpoint registers it:
 
    ```bash
    PRODUCT=$(cat /proc/sys/kernel/random/uuid)
@@ -226,6 +228,8 @@ Idempotency-Key: 5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76
    Expected: `200` with `"quantity":5`.
 3. Send the same request again, `adjust $KEY 5`. Expected: `200` with `"quantity":5` and the same `updatedAt`: it was not applied again.
 4. Use the key for another change, `adjust $KEY 6`. Expected: `409` with `"code":"stock.conflicting-movement"`.
+5. Get the stock: `curl -i http://localhost:8081/api/v1/stocks/$PRODUCT -H "Authorization: Bearer $TOKEN"`. Expected: `200` with `ETag: "1"` and `"quantity":5`: only the first request changed it.
+6. Get it again with the ETag you have, adding `-H 'If-None-Match: "1"'`. Expected: `304` without a body.
 
 ## Searches in the query string
 
@@ -247,6 +251,7 @@ A search receives its filters, sorts and page in the query string, with one synt
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/QueryStringBracketsCustomizer.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/QueryStringBracketsCustomizer.java): lets Tomcat accept the brackets unencoded, as `curl -g` sends them.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/search/SearchOrdersController.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/search/SearchOrdersController.java): a search endpoint.
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/SearchOrdersEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/SearchOrdersEndToEndTest.java): every part of the syntax over a fixed set of orders, and every rejection.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/search/SearchStocksController.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/search/SearchStocksController.java): the same syntax in another microservice, with text and integer filters, tested by [SearchStocksEndToEndTest](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/SearchStocksEndToEndTest.java).
 
 ### How it is used
 
@@ -276,22 +281,33 @@ A search receives its filters, sorts and page in the query string, with one synt
    Expected: both orders, `"totalItems":2`.
 6. Use an operator that the field does not support: `curl -g -i "http://localhost:8080/api/v1/orders?status[gt]=PENDING" -H "Authorization: Bearer $TOKEN"`. Expected: `400` with `"code":"criteria.filter.operator-unsupported"`, `"field":"status[gt]"` and `"detail":"status[gt] must be one of [EQ, NE, IN, NIN], but was GT"`.
 7. Send an unknown parameter: `curl -g "http://localhost:8080/api/v1/orders?color=red" -H "Authorization: Bearer $TOKEN"`. Expected: `400` with `"code":"request.invalid-format"` and `"field":"color"`.
-8. Run the unit tests of the syntax and of the errors (no Docker needed):
+8. Search in the other microservice, with the same syntax. From the repository root, store two stocks, since no endpoint registers them:
 
    ```bash
-   cd shared-kernel
-   ./gradlew test --tests '*CriteriaQueryStringTest' --tests '*FilterParameterTest' --tests '*QueryStringBracketsCustomizerTest'
+   docker compose exec -T inventory-service-db psql -U "$INVENTORY_SERVICE_DB_USER" -d inventory_service \
+     -c "INSERT INTO stocks (product_id, product_name, quantity, created_at, updated_at, version) VALUES
+         (gen_random_uuid(), 'Trail backpack', 3, now(), now(), 0), (gen_random_uuid(), 'City backpack', 8, now(), now(), 0)"
+   curl -g "http://localhost:8081/api/v1/stocks?productName[contains]=BACKPACK&sort=quantity,desc" -H "Authorization: Bearer $TOKEN"
    ```
 
-   Expected: `BUILD SUCCESSFUL`. The report lists cases such as `the two values of between, separated by a comma`, `a comma in the value of another operator, as part of the value` and `an operator in capitals`.
-9. Run the end-to-end tests of the search (Docker needed):
+   Expected: `INSERT 0 2`, and `City backpack` before `Trail backpack`: the name is compared ignoring case.
+9. Filter them by quantity too, `productName[contains]=BACKPACK&quantity[lt]=5`. Expected: only `Trail backpack`. With `quantity[lt]=many`, expected: `400` with `"code":"value.invalid-integer"` and `"field":"quantity[lt]"`.
+10. Run the unit tests of the syntax and of the errors (no Docker needed):
 
-   ```bash
-   cd order-service
-   ./gradlew endToEndTest --tests '*SearchOrdersEndToEndTest'
-   ```
+    ```bash
+    cd shared-kernel
+    ./gradlew test --tests '*CriteriaQueryStringTest' --tests '*FilterParameterTest' --tests '*QueryStringBracketsCustomizerTest'
+    ```
 
-   Expected: `BUILD SUCCESSFUL`, with cases such as `filtered, sorted and paged`, `sorted descending, ties by id`, `an unknown parameter` and `a filter with fewer values than its operator needs`.
+    Expected: `BUILD SUCCESSFUL`. The report lists cases such as `the two values of between, separated by a comma`, `a comma in the value of another operator, as part of the value` and `an operator in capitals`.
+11. Run the end-to-end tests of the search (Docker needed):
+
+    ```bash
+    cd order-service
+    ./gradlew endToEndTest --tests '*SearchOrdersEndToEndTest'
+    ```
+
+    Expected: `BUILD SUCCESSFUL`, with cases such as `filtered, sorted and paged`, `sorted descending, ties by id`, `an unknown parameter` and `a filter with fewer values than its operator needs`.
 
 ## JSON types
 
