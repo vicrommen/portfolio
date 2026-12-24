@@ -88,4 +88,23 @@ public final class ProblemDetailMother {
 				"The resource was changed by another request: read it again and retry", instance);
 	}
 
+	/** An operation sent without {@code Idempotency-Key} to an endpoint that needs it. */
+	public static ProblemDetail idempotencyKeyRequired(String instance) {
+		return ofField(HttpStatus.BAD_REQUEST, "idempotency-key.required", "Idempotency-Key",
+				"Idempotency-Key is required: send a new UUID for each operation, and the same one to retry it",
+				instance);
+	}
+
+	/** An operation sent with an {@code Idempotency-Key} that is not a UUID. */
+	public static ProblemDetail invalidIdempotencyKey(String header, String instance) {
+		return ofField(HttpStatus.BAD_REQUEST, "idempotency-key.invalid", "Idempotency-Key",
+				"Idempotency-Key must be a UUID, but was " + header, instance);
+	}
+
+	/** A request whose transaction exceeded its time limit, so it was rolled back. */
+	public static ProblemDetail timeout(String instance) {
+		return of(HttpStatus.SERVICE_UNAVAILABLE, "server.timeout",
+				"The request took too long and changed nothing: retry it", instance);
+	}
+
 }
