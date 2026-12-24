@@ -22,6 +22,8 @@ import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.S
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother.withRegion;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.LocationAssertions.assertPointsTo;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -41,9 +43,14 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.DistributionSummary;
+import io.micrometer.core.instrument.MeterRegistry;
+
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLine;
 import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
@@ -62,8 +69,8 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMot
  * <p>
  * Every behaviour a client can observe: the order that is stored and answered, the event it publishes
  * through the outbox, and every part of the request that the domain rejects, with its complete error
- * response. The valid request has two lines in euros and a Spanish address with every part; each
- * rejected request changes one value of it.
+ * response. Also the business metrics it records (ADR-0108). The valid request has two lines in euros and
+ * a Spanish address with every part; each rejected request changes one value of it.
  */
 class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
@@ -71,6 +78,10 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
+
+	/** Where the business metrics are recorded. */
+	@Autowired
+	private MeterRegistry meterRegistry;
 
 	@Test
 	void storesTheOrderAndAnswersItWithItsLocationAndETag() {
@@ -103,6 +114,30 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// And the event of the order having been placed is stored in the outbox, to be published
 		assertPublishedAsPlaced(stored, outboxEventReader.findByAggregateId(stored.id().value()));
+	}
+
+	@Test
+	void recordsTheAmountAndTheUnitsOfThePlacedOrder() {
+		// Given the orders in euros already recorded, and the request of an order of two products
+		long orders = ordersInEuros();
+		double amount = amountInEuros();
+		OrderLines lines = OrderLinesMother.random();
+
+		// When it is placed
+		OrderResponse response = placed(PlaceOrderRequestMother.from(lines, AddressMother.inSpain()));
+
+		// Then one more order is recorded, with its total
+		Order stored = orderQueryRepository.findById(OrderId.of(response.id())).orElseThrow();
+		assertThat(ordersInEuros()).isEqualTo(orders + 1);
+		assertThat(amountInEuros() - amount).isCloseTo(stored.total().amount().doubleValue(), within(0.001));
+
+		// And so are the units of each product, which no other order has
+		for (OrderLine line : lines.value()) {
+			Counter units = meterRegistry.get("orders.placed.product.units")
+					.tag("product.id", line.productId().value().toString())
+					.counter();
+			assertThat(units.count()).isEqualTo(line.quantity().value().doubleValue());
+		}
 	}
 
 	@Test
@@ -240,6 +275,23 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	private static Arguments invalid(String scenario, PlaceOrderRequest request, String code, String field,
 			String detail) {
 		return arguments(named(scenario, request), code, field, detail);
+	}
+
+	/** The orders in euros recorded so far. */
+	private long ordersInEuros() {
+		DistributionSummary amounts = amountsInEuros();
+		return amounts == null ? 0 : amounts.count();
+	}
+
+	/** The sum of the totals of the orders in euros recorded so far. */
+	private double amountInEuros() {
+		DistributionSummary amounts = amountsInEuros();
+		return amounts == null ? 0 : amounts.totalAmount();
+	}
+
+	/** The totals of the orders in euros, or {@code null} if none has been recorded yet. */
+	private DistributionSummary amountsInEuros() {
+		return meterRegistry.find("orders.placed.amount").tag("currency", "EUR").summary();
 	}
 
 }

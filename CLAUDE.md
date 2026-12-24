@@ -199,6 +199,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0076 - Authentication tested for every endpoint](docs/adrs/testing/0076-authentication-tested-for-every-endpoint.md)
 - [0084 - Published event tests](docs/adrs/testing/0084-published-event-tests.md)
 - [0103 - Test doubles](docs/adrs/testing/0103-test-doubles.md)
+- [0108 - Observability tests](docs/adrs/testing/0108-observability-tests.md)
 
 ### order-service
 

@@ -25,7 +25,7 @@ The shape of the API (paths, member names, types) is the contract, and it will b
   - The events published by the use case, read from the outbox: the event added on success, and none when the aggregate is left unchanged ([ADR-0084](0084-published-event-tests.md)).
   - Every rejection by the domain: every part of the request, missing or invalid, at least once, so that each one is proven to reach its value object and to be named in the error. The limits of each rule stay in the unit tests of the domain.
   - The HTTP errors of the use case (`404`, `409`, `412`, `428`, a malformed `If-Match`, `304`, ...), and its idempotency, or the lack of it.
-- They do not check observability: metrics, traces and logs are not behaviour that a client observes.
+- What they check of the observability of a use case is defined in [ADR-0108](0108-observability-tests.md).
 - They do not send raw JSON: values of the wrong type, unreadable bodies and unsupported media types are not tested per endpoint.
 - Error responses are checked completely ([ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)): status, media type, `type`, `title`, `detail`, `instance`, `code`, `field` and `errorId` (`ProblemDetailAssertions`). Codes, fields and details are literals, never constants of the service: they are behaviour that clients rely on.
 - The expected response is built from the state left by the use case (the stored aggregate), never with the response assembler of the service, which would compare the assembler with itself.
