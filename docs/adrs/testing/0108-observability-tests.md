@@ -15,7 +15,7 @@ Checking the first kind in the end-to-end test of every use case repeats the sam
 - Generic observability, the one that every use case gets from the shared kernel, is tested once, in the integration suite of the shared kernel: a sample use case that publishes a sample event is called with the auto-configurations that a microservice has.
 - The sample use case is a `@Service` in an `application` package, like those of a microservice. It lives outside the package of the test application, so only the tests that import it load it.
 - End-to-end tests never check generic observability.
-- The metrics of its own that a use case records are checked in its end-to-end test, in a test method apart from those of its behaviour. Names and tags are literals.
+- The metrics of its own that a use case records are checked in its end-to-end test. Names and tags are literals.
 - The meter registry is shared by every test, so a metric whose tags are not unique to the test is read before and after the request, and the difference is checked.
 
 ## Consequences
