@@ -69,7 +69,7 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 
    The output shows one line per project and test suite, such as `project: order-service, suite: e2e`, which runs as the job `order-service-e2e-test`. A project has a job only for the suites it has.
 
-2. Open the [runs of the pipeline](https://github.com/vicrommen/portfolio/actions/workflows/PR-testing.yml) and select the latest run on `main`. Its jobs are green, each one with its own log.
+2. Open the [runs of the pipeline](https://github.com/vicrommen/portfolio/actions/workflows/PR-testing.yml) and select the latest run on `main`. Each job has its own log. All of them are green except `catalog-service-arch-test`, which fails until the service has a domain: the architecture rules require every service to have one.
 
 3. Run the same suites locally, from the folder of a project, for example:
 
