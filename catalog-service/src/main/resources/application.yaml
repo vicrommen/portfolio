@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: catalog-service
+  threads:
+    virtual:
+      enabled: true
+  # The schema is changed only by Flyway migrations (ADR-0033); Hibernate only checks that the
+  # entities match it.
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  # Migrations older than the last applied one are rejected (ADR-0034).
+  flyway:
+    out-of-order: false
+    # The migrations of the service and those of the outbox table of the shared kernel, which share
+    # the same history.
+    locations: classpath:db/migration,classpath:db/shared-kernel/outbox
+  # Access tokens (JWT) issued for this service: their audience (aud) must contain it. Where they come
+  # from (issuer-uri and jwk-set-uri) is set by each environment.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          audiences: catalog-service
+          # Only signatures with the private key of the issuer. Spring Boot's default, made explicit: a
+          # token without a signature (none) or signed with a symmetric algorithm (HS256) is rejected.
+          jws-algorithms: RS256
+
+# Telemetry (OpenTelemetry): each environment sets where it is exported to, like the issuer of the access
+# tokens. Traces and logs are exported only once an OTLP endpoint is set
+# (management.opentelemetry.otlp.endpoint);
+# metrics would be sent to localhost:4318 by default, so they are exported only when the environment
+# enables them, with their URL.
+management:
+  otlp:
+    metrics:
+      export:
+        enabled: false
