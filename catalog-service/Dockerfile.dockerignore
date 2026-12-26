@@ -1,0 +1,12 @@
+# Ignore file for catalog-service/Dockerfile. The build context is the repository root,
+# so only the folders this image needs are sent.
+*
+!shared-kernel
+!catalog-service
+**/.gradle
+**/build
+**/.idea
+**/*.iml
+catalog-service/HELP.md
+catalog-service/docs
+catalog-service/kafka
