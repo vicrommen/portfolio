@@ -1,0 +1,193 @@
+plugins {
+	id 'java'
+	id 'java-test-fixtures'
+	alias(libs.plugins.spring.boot)
+	alias(libs.plugins.spring.dependency.management)
+}
+
+group = 'com.vromero.portfolio'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation libs.shared.kernel
+	// Shared Spring configuration, such as the clock (ADR-0057, ADR-0032)
+	implementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('spring')
+		}
+	}
+	// Transactional outbox: the migration of its table, added to the Flyway locations
+	implementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('outbox')
+		}
+	}
+	implementation libs.spring.boot.starter.actuator
+	implementation libs.spring.boot.starter.data.jpa
+	implementation libs.spring.boot.starter.flyway
+	// Traces, metrics and logs exported through OTLP to the OpenTelemetry Collector. The appender sends
+	// the logs of Logback to OpenTelemetry, installed by the spring feature of the shared kernel.
+	implementation libs.spring.boot.starter.opentelemetry
+	runtimeOnly libs.opentelemetry.logback.appender
+	// A timer and a span per use case, observed by the spring feature of the shared kernel with an aspect
+	implementation libs.spring.boot.starter.aspectj
+	implementation libs.spring.boot.starter.security
+	implementation libs.spring.boot.starter.security.oauth2.resource.server
+	implementation libs.spring.boot.starter.webmvc
+	implementation libs.flyway.database.postgresql
+	runtimeOnly libs.postgresql
+
+	// Withers for immutable aggregates. Annotation and generated code are source-only, so the domain
+	// keeps no dependency on the library at runtime.
+	compileOnly libs.record.builder.core
+	annotationProcessor libs.record.builder.processor
+
+	// Object mothers and custom assertions, shared by every test suite (ADR-0020, ADR-0021)
+	// Built on the shared kernel's generic fixtures for identifiers (ADR-0023).
+	testFixturesApi libs.assertj.core
+	testFixturesApi testFixtures(libs.shared.kernel)
+	testFixturesImplementation libs.shared.kernel
+	// Requests of the REST API, such as MoneyRequest, for the mothers of the request bodies
+	testFixturesImplementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('spring')
+		}
+	}
+	// Expected error responses (ProblemDetail). Compile only: the suites that use them already have
+	// Spring MVC.
+	testFixturesCompileOnly libs.spring.web
+	// Responses read by the end-to-end tests (RestTestClient). Compile only: that suite already has
+	// Spring Test.
+	testFixturesCompileOnly libs.spring.test
+	// Payloads of the events of the outbox, compared as JSON. Compile only: the suites that use them
+	// already have Jackson.
+	testFixturesCompileOnly libs.jackson.databind
+	// The events of the outbox are Spring Data entities (Persistable). Compile only: the suites that use
+	// them already have Spring Data JPA.
+	testFixturesCompileOnly libs.spring.data.commons
+}
+
+// Test suites (ADR-0022): each one has its own source folder and Gradle task.
+testing {
+	suites {
+		// Unit tests: src/test, `./gradlew test`. No Spring context, no containers.
+		test {
+			useJUnitJupiter()
+			dependencies {
+				implementation testFixtures(project())
+				implementation libs.shared.kernel
+			}
+		}
+
+		// Integration tests: src/integrationTest, `./gradlew integrationTest`. Spring context and Testcontainers (requires Docker).
+		integrationTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation testFixtures(project())
+				implementation libs.shared.kernel
+				// Auto-configurations of the shared kernel, imported by the tests of a slice
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('spring')
+					}
+				}
+				implementation libs.spring.boot.starter.actuator.test
+				implementation libs.spring.boot.starter.data.jpa.test
+				implementation libs.spring.boot.starter.flyway.test
+				implementation libs.spring.boot.starter.security.oauth2.resource.server.test
+				implementation libs.spring.boot.starter.security.test
+				implementation libs.spring.boot.starter.webmvc.test
+				implementation libs.spring.boot.testcontainers
+				// Containers without a module of their own, such as Keycloak
+				implementation libs.testcontainers
+				implementation libs.testcontainers.junit.jupiter
+				implementation libs.testcontainers.postgresql
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+				}
+			}
+		}
+
+		// End-to-end tests: src/endToEndTest, `./gradlew endToEndTest` (ADR-0051). Each use case through
+		// its real HTTP endpoint, with the infrastructure of the service in Testcontainers (requires
+		// Docker) and external services mocked.
+		endToEndTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation testFixtures(project())
+				implementation libs.shared.kernel
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('spring')
+					}
+				}
+				// The metrics recorded by the use cases (MeterRegistry)
+				implementation libs.spring.boot.starter.actuator.test
+				implementation libs.spring.boot.starter.data.jpa.test
+				implementation libs.spring.boot.starter.flyway.test
+				implementation libs.spring.boot.starter.security.test
+				implementation libs.spring.boot.starter.webmvc.test
+				implementation libs.spring.boot.testcontainers
+				implementation libs.testcontainers.junit.jupiter
+				implementation libs.testcontainers.postgresql
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(integrationTest)
+				}
+			}
+		}
+
+		// Architecture tests: src/architectureTest, `./gradlew architectureTest`. ArchUnit over the production classes.
+		architectureTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation libs.archunit.junit5
+				// Shared ArchUnit rules (ADR-0019)
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('architecture-fixtures')
+					}
+				}
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+				}
+			}
+		}
+	}
+}
+
+// The architecture suite also analyzes the compiled classes of the other suites, to enforce the
+// test naming conventions (ADR-0024). They are not run by the architecture task.
+dependencies {
+	architectureTestRuntimeOnly sourceSets.test.output
+	architectureTestRuntimeOnly sourceSets.integrationTest.output
+	architectureTestRuntimeOnly sourceSets.endToEndTest.output
+}
+
+tasks.named('check') {
+	dependsOn testing.suites.integrationTest, testing.suites.endToEndTest, testing.suites.architectureTest
+}
+
+// Local development (ADR-0012): the Testcontainers launcher lives in the integration test suite.
+tasks.named('bootTestRun') {
+	classpath = sourceSets.integrationTest.runtimeClasspath
+	mainClass = 'com.vromero.portfolio.catalog_service.TestCatalogServiceApplication'
+}
