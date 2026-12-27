@@ -18,6 +18,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
 | Adjust the stocks of several products | `POST /api/v1/stocks/adjustments` with `Idempotency-Key` | `200` with the stocks, without `ETag` |
 | Get the stock of a product | `GET /api/v1/stocks/{productId}` | `200` with `ETag`, or `304` with `If-None-Match` |
 | Search stocks | `GET /api/v1/stocks?productName[contains]=shoes&sort=quantity,desc` | `200` with a page of stocks, without `ETag` |
+| Create a product | `POST /api/v1/products` | `201` with `Location` and `ETag` |
 | Get a product | `GET /api/v1/products/{id}` | `200` with `ETag`, or `304` with `If-None-Match` |
 
 ### Where it is used

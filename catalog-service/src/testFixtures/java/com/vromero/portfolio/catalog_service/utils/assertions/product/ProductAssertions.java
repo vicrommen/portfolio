@@ -47,6 +47,20 @@ public final class ProductAssertions {
 		assertThat(actual.version()).isNull();
 	}
 
+	/**
+	 * The product is a newly created one as stored: available, at its first version, with the given data,
+	 * and created and updated at the same moment.
+	 */
+	public static void assertStoredAsCreated(ProductName name, Description description, Price price,
+			Product actual) {
+		assertThat(actual.name()).isEqualTo(name);
+		assertThat(actual.description()).isEqualTo(description);
+		assertThat(actual.price()).isEqualTo(price);
+		assertThat(actual.status()).isEqualTo(ProductStatus.AVAILABLE);
+		assertThat(actual.updatedAt().value()).isEqualTo(actual.createdAt().value());
+		assertThat(actual.version().value()).isZero();
+	}
+
 	/** The result is a change whose event records that the product was created, with its data. */
 	public static void assertCreatedEvent(Result<Product, ProductEvent> actual) {
 		Product product = actual.value();

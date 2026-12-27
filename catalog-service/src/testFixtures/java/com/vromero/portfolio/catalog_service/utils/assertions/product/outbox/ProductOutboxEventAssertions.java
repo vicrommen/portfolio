@@ -2,6 +2,8 @@ package com.vromero.portfolio.catalog_service.utils.assertions.product.outbox;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+
 import com.vromero.portfolio.catalog_service.product.domain.Product;
 import com.vromero.portfolio.shared_kernel.domain.money.Money;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
@@ -17,6 +19,12 @@ public final class ProductOutboxEventAssertions {
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 
 	private ProductOutboxEventAssertions() {
+	}
+
+	/** The only event of the product in the outbox records that it was created ({@link #assertCreated}). */
+	public static void assertPublishedAsCreated(Product expected, List<OutboxEventEntity> actual) {
+		assertThat(actual).hasSize(1);
+		assertCreated(expected, actual.getFirst());
 	}
 
 	/**

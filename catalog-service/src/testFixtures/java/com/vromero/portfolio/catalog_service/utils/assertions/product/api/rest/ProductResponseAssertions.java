@@ -26,4 +26,10 @@ public final class ProductResponseAssertions {
 		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt().value());
 	}
 
+	/** The responses are of different products. */
+	public static void assertNotSameProduct(ProductResponse unexpected, ProductResponse actual) {
+		assertThat(actual).isNotNull();
+		assertThat(actual.id()).isNotEqualTo(unexpected.id());
+	}
+
 }
