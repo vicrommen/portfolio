@@ -86,6 +86,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0059 - Generated aggregate copies](docs/adrs/architecture/0059-generated-aggregate-copies.md)
 - [0060 - Integration events](docs/adrs/architecture/0060-integration-events.md)
 - [0078 - Transactional outbox](docs/adrs/architecture/0078-transactional-outbox.md)
+- [0109 - Partial updates](docs/adrs/architecture/0109-partial-updates.md)
 
 ##### architecture/application
 
