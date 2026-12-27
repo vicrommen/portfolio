@@ -235,3 +235,4 @@ Aggregates are listed with filters, sorts and pages through a single `search` me
 - [ADR-0066: Database naming](../adrs/infrastructure/database/0066-database-naming.md)
 - [ADR-0077: HQL criteria translators](../adrs/infrastructure/database/0077-hql-criteria-translators.md)
 - [ADR-0079: Shared kernel migrations](../adrs/infrastructure/database/0079-shared-kernel-migrations.md)
+- [ADR-0110: Search indexes](../adrs/infrastructure/database/0110-search-indexes.md)

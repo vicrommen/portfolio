@@ -30,6 +30,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/): the responses, their assemblers and the shared request parts, and one package per use case.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/place/PlaceOrderController.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/place/PlaceOrderController.java): the controller of a use case, with the requests only it reads next to it.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/changeshippingaddress/ChangeShippingAddressController.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/api/rest/changeshippingaddress/ChangeShippingAddressController.java): a change based on `If-Match`, whose body is a request part shared with another use case.
+- [catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/infrastructure/api/rest/update/UpdateProductRequest.java](../../catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/infrastructure/api/rest/update/UpdateProductRequest.java): the request of a partial update, whose members can all be left out.
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiV1Controller.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/ApiV1Controller.java): sets the version of every controller.
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order): one end-to-end test class per use case.
 
@@ -37,6 +38,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
 
 - Controllers extend `ApiV1Controller` and only translate: they pass the request to the application service of their use case as standard Java values, and answer the aggregate it returns through its assembler, with its ETag.
 - Requests are not validated in the API: missing values are `null`, and the domain rejects them with its error code and the name of the value.
+- A product is updated partially: the members that are not sent keep their value, also the amount or the currency of the price on their own. The request gives each member as an `Optional`, and the domain resolves the empty ones and validates the result.
 - Responses are built by one assembler per object, so an order is answered in the same way by every endpoint.
 
 ### How to verify
@@ -74,7 +76,23 @@ Each use case is exposed by its own endpoint, under the major version of the API
    Expected: `412` with `"code":"resource.version-conflict"`: the order changed since that version. Without `If-Match`, the same request is answered with `428` and `"code":"if-match.required"`.
 8. Repeat it with the current version, `If-Match: "1"`. Expected: `200` with `ETag: "2"` and the order as `CANCELLATION_REQUESTED`.
 9. Try to change its address again, with `If-Match: "2"` and the address of step 2. Expected: `409` with `"code":"order.status-not-allowed"` and `"detail":"shippingAddress cannot be changed in status CANCELLATION_REQUESTED"`.
-10. Run the end-to-end tests of every endpoint (Docker needed):
+10. Create a product in `catalog-service`, and keep its URL:
+
+    ```bash
+    PRODUCT=$(curl -s -D - -o /dev/null -X POST http://localhost:8082/api/v1/products -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+      -d '{"name": "Trail running shoes", "description": "Grip for mountain trails", "price": {"amount": "50.00", "currency": "EUR"}}' \
+      | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')
+    ```
+
+11. Change only the amount of its price:
+
+    ```bash
+    curl -i -X PATCH $PRODUCT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'If-Match: "0"' \
+      -d '{"price": {"amount": "60.00"}}'
+    ```
+
+    Expected: `200` with `ETag: "1"`, a price of `"60.00"` still in `EUR`, and the same name and description.
+12. Run the end-to-end tests of every endpoint (Docker needed):
 
     ```bash
     cd order-service
@@ -370,3 +388,4 @@ Every value of the APIs has one JSON type, in requests and responses alike. Deci
 - [ADR-0068: REST adapter packages](../adrs/infrastructure/api/rest/0068-rest-adapter-packages.md)
 - [ADR-0069: One controller per use case](../adrs/infrastructure/api/rest/0069-one-controller-per-use-case.md)
 - [ADR-0072: Authentication with access tokens](../adrs/infrastructure/security/oauth2/0072-authentication-with-access-tokens.md)
+- [ADR-0109: Partial updates](../adrs/architecture/0109-partial-updates.md)

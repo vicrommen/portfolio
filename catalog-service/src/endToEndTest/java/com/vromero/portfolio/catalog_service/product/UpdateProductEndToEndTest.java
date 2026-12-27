@@ -87,8 +87,8 @@ class UpdateProductEndToEndTest extends AbstractEndToEndTest {
 		// And the response is the stored product
 		assertRepresents(stored, response);
 
-		// And the event of the product having been updated is stored in the outbox, to be published
-		assertPublishedAsUpdated(stored, events, outboxEventReader.findByAggregateId(id));
+		// And the event of the product having been updated, with only what changed, is stored in the outbox
+		assertPublishedAsUpdated(product, stored, events, outboxEventReader.findByAggregateId(id));
 	}
 
 	static Stream<Arguments> changes() {

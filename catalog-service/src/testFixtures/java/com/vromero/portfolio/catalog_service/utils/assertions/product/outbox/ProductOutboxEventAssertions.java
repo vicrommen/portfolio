@@ -54,19 +54,23 @@ public final class ProductOutboxEventAssertions {
 	 * The only event added to the outbox, from the events the product had before to the ones it has now,
 	 * records that its data changed ({@link #assertUpdated}).
 	 */
-	public static void assertPublishedAsUpdated(Product expected, List<OutboxEventEntity> before,
+	public static void assertPublishedAsUpdated(Product original, Product expected, List<OutboxEventEntity> before,
 			List<OutboxEventEntity> actual) {
 		List<OutboxEventEntity> added = added(before, actual);
 		assertThat(added).hasSize(1);
-		assertUpdated(expected, added.getFirst());
+		assertUpdated(original, expected, added.getFirst());
 	}
 
 	/**
 	 * The event records that the data of the product changed: a {@code product.updated.v1} event of the
-	 * product, that happened when it was last updated, and whose payload carries its id and its new name,
-	 * description and price.
+	 * product, that happened when it was last updated, and whose payload carries its id and the new values of
+	 * the parts that are not as in the original product, with {@code null} for the others.
 	 */
-	public static void assertUpdated(Product expected, OutboxEventEntity actual) {
+	public static void assertUpdated(Product original, Product expected, OutboxEventEntity actual) {
+		String name = expected.name().equals(original.name()) ? "null" : text(expected.name().value());
+		String description = expected.description().equals(original.description()) ? "null"
+				: text(expected.description().value());
+		String price = expected.price().equals(original.price()) ? "null" : money(expected.price());
 		assertOfTheProduct(expected, "product.updated.v1", actual);
 		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
 		assertPayload("""
@@ -77,8 +81,7 @@ public final class ProductOutboxEventAssertions {
 				  "price": %s,
 				  "occurredAt": "%s"
 				}
-				""".formatted(expected.id().value(), text(expected.name().value()),
-				text(expected.description().value()), money(expected.price()), expected.updatedAt().value()), actual);
+				""".formatted(expected.id().value(), name, description, price, expected.updatedAt().value()), actual);
 	}
 
 	/**

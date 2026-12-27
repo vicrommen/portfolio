@@ -144,6 +144,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0077 - HQL criteria translators](docs/adrs/infrastructure/database/0077-hql-criteria-translators.md)
 - [0079 - Shared kernel migrations](docs/adrs/infrastructure/database/0079-shared-kernel-migrations.md)
 - [0080 - Outbox table](docs/adrs/infrastructure/database/0080-outbox-table.md)
+- [0110 - Search indexes](docs/adrs/infrastructure/database/0110-search-indexes.md)
 
 ##### infrastructure/messaging
 

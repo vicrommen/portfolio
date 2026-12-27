@@ -89,8 +89,8 @@ public record Product(ProductId id, ProductName name, Description description, P
 
 	/**
 	 * Changes the name, the description and the price of the product, whatever its status, and updates it
-	 * at the current moment of the clock. Emits {@link ProductUpdated}, with the three as they are after
-	 * the change.
+	 * at the current moment of the clock. Emits {@link ProductUpdated}, with only the parts that
+	 * changed.
 	 * <p>
 	 * Each of them is optional, and so are the amount and the currency of the price, which can change on
 	 * their own ({@link Price#with}): an empty one keeps its current value. None can be removed, since
@@ -119,7 +119,7 @@ public record Product(ProductId id, ProductName name, Description description, P
 				.description(updatedDescription)
 				.price(updatedPrice)
 				.updatedAt(UpdatedAt.now(clock)));
-		return Result.changed(updated, ProductUpdated.of(updated));
+		return Result.changed(updated, ProductUpdated.of(this, updated));
 	}
 
 	/**

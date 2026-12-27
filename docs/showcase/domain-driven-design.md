@@ -11,6 +11,7 @@ An aggregate is the consistency boundary of the model: its invariants hold after
 ### Where it is used
 
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/domain/Order.java): the order aggregate and its operations.
+- [catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/domain/Product.java](../../catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/domain/Product.java): the product aggregate, with a partial update.
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain): `Aggregate`, which marks aggregate roots, and `Result`, the outcome of an operation.
 - [shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java](../../shared-kernel/src/architectureFixtures/java/com/vromero/portfolio/shared_kernel/architecture/AggregateArchRules.java): architecture rules that keep changes inside the aggregate and the creation of its events in the aggregate.
 
@@ -19,6 +20,7 @@ An aggregate is the consistency boundary of the model: its invariants hold after
 - The aggregate is a `record` whose canonical constructor validates every invariant (for example, the total of the order is the total of its lines), so an invalid order cannot exist. New orders are created with `Order.place`, which generates the id.
 - Every change returns a new instance, built with the withers that [RecordBuilder](https://github.com/Randgalt/record-builder) generates at compile time. RecordBuilder is the only exception to the framework-free domain: nothing of it reaches the runtime. An architecture test fails the build if any class other than the aggregate uses its builder or withers, so the operations are the only way to change an order.
 - Operations return `Result<Order, OrderEvent>`: the new order and the event that records the change, so a caller cannot use the new state without seeing that there is an event to publish.
+- Data that an operation can leave out is an `Optional` parameter, never a nullable one: `Product.update` keeps the current value of what it is not given, and a price can change only its amount or only its currency.
 - Operations are idempotent: when the order is already in the requested state, they return it unchanged, without an event, so retries and duplicate messages neither fail nor emit duplicate events.
 - An operation that the status of the order does not allow throws `OrderStatusNotAllowedException`, which carries that status, so a caller (for example, a saga) can tell the cases apart.
 - The domain never reads the system time: operations receive a `java.time.Clock`, and tests use a fixed one, so they assert exact moments.
@@ -104,7 +106,7 @@ Every change of an aggregate is recorded as a domain event, which other parts of
 ### How it is used
 
 - Each aggregate has a `sealed` event interface, so a `switch` over its events is exhaustive and the compiler flags any event that is not handled.
-- Each event is a record named in the past tense after the business fact, made of value objects. The event that creates an order carries the data its consumers need; the others carry only the new values.
+- Each event is a record named in the past tense after the business fact, made of value objects. The event that creates an order carries the data its consumers need; the others carry only the new values: `ProductUpdated` leaves empty the parts of the product that did not change.
 - Events live in the `event/` subpackage of the domain layer. They are created only by the aggregate, from its new state, and their moment is the moment the aggregate was updated. Their factories are public because they live in another package, so an ArchUnit rule (`domainEventsAreOnlyCreatedByTheirAggregate`) fails the build when any other class calls a factory or a constructor of an event.
 - Domain events are never published as they are: infrastructure maps each one to an integration event with its own schema, and stores it in a transactional outbox in the same transaction as the change ([Distributed systems](distributed-systems.md#transactional-outbox)).
 
@@ -279,3 +281,4 @@ Rejected values and operations that break a business rule throw domain exception
 - [ADR-0059: Generated aggregate copies](../adrs/architecture/0059-generated-aggregate-copies.md)
 - [ADR-0060: Integration events](../adrs/architecture/0060-integration-events.md)
 - [ADR-0078: Transactional outbox](../adrs/architecture/0078-transactional-outbox.md)
+- [ADR-0109: Partial updates](../adrs/architecture/0109-partial-updates.md)

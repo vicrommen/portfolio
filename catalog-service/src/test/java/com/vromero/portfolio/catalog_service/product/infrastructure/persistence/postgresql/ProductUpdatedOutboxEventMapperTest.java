@@ -39,7 +39,21 @@ class ProductUpdatedOutboxEventMapperTest {
 		OutboxEventEntity event = mapper.toOutboxEvent((ProductUpdated) updated.event().orElseThrow());
 
 		// Then it is a product.updated.v1 event of the product, with its new name, description and price
-		assertUpdated(updated.value(), event);
+		assertUpdated(product, updated.value(), event);
+	}
+
+	@Test
+	void translatesThePartsThatDidNotChangeAsNull() {
+		// Given a product of which only the price was updated
+		Product product = ProductMother.random();
+		Result<Product, ProductEvent> updated = product.update(product.version(), Optional.empty(),
+				Optional.empty(), Optional.of(PriceMother.other().amount()), Optional.empty(), clock);
+
+		// When its event is translated
+		OutboxEventEntity event = mapper.toOutboxEvent((ProductUpdated) updated.event().orElseThrow());
+
+		// Then it carries the new price, and null for the name and the description
+		assertUpdated(product, updated.value(), event);
 	}
 
 }

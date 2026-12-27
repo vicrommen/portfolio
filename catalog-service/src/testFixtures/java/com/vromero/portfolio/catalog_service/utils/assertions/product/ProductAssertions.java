@@ -3,6 +3,7 @@ package com.vromero.portfolio.catalog_service.utils.assertions.product;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
@@ -108,16 +109,20 @@ public final class ProductAssertions {
 		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
 	}
 
-	/** The result is a change whose event records that the product was updated, with its new data. */
-	public static void assertUpdatedEvent(Result<Product, ProductEvent> actual) {
+	/**
+	 * The result is a change whose event records that the product was updated, with the given parts, empty
+	 * for those that did not change.
+	 */
+	public static void assertUpdatedEvent(Optional<ProductName> name, Optional<Description> description,
+			Optional<Price> price, Result<Product, ProductEvent> actual) {
 		Product product = actual.value();
 		assertThat(actual.changed()).isTrue();
 		assertThat(actual.event()).containsInstanceOf(ProductUpdated.class);
 		ProductUpdated event = (ProductUpdated) actual.event().orElseThrow();
 		assertThat(event.productId()).isEqualTo(product.id());
-		assertThat(event.name()).isEqualTo(product.name());
-		assertThat(event.description()).isEqualTo(product.description());
-		assertThat(event.price()).isEqualTo(product.price());
+		assertThat(event.name()).isEqualTo(name);
+		assertThat(event.description()).isEqualTo(description);
+		assertThat(event.price()).isEqualTo(price);
 		assertThat(event.occurredAt()).isEqualTo(product.updatedAt().value());
 	}
 

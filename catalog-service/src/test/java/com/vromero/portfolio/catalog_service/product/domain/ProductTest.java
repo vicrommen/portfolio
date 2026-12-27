@@ -197,16 +197,48 @@ class ProductTest {
 	}
 
 	@Test
-	void updateEmitsProductUpdatedWithAllTheDataEvenIfOnlyAPartChanges() {
+	void updateEmitsProductUpdatedWithEveryPartThatChanged() {
 		// Given a product
 		Product product = ProductMother.random();
+		ProductName name = ProductNameMother.other();
+		Description description = DescriptionMother.other();
+		Price price = PriceMother.other();
 
-		// When only its name is updated
-		Result<Product, ProductEvent> result = product.update(product.version(),
-				Optional.of(ProductNameMother.other()), Optional.empty(), Optional.empty(), Optional.empty(), clock);
+		// When all its data is updated
+		Result<Product, ProductEvent> result = product.update(product.version(), Optional.of(name),
+				Optional.of(description), Optional.of(price.amount()), Optional.of(price.currency()), clock);
 
-		// Then the change is recorded by a ProductUpdated event with the new name and the data that was kept
-		assertUpdatedEvent(result);
+		// Then the change is recorded by a ProductUpdated event with all the new data
+		assertUpdatedEvent(Optional.of(name), Optional.of(description), Optional.of(price), result);
+	}
+
+	@Test
+	void updateEmitsProductUpdatedWithoutThePartsThatDidNotChange() {
+		// Given a product
+		Product product = ProductMother.random();
+		ProductName name = ProductNameMother.other();
+
+		// When it is updated with another name, the description it already has and no price
+		Result<Product, ProductEvent> result = product.update(product.version(), Optional.of(name),
+				Optional.of(product.description()), Optional.empty(), Optional.empty(), clock);
+
+		// Then the event carries only the new name
+		assertUpdatedEvent(Optional.of(name), Optional.empty(), Optional.empty(), result);
+	}
+
+	@Test
+	void updateEmitsProductUpdatedWithTheWholePriceWhenOnlyItsAmountChanges() {
+		// Given a product and another amount
+		Product product = ProductMother.random();
+		BigDecimal amount = PriceMother.other().amount();
+
+		// When only the amount of its price is updated
+		Result<Product, ProductEvent> result = product.update(product.version(), Optional.empty(),
+				Optional.empty(), Optional.of(amount), Optional.empty(), clock);
+
+		// Then the event carries the new amount with its currency
+		assertUpdatedEvent(Optional.empty(), Optional.empty(),
+				Optional.of(Price.of(amount, product.price().currency())), result);
 	}
 
 	@Test
