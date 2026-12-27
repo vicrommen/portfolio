@@ -1,0 +1,39 @@
+package com.vromero.portfolio.catalog_service.product.infrastructure.persistence.postgresql;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+
+import com.vromero.portfolio.catalog_service.AbstractIntegrationTest;
+import com.vromero.portfolio.catalog_service.product.domain.event.ProductEvent;
+import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventMapper;
+
+/**
+ * The mappers of the events of the product registered in the application: every event that the product
+ * emits can be stored in the outbox. The events are a sealed interface, so the test reads them from it
+ * and a new event without a mapper fails here instead of when it is first published.
+ */
+class ProductOutboxEventMappersIntegrationTest extends AbstractIntegrationTest {
+
+	@Autowired
+	private List<OutboxEventMapper<?>> mappers;
+
+	@Test
+	void translateEveryEventOfTheProductOnce() {
+		// Given every event that the product emits
+		Class<?>[] events = ProductEvent.class.getPermittedSubclasses();
+
+		// When the events translated by the registered mappers are read
+		List<Class<?>> translated = mappers.stream()
+				.<Class<?>>map(OutboxEventMapper::eventType)
+				.filter(ProductEvent.class::isAssignableFrom)
+				.toList();
+
+		// Then each event is translated by exactly one mapper
+		assertThat(translated).containsExactlyInAnyOrder(events);
+	}
+
+}
