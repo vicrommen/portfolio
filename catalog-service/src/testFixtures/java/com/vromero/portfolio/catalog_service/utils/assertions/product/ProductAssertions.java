@@ -172,6 +172,21 @@ public final class ProductAssertions {
 		assertThat(enabled.createdAt()).isEqualTo(original.createdAt());
 	}
 
+	/**
+	 * The product is the original one as stored once enabled: available, at its next version, updated
+	 * later, and with every other part as in the original product.
+	 */
+	public static void assertStoredAsEnabled(Product original, Product actual) {
+		assertThat(actual.status()).isEqualTo(ProductStatus.AVAILABLE);
+		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
+		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.name()).isEqualTo(original.name());
+		assertThat(actual.description()).isEqualTo(original.description());
+		assertThat(actual.price()).isEqualTo(original.price());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+	}
+
 	/** The result is a change whose event records that the product was enabled. */
 	public static void assertEnabledEvent(Result<Product, ProductEvent> actual) {
 		Product product = actual.value();

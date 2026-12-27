@@ -98,6 +98,17 @@ public final class ProductOutboxEventAssertions {
 	}
 
 	/**
+	 * The only event added to the outbox, from the events the product had before to the ones it has now,
+	 * records that it became available again ({@link #assertEnabled}).
+	 */
+	public static void assertPublishedAsEnabled(Product expected, List<OutboxEventEntity> before,
+			List<OutboxEventEntity> actual) {
+		List<OutboxEventEntity> added = added(before, actual);
+		assertThat(added).hasSize(1);
+		assertEnabled(expected, added.getFirst());
+	}
+
+	/**
 	 * The event records that the product became available again: a {@code product.enabled.v1} event of the
 	 * product, that happened when it was last updated, and whose payload carries its id.
 	 */
