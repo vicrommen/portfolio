@@ -129,6 +129,21 @@ public final class ProductAssertions {
 		assertThat(discontinued.createdAt()).isEqualTo(original.createdAt());
 	}
 
+	/**
+	 * The product is the original one as stored once discontinued: at its next version, updated later, and
+	 * with every other part as in the original product.
+	 */
+	public static void assertStoredAsDiscontinued(Product original, Product actual) {
+		assertThat(actual.status()).isEqualTo(ProductStatus.DISCONTINUED);
+		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
+		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.name()).isEqualTo(original.name());
+		assertThat(actual.description()).isEqualTo(original.description());
+		assertThat(actual.price()).isEqualTo(original.price());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+	}
+
 	/** The result is a change whose event records that the product was discontinued. */
 	public static void assertDiscontinuedEvent(Result<Product, ProductEvent> actual) {
 		Product product = actual.value();

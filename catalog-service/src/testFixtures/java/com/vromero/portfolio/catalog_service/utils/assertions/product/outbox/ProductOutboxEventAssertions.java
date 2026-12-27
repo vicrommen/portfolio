@@ -3,6 +3,9 @@ package com.vromero.portfolio.catalog_service.utils.assertions.product.outbox;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.vromero.portfolio.catalog_service.product.domain.Product;
 import com.vromero.portfolio.shared_kernel.domain.money.Money;
@@ -68,6 +71,17 @@ public final class ProductOutboxEventAssertions {
 	}
 
 	/**
+	 * The only event added to the outbox, from the events the product had before to the ones it has now,
+	 * records that it was discontinued ({@link #assertDiscontinued}).
+	 */
+	public static void assertPublishedAsDiscontinued(Product expected, List<OutboxEventEntity> before,
+			List<OutboxEventEntity> actual) {
+		List<OutboxEventEntity> added = added(before, actual);
+		assertThat(added).hasSize(1);
+		assertDiscontinued(expected, added.getFirst());
+	}
+
+	/**
 	 * The event records that the product was withdrawn from the catalog: a
 	 * {@code product.discontinued.v1} event of the product, that happened when it was last updated, and
 	 * whose payload carries its id.
@@ -109,6 +123,12 @@ public final class ProductOutboxEventAssertions {
 	/** The payload is the expected JSON: the same members with the same values, in any order. */
 	private static void assertPayload(String expectedJson, OutboxEventEntity actual) {
 		assertThat(JSON.readTree(actual.getPayload())).isEqualTo(JSON.readTree(expectedJson));
+	}
+
+	/** The events that are not among the ones before. */
+	private static List<OutboxEventEntity> added(List<OutboxEventEntity> before, List<OutboxEventEntity> actual) {
+		Set<UUID> ids = before.stream().map(OutboxEventEntity::getId).collect(Collectors.toSet());
+		return actual.stream().filter(event -> !ids.contains(event.getId())).toList();
 	}
 
 	/** An amount of money as JSON: its amount as text in plain notation and the code of its currency. */
