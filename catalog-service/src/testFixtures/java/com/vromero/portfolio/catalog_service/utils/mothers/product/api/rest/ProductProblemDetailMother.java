@@ -13,7 +13,20 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailM
  */
 public final class ProductProblemDetailMother {
 
+	/** The path of the search of products, the instance of its problems. */
+	private static final String SEARCH = "/api/v1/products";
+
 	private ProductProblemDetailMother() {
+	}
+
+	/** A search of products with a part of its query string of a wrong format, named as it was sent. */
+	public static ProblemDetail searchWithInvalidFormat(String field) {
+		return ProblemDetailMother.invalidFormat(field, SEARCH);
+	}
+
+	/** A search of products with a value of its query string that breaks a rule of the domain. */
+	public static ProblemDetail searchWithInvalidValue(String code, String field, String detail) {
+		return ProblemDetailMother.invalidValue(code, field, detail, SEARCH);
 	}
 
 	/**

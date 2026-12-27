@@ -33,6 +33,13 @@ public final class ProductMother {
 		return withStatus(random(), ProductStatus.DISCONTINUED);
 	}
 
+	/** A stored product with the given values that searches filter and sort by. */
+	public static Product withSearchFields(ProductId id, ProductName name, Price price, ProductStatus status,
+			CreatedAt createdAt, UpdatedAt updatedAt) {
+		return new Product(id, name, DescriptionMother.random(), price, status, createdAt, updatedAt,
+				VersionMother.stored());
+	}
+
 	public static Product withId(Product product, ProductId id) {
 		return new Product(id, product.name(), product.description(), product.price(),
 				product.status(), product.createdAt(), product.updatedAt(), product.version());
