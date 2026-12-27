@@ -33,6 +33,7 @@ import com.vromero.portfolio.catalog_service.product.domain.Product;
 import com.vromero.portfolio.catalog_service.product.domain.ProductRepository;
 import com.vromero.portfolio.catalog_service.product.domain.status.ProductStatus;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.CreatedAtMother;
+import com.vromero.portfolio.catalog_service.utils.mothers.product.DescriptionMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.PriceMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductIdMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductMother;
@@ -64,23 +65,29 @@ class SearchProductsEndToEndTest extends AbstractEndToEndTest {
 
 	private static final Instant THREE_HOURS_AGO = InstantMother.hoursBeforePast(3);
 
-	// The products A to F: number of the id, name, price, status, creation and update moments.
-	private static final Product A = product(1, "Running shoes", "12.50", "EUR", AVAILABLE,
+	// The products A to F: number of the id, name, description, price, status, creation and update moments.
+	private static final Product A = product(1, "Running shoes",
+			"Light shoes for road and track", "12.50", "EUR", AVAILABLE,
 			THREE_HOURS_AGO, THREE_HOURS_AGO);
 
-	private static final Product B = product(2, "Trail running shoes", "99.90", "EUR", AVAILABLE,
+	private static final Product B = product(2, "Trail running shoes",
+			"Grip for mountain trails", "99.90", "EUR", AVAILABLE,
 			TWO_HOURS_AGO, ONE_HOUR_AGO);
 
-	private static final Product C = product(3, "Backpack", "50.00", "USD", DISCONTINUED,
+	private static final Product C = product(3, "Backpack",
+			"For a weekend in the mountains", "50.00", "USD", DISCONTINUED,
 			ONE_HOUR_AGO, ONE_HOUR_AGO);
 
-	private static final Product D = product(4, "Hiking shoes", "99.90", "EUR", DISCONTINUED,
+	private static final Product D = product(4, "Hiking shoes",
+			"Waterproof, for mountain trails", "99.90", "EUR", DISCONTINUED,
 			TWO_HOURS_AGO, TWO_HOURS_AGO);
 
-	private static final Product E = product(5, "Backpack", "5000", "JPY", AVAILABLE,
+	private static final Product E = product(5, "Backpack",
+			"For the city", "5000", "JPY", AVAILABLE,
 			ONE_HOUR_AGO, ONE_HOUR_AGO);
 
-	private static final Product F = product(6, "Tent", "50.00", "EUR", AVAILABLE,
+	private static final Product F = product(6, "Tent",
+			"For two people", "50.00", "EUR", AVAILABLE,
 			THREE_HOURS_AGO, TWO_HOURS_AGO);
 
 	private static final List<Product> PRODUCTS_A_TO_F = List.of(A, B, C, D, E, F);
@@ -133,6 +140,15 @@ class SearchProductsEndToEndTest extends AbstractEndToEndTest {
 						"name that contains a text, ignoring case",
 						"name[contains]=SHOES",
 						firstWithAll(DEFAULT_SIZE, A, B, D)),
+
+				searching(
+						"description that contains a text, ignoring case",
+						"description[contains]=MOUNTAIN",
+						firstWithAll(DEFAULT_SIZE, B, C, D)),
+				searching(
+						"description that contains several words, in their order",
+						"description[contains]=mountain trails",
+						firstWithAll(DEFAULT_SIZE, B, D)),
 
 				searching(
 						"price equal to an amount, whatever its currency and its decimals",
@@ -223,6 +239,10 @@ class SearchProductsEndToEndTest extends AbstractEndToEndTest {
 						"several filters, all of them met",
 						"name[contains]=shoes&status[eq]=AVAILABLE",
 						firstWithAll(DEFAULT_SIZE, A, B)),
+				searching(
+						"a text in the name and another in the description",
+						"name[contains]=shoes&description[contains]=road",
+						firstWithAll(DEFAULT_SIZE, A)),
 				searching(
 						"a price in a single currency",
 						"priceAmount[lte]=50.00&priceCurrency[eq]=EUR",
@@ -341,6 +361,11 @@ class SearchProductsEndToEndTest extends AbstractEndToEndTest {
 						searchWithInvalidValue("criteria.filter.operator-unsupported", "name[in]",
 								"name[in] must be one of [EQ, CONTAINS], but was IN")),
 				rejecting(
+						"an operator that the description does not support",
+						"description[eq]=Tent",
+						searchWithInvalidValue("criteria.filter.operator-unsupported", "description[eq]",
+								"description[eq] must be one of [CONTAINS], but was EQ")),
+				rejecting(
 						"an operator that the amount of the price does not support",
 						"priceAmount[ne]=50.00",
 						searchWithInvalidValue("criteria.filter.operator-unsupported", "priceAmount[ne]",
@@ -386,6 +411,11 @@ class SearchProductsEndToEndTest extends AbstractEndToEndTest {
 						"name[contains]=",
 						searchWithInvalidValue("value.blank", "name[contains]",
 								"name[contains] must not be blank")),
+				rejecting(
+						"a blank description",
+						"description[contains]=",
+						searchWithInvalidValue("value.blank", "description[contains]",
+								"description[contains] must not be blank")),
 				rejecting(
 						"an amount that is not a decimal",
 						"priceAmount[lt]=cheap",
@@ -478,11 +508,11 @@ class SearchProductsEndToEndTest extends AbstractEndToEndTest {
 	}
 
 	/** A product with the values that the searches filter and sort by. */
-	private static Product product(int number, String name, String amount, String currency, ProductStatus status,
-			Instant createdAt, Instant updatedAt) {
+	private static Product product(int number, String name, String description, String amount, String currency,
+			ProductStatus status, Instant createdAt, Instant updatedAt) {
 		return ProductMother.withSearchFields(ProductIdMother.numbered(number), ProductNameMother.withValue(name),
-				PriceMother.of(amount, Currency.getInstance(currency)), status, CreatedAtMother.at(createdAt),
-				UpdatedAtMother.at(updatedAt));
+				DescriptionMother.withValue(description), PriceMother.of(amount, Currency.getInstance(currency)),
+				status, CreatedAtMother.at(createdAt), UpdatedAtMother.at(updatedAt));
 	}
 
 	private static Arguments rejecting(String scenario, String query, ProblemDetail expected) {

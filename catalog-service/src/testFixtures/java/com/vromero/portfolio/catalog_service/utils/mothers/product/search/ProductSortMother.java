@@ -36,6 +36,11 @@ public final class ProductSortMother {
 		return Sort.of("id", SortDirection.ASC);
 	}
 
+	/** By description, which cannot be sorted by. */
+	public static Sort byDescription() {
+		return Sort.of("description", SortDirection.ASC);
+	}
+
 	/** By the currency of the price, which cannot be sorted by. */
 	public static Sort byPriceCurrency() {
 		return Sort.of("priceCurrency", SortDirection.ASC);

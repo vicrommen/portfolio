@@ -28,12 +28,16 @@ public final class ProductSearchableFieldsMother {
 	private ProductSearchableFieldsMother() {
 	}
 
-	/** Every part of a product that the read port can search, with every operator that suits it, sortable. */
+	/**
+	 * Every part of a product that the read port can search, with every operator that suits it, sortable
+	 * except the description, a long text that is only searched by a part of it.
+	 */
 	public static SearchableFields everyField() {
 		return SearchableFields.of(
 				SearchableField.filterable("id", ValueParser.uuid(ProductId::of), EQ, NE, IN, NIN).andSortable(),
 				SearchableField.filterable("name", (name, text) -> text, EQ, NE, CONTAINS, IN, NIN).andSortable()
 						.ignoringCase(),
+				SearchableField.filterable("description", (name, text) -> text, CONTAINS).ignoringCase(),
 				SearchableField.filterable("priceAmount", ValueParser.decimal(), EQ, NE, GT, GTE, LT, LTE, IN, NIN,
 						BETWEEN).andSortable(),
 				SearchableField.filterable("priceCurrency", ValueParser.currency(), EQ, NE, IN, NIN).andSortable(),

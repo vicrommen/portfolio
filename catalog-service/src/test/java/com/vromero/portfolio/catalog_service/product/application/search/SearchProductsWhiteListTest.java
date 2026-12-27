@@ -22,8 +22,10 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.vromero.portfolio.catalog_service.product.domain.status.ProductStatus;
+import com.vromero.portfolio.catalog_service.utils.assertions.product.DescriptionAssertions;
 import com.vromero.portfolio.catalog_service.utils.assertions.product.ProductIdAssertions;
 import com.vromero.portfolio.catalog_service.utils.assertions.product.ProductNameAssertions;
+import com.vromero.portfolio.catalog_service.utils.mothers.product.DescriptionMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductIdMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductNameMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.search.ProductFilterMother;
@@ -55,11 +57,15 @@ class SearchProductsWhiteListTest {
 	private static Stream<Arguments> acceptedFilters() {
 		UUID id = ProductIdMother.validValue();
 		String text = ProductNameMother.validValue();
+		String description = DescriptionMother.validValue();
 		List<Instant> moments = List.of(InstantMother.past(), InstantMother.future());
 		return Stream.of(
 				argumentSet("id", ProductFilterMother.byId(FilterOperator.EQ, id), List.of(id), false),
 				argumentSet("part of a name, ignoring case",
 						ProductFilterMother.byNames(FilterOperator.CONTAINS, List.of(text)), List.of(text), true),
+				argumentSet("part of a description, ignoring case",
+						ProductFilterMother.byDescription(FilterOperator.CONTAINS, description), List.of(description),
+						true),
 				argumentSet("price range that starts at zero",
 						ProductFilterMother.byPriceAmounts(FilterOperator.BETWEEN, List.of("0", "12.50")),
 						List.of(new BigDecimal("0"), new BigDecimal("12.50")), false),
@@ -95,6 +101,9 @@ class SearchProductsWhiteListTest {
 				argumentSet("blank name",
 						ProductFilterMother.byNames(FilterOperator.CONTAINS, List.of(ProductNameMother.blankValue())),
 						rejection(ProductNameAssertions::assertRejectedAsBlank)),
+				argumentSet("blank description",
+						ProductFilterMother.byDescription(FilterOperator.CONTAINS, DescriptionMother.blankValue()),
+						rejection(DescriptionAssertions::assertRejectedAsBlank)),
 				argumentSet("amount that is not a decimal",
 						ProductFilterMother.byPriceAmounts(FilterOperator.LT, List.of("cheap")),
 						rejection(cause -> ValueParserAssertions.assertRejectedAsMalformedDecimal("priceAmount",
@@ -131,6 +140,9 @@ class SearchProductsWhiteListTest {
 				argumentSet("name",
 						ProductFilterMother.byNames(FilterOperator.IN, List.of(ProductNameMother.validValue())),
 						"[EQ, CONTAINS]"),
+				argumentSet("description",
+						ProductFilterMother.byDescription(FilterOperator.EQ, DescriptionMother.validValue()),
+						"[CONTAINS]"),
 				argumentSet("price amount", ProductFilterMother.byPriceAmounts(FilterOperator.IN, List.of("12.50")),
 						"[EQ, GT, GTE, LT, LTE, BETWEEN]"),
 				argumentSet("price currency",
@@ -175,7 +187,8 @@ class SearchProductsWhiteListTest {
 	}
 
 	private static Stream<Sort> unsupportedSorts() {
-		return Stream.of(ProductSortMother.byId(), ProductSortMother.byPriceCurrency(), ProductSortMother.byStatus());
+		return Stream.of(ProductSortMother.byId(), ProductSortMother.byDescription(),
+				ProductSortMother.byPriceCurrency(), ProductSortMother.byStatus());
 	}
 
 	@Test

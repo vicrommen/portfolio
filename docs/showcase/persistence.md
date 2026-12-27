@@ -53,6 +53,7 @@ The database schema is created and changed only by versioned Flyway migrations, 
 ### Where it is used
 
 - [order-service/src/main/resources/db/migration/](../../order-service/src/main/resources/db/migration): migrations.
+- [catalog-service/src/main/resources/db/migration/V20261227_0953__create_products.sql](../../catalog-service/src/main/resources/db/migration/V20261227_0953__create_products.sql): the indexes of the searches of products by name, description, price and status.
 - [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/](../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox): a migration of the shared kernel, for the table of the [transactional outbox](distributed-systems.md#transactional-outbox).
 - [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): the locations of the migrations, `ddl-auto: validate` and `out-of-order: false`.
 
@@ -63,6 +64,7 @@ The database schema is created and changed only by versioned Flyway migrations, 
 - Migrations of the shared kernel: a feature of the shared kernel that needs a table ships its migration in `db/shared-kernel/<feature>`, never in `db/migration`, so a microservice only gets the table when it lists that folder in `spring.flyway.locations`, next to its own. Its migrations are applied and recorded in the history of the microservice, in version order with its own.
 - Validation: `spring.jpa.hibernate.ddl-auto: validate` makes Hibernate check the entities against the migrated schema at startup.
 - Indexes follow the queries: the orders of a customer by creation date, with the id as the last sort criterion, are served by `orders_customer_id_created_at_idx`.
+- Searches for a text inside the name or the description of a product, ignoring case (`lower(name) like '%shoes%'`), are served in catalog-service by trigram indexes (`pg_trgm`, `products_lower_name_trgm_idx` and `products_lower_description_trgm_idx`), since a B-tree cannot find a text in the middle of a value. They help from three characters on: a shorter text has no trigram to look for.
 
 ### How to verify
 

@@ -23,6 +23,7 @@ import com.vromero.portfolio.catalog_service.product.domain.ProductQueryReposito
 import com.vromero.portfolio.catalog_service.product.domain.ProductRepository;
 import com.vromero.portfolio.catalog_service.product.domain.status.ProductStatus;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.CreatedAtMother;
+import com.vromero.portfolio.catalog_service.utils.mothers.product.DescriptionMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.PriceMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductIdMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductMother;
@@ -141,6 +142,19 @@ class PostgreSqlProductQueryRepositoryIntegrationTest extends AbstractIntegratio
 		// Then only the products with the expected names are found
 		assertThat(page.items()).extracting(product -> product.name().value())
 				.containsExactlyInAnyOrderElementsOf(split(expected));
+	}
+
+	@Test
+	void filtersByAPartOfTheDescriptionIgnoringCase() {
+		// Given stored products with different descriptions
+		Product trail = storeWithDescription("Grip for mountain trails");
+		storeWithDescription("For road and track");
+
+		// When they are filtered by a text in the middle of a description, in another case
+		Page<Product> page = search(ProductFilterMother.byDescription(FilterOperator.CONTAINS, "MOUNTAIN"));
+
+		// Then only the product whose description contains it is found
+		assertThat(page.items()).extracting(Product::id).containsExactly(trail.id());
 	}
 
 	@ParameterizedTest
@@ -334,6 +348,10 @@ class PostgreSqlProductQueryRepositoryIntegrationTest extends AbstractIntegratio
 
 	private Product storeWithName(String name) {
 		return store(ProductMother.withName(ProductMother.random(), ProductNameMother.withValue(name)));
+	}
+
+	private Product storeWithDescription(String description) {
+		return store(ProductMother.withDescription(ProductMother.random(), DescriptionMother.withValue(description)));
 	}
 
 	private Product storeWithPrice(String amount, Currency currency) {

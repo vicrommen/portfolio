@@ -34,9 +34,9 @@ public final class ProductMother {
 	}
 
 	/** A stored product with the given values that searches filter and sort by. */
-	public static Product withSearchFields(ProductId id, ProductName name, Price price, ProductStatus status,
-			CreatedAt createdAt, UpdatedAt updatedAt) {
-		return new Product(id, name, DescriptionMother.random(), price, status, createdAt, updatedAt,
+	public static Product withSearchFields(ProductId id, ProductName name, Description description, Price price,
+			ProductStatus status, CreatedAt createdAt, UpdatedAt updatedAt) {
+		return new Product(id, name, description, price, status, createdAt, updatedAt,
 				VersionMother.stored());
 	}
 

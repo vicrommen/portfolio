@@ -21,6 +21,10 @@ public final class DescriptionMother {
 		return Description.of("Running shoes with extra grip for mountain trails");
 	}
 
+	public static Description withValue(String value) {
+		return Description.of(value);
+	}
+
 	public static String validValue() {
 		return "Light running shoes for road and track";
 	}

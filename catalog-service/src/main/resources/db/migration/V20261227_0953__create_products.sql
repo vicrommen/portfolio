@@ -18,3 +18,26 @@ CREATE TABLE products (
     updated_at     TIMESTAMPTZ    NOT NULL,
     version        BIGINT         NOT NULL
 );
+
+-- The indexes follow the searches of the catalog. The id is always the last sort criterion (ADR-0063), so
+-- it is the last column of those that also serve sorted pages.
+
+-- Names that contain a text, ignoring case: lower(name) like '%text%'. A B-tree cannot find a text in the
+-- middle of a value; a trigram index can, for texts of three characters or more. pg_trgm is a trusted
+-- extension: the owner of the database can create it without being a superuser.
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE INDEX products_lower_name_trgm_idx ON products USING gin (lower(name) gin_trgm_ops);
+
+-- Descriptions that contain a text, ignoring case, like the names. They have no B-tree: a description can
+-- be larger than the largest entry a B-tree admits (about 2700 bytes), and storing it would fail.
+CREATE INDEX products_lower_description_trgm_idx ON products USING gin (lower(description) gin_trgm_ops);
+
+-- Products sorted by name.
+CREATE INDEX products_name_idx ON products (name, id);
+
+-- Products in a range of prices, and sorted by price.
+CREATE INDEX products_price_amount_idx ON products (price_amount, id);
+
+-- Products in a status, by id, the order of a search without sorts.
+CREATE INDEX products_status_idx ON products (status, id);

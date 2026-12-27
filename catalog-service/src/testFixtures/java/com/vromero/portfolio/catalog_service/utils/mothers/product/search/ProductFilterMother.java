@@ -32,6 +32,11 @@ public final class ProductFilterMother {
 		return Filter.of("name", operator, texts);
 	}
 
+	/** The description compared with the given text, with the given operator. */
+	public static Filter byDescription(FilterOperator operator, String text) {
+		return Filter.of("description", operator, text);
+	}
+
 	/** The amount of the price compared with the given amounts, with the given operator. */
 	public static Filter byPriceAmounts(FilterOperator operator, List<String> amounts) {
 		return Filter.of("priceAmount", operator, amounts);
