@@ -2,12 +2,15 @@ package com.vromero.portfolio.shared_kernel.domain.criteria;
 
 import static com.vromero.portfolio.shared_kernel.utils.assertions.IdAssertions.assertRejectedAsNotVersion4;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.NumbersAssertions.assertRejectedAsTooSmall;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValueParserAssertions.assertRejectedAsInvalidCurrency;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValueParserAssertions.assertRejectedAsMalformedDecimal;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValueParserAssertions.assertRejectedAsMalformedInstant;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValueParserAssertions.assertRejectedAsMalformedInteger;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValueParserAssertions.assertRejectedAsMalformedUuid;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.criteria.ValueParserAssertions.assertRejectedAsUnknown;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -103,6 +106,41 @@ class ValueParserTest {
 		// Then it is rejected by the value object, named after it
 		assertRejectedAsTooSmall("sampleUnits", 0, -1,
 				() -> ValueParser.integer(SampleUnits::new).parse(FIELD, "-1"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "12.50", "12", "0", "-0.01" })
+	void returnsADecimal(String text) {
+		// When the text of a decimal in plain notation is parsed
+		Object value = ValueParser.decimal().parse(FIELD, text);
+
+		// Then it returns the decimal
+		assertThat(value).isEqualTo(new BigDecimal(text));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "cheap", "", " 12.50", "12,50", "12.", ".5", "+12", "1E+9", "1e1000000000" })
+	void rejectsATextThatIsNotADecimalInPlainNotationNamedAfterTheField(String text) {
+		// When a text that is not a decimal, or has an exponent, is parsed
+		// Then it is rejected as malformed, named after the field
+		assertRejectedAsMalformedDecimal(FIELD, text, () -> ValueParser.decimal().parse(FIELD, text));
+	}
+
+	@Test
+	void returnsTheCodeOfACurrency() {
+		// When the code of a currency is parsed
+		Object value = ValueParser.currency().parse(FIELD, "EUR");
+
+		// Then it returns the code
+		assertThat(value).isEqualTo("EUR");
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = { "ZZZ", "eur", "euro", "" })
+	void rejectsATextThatIsNotTheCodeOfACurrencyNamedAfterTheField(String text) {
+		// When a text that is not exactly the code of a currency is parsed
+		// Then it is rejected, named after the field
+		assertRejectedAsInvalidCurrency(FIELD, text, () -> ValueParser.currency().parse(FIELD, text));
 	}
 
 	@Test

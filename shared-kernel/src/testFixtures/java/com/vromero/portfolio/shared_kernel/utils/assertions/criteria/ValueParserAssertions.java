@@ -4,6 +4,8 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.shared_kernel.domain.criteria.ValueParser;
 import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
+import com.vromero.portfolio.shared_kernel.domain.money.InvalidCurrencyException;
+import com.vromero.portfolio.shared_kernel.domain.number.InvalidDecimalException;
 import com.vromero.portfolio.shared_kernel.domain.number.InvalidIntegerException;
 import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 import com.vromero.portfolio.shared_kernel.utils.assertions.EnumsAssertions;
@@ -31,6 +33,16 @@ public final class ValueParserAssertions {
 	public static void assertRejectedAsMalformedInteger(String name, String text, ThrowingCallable parsing) {
 		ValueObjectAssertions.assertRejected(InvalidIntegerException.class, InvalidIntegerException.CODE, name,
 				name + " must be an integer between -2147483648 and 2147483647, but was " + text, parsing);
+	}
+
+	public static void assertRejectedAsMalformedDecimal(String name, String text, ThrowingCallable parsing) {
+		ValueObjectAssertions.assertRejected(InvalidDecimalException.class, InvalidDecimalException.CODE, name,
+				name + " must be a decimal in plain notation, such as 12.50, but was " + text, parsing);
+	}
+
+	public static void assertRejectedAsInvalidCurrency(String name, String text, ThrowingCallable parsing) {
+		ValueObjectAssertions.assertRejected(InvalidCurrencyException.class, InvalidCurrencyException.CODE, name,
+				name + " must be an ISO 4217 currency code, such as EUR, but was " + text, parsing);
 	}
 
 	/** {@code allowed} is written as the list prints it, for example {@code [ASC, DESC]}. */

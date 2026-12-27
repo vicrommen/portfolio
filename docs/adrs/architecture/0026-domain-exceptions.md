@@ -33,6 +33,8 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `UnknownValueException`              | shared kernel | `value.unknown`                                 |
   | `InvalidInstantException`            | shared kernel | `value.invalid-instant`                         |
   | `InvalidIntegerException`            | shared kernel | `value.invalid-integer`                         |
+  | `InvalidDecimalException`            | shared kernel | `value.invalid-decimal`                         |
+  | `InvalidCurrencyException`           | shared kernel | `value.invalid-currency`                        |
   | `NegativePageException`              | shared kernel | `criteria.page.negative`                        |
   | `PageSizeOutOfRangeException`        | shared kernel | `criteria.size.out-of-range`                    |
   | `WrongNumberOfFilterValuesException` | shared kernel | `criteria.filter.values-count`                  |

@@ -1,6 +1,7 @@
 package com.vromero.portfolio.catalog_service.utils.mothers.product;
 
 import java.math.BigDecimal;
+import java.util.Currency;
 
 import com.vromero.portfolio.catalog_service.product.domain.price.Price;
 import com.vromero.portfolio.shared_kernel.utils.mothers.MoneyMother;
@@ -17,6 +18,10 @@ public final class PriceMother {
 	/** 19.99 EUR, other than {@link #random()}. */
 	public static Price other() {
 		return Price.of(new BigDecimal("19.99"), MoneyMother.euro());
+	}
+
+	public static Price of(String amount, Currency currency) {
+		return Price.of(new BigDecimal(amount), currency);
 	}
 
 	/** 12.50 EUR. */

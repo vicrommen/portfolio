@@ -1,17 +1,22 @@
 package com.vromero.portfolio.shared_kernel.domain.criteria;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.Arrays;
+import java.util.Currency;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import com.vromero.portfolio.shared_kernel.domain.UnknownValueException;
 import com.vromero.portfolio.shared_kernel.domain.Value;
 import com.vromero.portfolio.shared_kernel.domain.id.InvalidUuidException;
+import com.vromero.portfolio.shared_kernel.domain.money.InvalidCurrencyException;
+import com.vromero.portfolio.shared_kernel.domain.number.InvalidDecimalException;
 import com.vromero.portfolio.shared_kernel.domain.number.InvalidIntegerException;
 import com.vromero.portfolio.shared_kernel.domain.time.InvalidInstantException;
 
@@ -78,6 +83,37 @@ public interface ValueParser {
 				throw new InvalidIntegerException(name, text);
 			}
 			return valueObject.apply(integer).value();
+		};
+	}
+
+	/**
+	 * Reads the text as a decimal in plain notation, such as {@code 12.50}, for the amount of a
+	 * {@link com.vromero.portfolio.shared_kernel.domain.money.Money}. No value object validates it: an
+	 * amount is only valid or not together with its currency, which is another field.
+	 * <p>
+	 * An exponent ({@code 1E+9}) is rejected, so that a short text cannot stand for a huge number.
+	 */
+	static ValueParser decimal() {
+		Pattern plainNotation = Pattern.compile("-?[0-9]+(\\.[0-9]+)?");
+		return (name, text) -> {
+			if (!plainNotation.matcher(text).matches()) {
+				throw new InvalidDecimalException(name, text);
+			}
+			return new BigDecimal(text);
+		};
+	}
+
+	/**
+	 * Reads the text as the ISO 4217 code of a currency, such as {@code EUR}, and returns the code, as
+	 * entities store it.
+	 */
+	static ValueParser currency() {
+		return (name, text) -> {
+			try {
+				return Currency.getInstance(text).getCurrencyCode();
+			} catch (IllegalArgumentException unknown) {
+				throw new InvalidCurrencyException(name, text);
+			}
 		};
 	}
 
