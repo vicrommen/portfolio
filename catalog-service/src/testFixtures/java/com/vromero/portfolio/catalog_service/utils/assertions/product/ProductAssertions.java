@@ -177,6 +177,22 @@ public final class ProductAssertions {
 		ValueObjectAssertions.assertNotEquals(unexpected, actual);
 	}
 
+	/**
+	 * Both products have every part equal, including the version. Products are equal by id, so
+	 * {@link #assertSameProduct} does not compare their state; this does, for example, to check that a
+	 * product is rebuilt from persistence as it was stored.
+	 */
+	public static void assertSameState(Product expected, Product actual) {
+		assertThat(actual.id()).isEqualTo(expected.id());
+		assertThat(actual.name()).isEqualTo(expected.name());
+		assertThat(actual.description()).isEqualTo(expected.description());
+		assertThat(actual.price()).isEqualTo(expected.price());
+		assertThat(actual.status()).isEqualTo(expected.status());
+		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
+		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt());
+		assertThat(actual.version()).isEqualTo(expected.version());
+	}
+
 	public static void assertRejectedAsMissing(String part, ThrowingCallable creation) {
 		ValidationsAssertions.assertRejectedAsNull(part, creation);
 	}
