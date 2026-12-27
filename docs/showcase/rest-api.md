@@ -21,6 +21,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
 | Create a product | `POST /api/v1/products` | `201` with `Location` and `ETag` |
 | Get a product | `GET /api/v1/products/{id}` | `200` with `ETag`, or `304` with `If-None-Match` |
 | Search products | `GET /api/v1/products?name[contains]=shoes&priceCurrency[eq]=EUR&sort=priceAmount` | `200` with a page of products, without `ETag` |
+| Update a product, only the members that are sent | `PATCH /api/v1/products/{id}` with `If-Match` | `200` with the new `ETag` |
 | Discontinue a product | `POST /api/v1/products/{id}/discontinue` with `If-Match` | `200` with the new `ETag` |
 | Make a discontinued product available again | `POST /api/v1/products/{id}/enable` with `If-Match` | `200` with the new `ETag` |
 

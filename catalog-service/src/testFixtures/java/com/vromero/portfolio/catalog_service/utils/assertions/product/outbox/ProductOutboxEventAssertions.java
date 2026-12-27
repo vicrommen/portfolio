@@ -51,6 +51,17 @@ public final class ProductOutboxEventAssertions {
 	}
 
 	/**
+	 * The only event added to the outbox, from the events the product had before to the ones it has now,
+	 * records that its data changed ({@link #assertUpdated}).
+	 */
+	public static void assertPublishedAsUpdated(Product expected, List<OutboxEventEntity> before,
+			List<OutboxEventEntity> actual) {
+		List<OutboxEventEntity> added = added(before, actual);
+		assertThat(added).hasSize(1);
+		assertUpdated(expected, added.getFirst());
+	}
+
+	/**
 	 * The event records that the data of the product changed: a {@code product.updated.v1} event of the
 	 * product, that happened when it was last updated, and whose payload carries its id and its new name,
 	 * description and price.

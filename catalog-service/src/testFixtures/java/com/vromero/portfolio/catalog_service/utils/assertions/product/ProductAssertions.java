@@ -92,6 +92,22 @@ public final class ProductAssertions {
 		assertThat(updated.createdAt()).isEqualTo(original.createdAt());
 	}
 
+	/**
+	 * The product is the original one as stored once updated: with the given data, at its next version,
+	 * updated later, and with every other part as in the original product.
+	 */
+	public static void assertStoredAsUpdated(Product original, ProductName name, Description description,
+			Price price, Product actual) {
+		assertThat(actual.name()).isEqualTo(name);
+		assertThat(actual.description()).isEqualTo(description);
+		assertThat(actual.price()).isEqualTo(price);
+		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
+		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.status()).isEqualTo(original.status());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+	}
+
 	/** The result is a change whose event records that the product was updated, with its new data. */
 	public static void assertUpdatedEvent(Result<Product, ProductEvent> actual) {
 		Product product = actual.value();
