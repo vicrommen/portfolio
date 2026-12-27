@@ -82,6 +82,26 @@ class NumbersTest {
 		assertRejectedAsZero("sample", () -> Numbers.requireNotZero(ValueUtils.of("sample", 0)));
 	}
 
+	@Test
+	void acceptsAnAmountOtherThanZero() {
+		// Given an amount other than zero
+		SampleAmount money = new SampleAmount(MoneyMother.negativeAmount(), MoneyMother.euro());
+
+		// When it is required not to be zero
+		// Then it is accepted
+		assertThatNoException().isThrownBy(() -> Numbers.requireNotZero(money));
+	}
+
+	@Test
+	void rejectsAnAmountOfZero() {
+		// Given an amount of zero
+		SampleAmount money = new SampleAmount(MoneyMother.zero(), MoneyMother.euro());
+
+		// When it is required not to be zero
+		// Then it is rejected, named after the amount
+		assertRejectedAsZero("sampleAmount", () -> Numbers.requireNotZero(money));
+	}
+
 	@ValueObjectName("sampleAmount")
 	private static final class SampleAmount extends Money {
 

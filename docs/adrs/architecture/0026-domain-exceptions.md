@@ -44,7 +44,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `BusinessRuleViolationException`     | shared kernel | (none: base class, codes are set by subclasses) |
   | `InvalidPostalCodeException`         | order-service | `value.invalid-postal-code`                     |
   | `UnsupportedCountryException`        | order-service | `value.unsupported-country`                     |
-  | `UpdatedBeforeCreatedException`      | order-service, inventory-service | `value.updated-before-created`                  |
+  | `UpdatedBeforeCreatedException`      | order-service, inventory-service, catalog-service | `value.updated-before-created`                  |
   | `ConflictingOrderLinesException`     | order-service | `value.conflicting-lines`                       |
   | `OrderTotalMismatchException`        | order-service | `value.total-mismatch`                          |
   | `OrderStatusNotAllowedException`     | order-service | `order.status-not-allowed`                      |

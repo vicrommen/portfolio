@@ -47,6 +47,17 @@ public final class Numbers {
 	}
 
 	/**
+	 * Rejects the amount if it is zero, reading its name and amount from the amount itself.
+	 *
+	 * @throws ZeroValueException if the amount is zero
+	 */
+	public static void requireNotZero(Money money) {
+		if (money.amount().signum() == 0) {
+			throw new ZeroValueException(money.name());
+		}
+	}
+
+	/**
 	 * Rejects the value if its number is zero, reading its name and number from the value itself.
 	 *
 	 * @throws ZeroValueException if the number is zero
