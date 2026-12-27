@@ -5,8 +5,8 @@
  * ports (interfaces) the domain needs from the outside world, such as repositories. It does not
  * depend on the application or infrastructure layers, nor on any framework.
  * <p>
- * This package holds only the aggregate root and its identifier. The parts of the aggregate live in
- * one subpackage per business concept ({@code detail}, {@code price}, {@code status} and
+ * This package holds only the aggregate root, its identifier and its repositories. The parts of the
+ * aggregate live in one subpackage per business concept ({@code detail}, {@code price}, {@code status} and
  * {@code timestamp}), and its domain events in {@code event} (ADR-0015).
  */
 package com.vromero.portfolio.catalog_service.product.domain;
