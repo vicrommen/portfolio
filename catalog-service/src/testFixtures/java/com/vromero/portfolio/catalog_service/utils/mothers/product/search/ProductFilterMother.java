@@ -2,6 +2,7 @@ package com.vromero.portfolio.catalog_service.utils.mothers.product.search;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import com.vromero.portfolio.catalog_service.product.domain.ProductId;
 import com.vromero.portfolio.catalog_service.product.domain.status.ProductStatus;
@@ -19,6 +20,11 @@ public final class ProductFilterMother {
 	/** The id compared with the given ids, with the given operator. */
 	public static Filter byIds(FilterOperator operator, List<ProductId> ids) {
 		return Filter.of("id", operator, ids.stream().map(ProductId::toString).toList());
+	}
+
+	/** The id compared with the given UUID, valid or not, with the given operator. */
+	public static Filter byId(FilterOperator operator, UUID id) {
+		return Filter.of("id", operator, id.toString());
 	}
 
 	/** The name compared with the given texts, with the given operator. */
@@ -49,6 +55,11 @@ public final class ProductFilterMother {
 	/** The update moment compared with the given instants, with the given operator. */
 	public static Filter byUpdateMoments(FilterOperator operator, List<Instant> moments) {
 		return Filter.of("updatedAt", operator, moments.stream().map(Instant::toString).toList());
+	}
+
+	/** A filter on a part of the product that cannot be searched. */
+	public static Filter byNonSearchableField() {
+		return Filter.of("version", FilterOperator.EQ, "0");
 	}
 
 }
