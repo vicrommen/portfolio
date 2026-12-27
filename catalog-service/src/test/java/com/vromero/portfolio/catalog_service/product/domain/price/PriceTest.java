@@ -9,6 +9,7 @@ import static com.vromero.portfolio.catalog_service.utils.assertions.product.Pri
 import static com.vromero.portfolio.catalog_service.utils.assertions.product.PriceAssertions.assertRejectedAsZero;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -86,6 +87,75 @@ class PriceTest {
 		// When a Price is created without a currency
 		// Then it is rejected as null
 		assertRejectedAsNullCurrency(() -> Price.of(MoneyMother.validAmount(), null));
+	}
+
+	@Test
+	void withAnotherAmountKeepsTheCurrency() {
+		// Given a price of 50 euros
+		Price price = PriceMother.of("50.00", MoneyMother.euro());
+
+		// When only its amount changes
+		Price changed = price.with(Optional.of(new BigDecimal("60.00")), Optional.empty());
+
+		// Then it is the new amount, still in euros
+		assertHasAmount("60.00", MoneyMother.euro(), changed);
+	}
+
+	@Test
+	void withAnotherCurrencyKeepsTheAmountWithoutConvertingIt() {
+		// Given a price of 50 euros
+		Price price = PriceMother.of("50.00", MoneyMother.euro());
+
+		// When only its currency changes
+		Price changed = price.with(Optional.empty(), Optional.of(MoneyMother.yen()));
+
+		// Then it is the same amount in the new currency, with the decimals that currency uses
+		assertHasAmount("50", MoneyMother.yen(), changed);
+	}
+
+	@Test
+	void withAnotherAmountAndCurrencyChangesBoth() {
+		// Given a price in euros
+		Price price = PriceMother.of("50.00", MoneyMother.euro());
+
+		// When its amount and its currency change
+		Price changed = price.with(Optional.of(new BigDecimal("8000")), Optional.of(MoneyMother.yen()));
+
+		// Then it has both
+		assertHasAmount("8000", MoneyMother.yen(), changed);
+	}
+
+	@Test
+	void withNothingNewIsTheSamePrice() {
+		// Given a price
+		Price price = PriceMother.random();
+
+		// When neither its amount nor its currency change
+		Price unchanged = price.with(Optional.empty(), Optional.empty());
+
+		// Then it is an equal price
+		assertEquals(price, unchanged);
+	}
+
+	@Test
+	void rejectsACurrencyThatDoesNotAllowTheDecimalsOfTheAmount() {
+		// Given a price of 12.50 euros
+		Price price = PriceMother.of("12.50", MoneyMother.euro());
+
+		// When its currency changes to one without decimals
+		// Then it is rejected instead of rounded
+		assertRejectedAsTooManyDecimals(0, MoneyMother.yen(), price.amount(),
+				() -> price.with(Optional.empty(), Optional.of(MoneyMother.yen())));
+	}
+
+	@Test
+	void rejectsAnotherAmountOfZero() {
+		// Given a price
+		Price price = PriceMother.random();
+
+		// When its amount changes to zero
+		// Then it is rejected
+		assertRejectedAsZero(() -> price.with(Optional.of(MoneyMother.zero()), Optional.empty()));
 	}
 
 }

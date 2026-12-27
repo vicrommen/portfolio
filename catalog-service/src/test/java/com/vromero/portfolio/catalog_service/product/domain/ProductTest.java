@@ -17,7 +17,9 @@ import static com.vromero.portfolio.catalog_service.utils.assertions.product.Pro
 import static com.vromero.portfolio.catalog_service.utils.assertions.product.ProductAssertions.assertUpdated;
 import static com.vromero.portfolio.catalog_service.utils.assertions.product.ProductAssertions.assertUpdatedEvent;
 
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +38,7 @@ import com.vromero.portfolio.catalog_service.utils.mothers.product.UpdatedAtMoth
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.MoneyMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 
 class ProductTest {
@@ -104,7 +107,7 @@ class ProductTest {
 	}
 
 	@Test
-	void updateReplacesTheData() {
+	void updateChangesAllTheData() {
 		// Given a product, other data for it, and the version a client read before it was changed again
 		Product product = ProductMother.random();
 		ProductName name = ProductNameMother.other();
@@ -113,7 +116,8 @@ class ProductTest {
 		Version expectedVersion = VersionMother.outdated();
 
 		// When the client updates it with that data
-		Result<Product, ProductEvent> result = product.update(expectedVersion, name, description, price, clock);
+		Result<Product, ProductEvent> result = product.update(expectedVersion, Optional.of(name),
+				Optional.of(description), Optional.of(price.amount()), Optional.of(price.currency()), clock);
 
 		// Then it has the new data, updated now, with the version the client read, and keeps everything else
 		assertUpdated(product, expectedVersion, name, description, price, InstantMother.now(), result);
@@ -125,11 +129,11 @@ class ProductTest {
 		Product product = ProductMother.random();
 		ProductName name = ProductNameMother.other();
 
-		// When it is updated with that name and the rest of its data
-		Result<Product, ProductEvent> result = product.update(product.version(), name, product.description(), product.price(),
-				clock);
+		// When it is updated with only that name
+		Result<Product, ProductEvent> result = product.update(product.version(), Optional.of(name),
+				Optional.empty(), Optional.empty(), Optional.empty(), clock);
 
-		// Then only the name changes
+		// Then only the name changes, and the rest of its data is kept
 		assertUpdated(product, product.version(), name, product.description(), product.price(), InstantMother.now(),
 				result);
 	}
@@ -140,28 +144,42 @@ class ProductTest {
 		Product product = ProductMother.random();
 		Description description = DescriptionMother.other();
 
-		// When it is updated with that description and the rest of its data
-		Result<Product, ProductEvent> result = product.update(product.version(), product.name(), description, product.price(),
-				clock);
+		// When it is updated with only that description
+		Result<Product, ProductEvent> result = product.update(product.version(), Optional.empty(),
+				Optional.of(description), Optional.empty(), Optional.empty(), clock);
 
-		// Then only the description changes
+		// Then only the description changes, and the rest of its data is kept
 		assertUpdated(product, product.version(), product.name(), description, product.price(), InstantMother.now(),
 				result);
 	}
 
 	@Test
-	void updateChangesOnlyThePrice() {
-		// Given a product and another price
+	void updateChangesOnlyTheAmountOfThePrice() {
+		// Given a product and another amount
 		Product product = ProductMother.random();
-		Price price = PriceMother.other();
+		BigDecimal amount = PriceMother.other().amount();
 
-		// When it is updated with that price and the rest of its data
-		Result<Product, ProductEvent> result = product.update(product.version(), product.name(), product.description(), price,
-				clock);
+		// When it is updated with only that amount
+		Result<Product, ProductEvent> result = product.update(product.version(), Optional.empty(),
+				Optional.empty(), Optional.of(amount), Optional.empty(), clock);
 
-		// Then only the price changes
-		assertUpdated(product, product.version(), product.name(), product.description(), price, InstantMother.now(),
-				result);
+		// Then the price has the new amount in the same currency, and the rest of its data is kept
+		assertUpdated(product, product.version(), product.name(), product.description(),
+				Price.of(amount, product.price().currency()), InstantMother.now(), result);
+	}
+
+	@Test
+	void updateChangesOnlyTheCurrencyOfThePrice() {
+		// Given a product and another currency
+		Product product = ProductMother.withPrice(ProductMother.random(), PriceMother.of("50.00", MoneyMother.euro()));
+
+		// When it is updated with only that currency
+		Result<Product, ProductEvent> result = product.update(product.version(), Optional.empty(),
+				Optional.empty(), Optional.empty(), Optional.of(MoneyMother.yen()), clock);
+
+		// Then the price has the same amount in the new currency, and the rest of its data is kept
+		assertUpdated(product, product.version(), product.name(), product.description(),
+				PriceMother.of("50", MoneyMother.yen()), InstantMother.now(), result);
 	}
 
 	@Test
@@ -170,23 +188,24 @@ class ProductTest {
 		Product product = ProductMother.discontinued();
 
 		// When it is updated
-		Product updated = product.update(product.version(), ProductNameMother.other(), DescriptionMother.other(), PriceMother.other(),
-				clock).value();
+		Product updated = product.update(product.version(), Optional.of(ProductNameMother.other()),
+				Optional.of(DescriptionMother.other()), Optional.of(PriceMother.other().amount()),
+				Optional.of(PriceMother.other().currency()), clock).value();
 
 		// Then it is still discontinued
 		assertHasStatus(ProductStatus.DISCONTINUED, updated);
 	}
 
 	@Test
-	void updateEmitsProductUpdatedWithTheNewData() {
+	void updateEmitsProductUpdatedWithAllTheDataEvenIfOnlyAPartChanges() {
 		// Given a product
 		Product product = ProductMother.random();
 
-		// When it is updated
-		Result<Product, ProductEvent> result = product.update(product.version(), ProductNameMother.other(),
-				DescriptionMother.other(), PriceMother.other(), clock);
+		// When only its name is updated
+		Result<Product, ProductEvent> result = product.update(product.version(),
+				Optional.of(ProductNameMother.other()), Optional.empty(), Optional.empty(), Optional.empty(), clock);
 
-		// Then the change is recorded by a ProductUpdated event with the new data
+		// Then the change is recorded by a ProductUpdated event with the new name and the data that was kept
 		assertUpdatedEvent(result);
 	}
 
@@ -196,7 +215,9 @@ class ProductTest {
 		Product product = ProductMother.random();
 
 		// When it is updated
-		product.update(product.version(), ProductNameMother.other(), DescriptionMother.other(), PriceMother.other(), clock);
+		product.update(product.version(), Optional.of(ProductNameMother.other()),
+				Optional.of(DescriptionMother.other()), Optional.of(PriceMother.other().amount()),
+				Optional.of(PriceMother.other().currency()), clock);
 
 		// Then the original keeps its data
 		assertHasData(ProductNameMother.random(), DescriptionMother.random(), PriceMother.random(), product);
@@ -208,8 +229,22 @@ class ProductTest {
 		Product product = ProductMother.random();
 
 		// When it is updated with the data it already has, even based on an outdated read
-		Result<Product, ProductEvent> result = product.update(VersionMother.outdated(), product.name(),
-				product.description(), product.price(), clock);
+		Result<Product, ProductEvent> result = product.update(VersionMother.outdated(),
+				Optional.of(product.name()), Optional.of(product.description()),
+				Optional.of(product.price().amount()), Optional.of(product.price().currency()), clock);
+
+		// Then it is the same product, with its current version, and nothing is emitted
+		assertUnchanged(product, result);
+	}
+
+	@Test
+	void updateWithoutDataChangesNothing() {
+		// Given a product
+		Product product = ProductMother.random();
+
+		// When it is updated without any data, even based on an outdated read
+		Result<Product, ProductEvent> result = product.update(VersionMother.outdated(), Optional.empty(),
+				Optional.empty(), Optional.empty(), Optional.empty(), clock);
 
 		// Then it is the same product, with its current version, and nothing is emitted
 		assertUnchanged(product, result);
@@ -223,40 +258,8 @@ class ProductTest {
 		// When it is updated without version
 		// Then it is rejected
 		assertRejectedAsMissing("version",
-				() -> product.update(null, product.name(), product.description(), product.price(), clock));
-	}
-
-	@Test
-	void updateRejectsMissingName() {
-		// Given a product
-		Product product = ProductMother.random();
-
-		// When it is updated without name
-		// Then it is rejected
-		assertRejectedAsMissing("name",
-				() -> product.update(product.version(), null, product.description(), product.price(), clock));
-	}
-
-	@Test
-	void updateRejectsMissingDescription() {
-		// Given a product
-		Product product = ProductMother.random();
-
-		// When it is updated without description
-		// Then it is rejected
-		assertRejectedAsMissing("description",
-				() -> product.update(product.version(), product.name(), null, product.price(), clock));
-	}
-
-	@Test
-	void updateRejectsMissingPrice() {
-		// Given a product
-		Product product = ProductMother.random();
-
-		// When it is updated without price
-		// Then it is rejected
-		assertRejectedAsMissing("price",
-				() -> product.update(product.version(), product.name(), product.description(), null, clock));
+				() -> product.update(null, Optional.of(ProductNameMother.other()), Optional.empty(), Optional.empty(),
+						Optional.empty(), clock));
 	}
 
 	@Test

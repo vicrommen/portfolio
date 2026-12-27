@@ -3,6 +3,7 @@ package com.vromero.portfolio.catalog_service.product.application.update;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.Currency;
+import java.util.Optional;
 import java.util.UUID;
 
 import org.slf4j.Logger;
@@ -18,13 +19,12 @@ import com.vromero.portfolio.catalog_service.product.domain.ProductRepository;
 import com.vromero.portfolio.catalog_service.product.domain.detail.Description;
 import com.vromero.portfolio.catalog_service.product.domain.detail.ProductName;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductEvent;
-import com.vromero.portfolio.catalog_service.product.domain.price.Price;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 /**
- * Use case: the name, the description and the price of a product are replaced.
+ * Use case: the name, the description or the price of a product are changed, one or several at once.
  * <p>
  * A discontinued product can be updated too, and stays discontinued: its data can be brought up to date
  * before it is made available again, so it is never on sale with outdated data.
@@ -56,31 +56,33 @@ public class UpdateProduct {
 	}
 
 	/**
-	 * Replaces the name, the description and the price of the product, whatever its status, based on the
-	 * version of the product that the client read. The three are mandatory, also those that do not change,
-	 * and the price must be above zero.
+	 * Changes the name, the description and the price of the product, whatever its status, based on the
+	 * version of the product that the client read. Each of them is optional: an empty one keeps its current
+	 * value. The amount and the currency of the price can change on their own, and the resulting price must
+	 * be above zero and have no more decimals than its currency uses.
 	 *
 	 * @return the product as stored, with its new version, or unchanged, with its current version, if it
-	 * already had that data
+	 * already had the given data or none was given
 	 * @throws ProductNotFoundException if the product does not exist
 	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the id is invalid, or
-	 * the version or any part of the data is missing or invalid
+	 * the version is missing or invalid, or any of the given data or the resulting price is invalid
 	 */
 	@Transactional
-	public Product update(UUID productId, Long expectedVersion, String name, String description,
-			BigDecimal priceAmount, Currency priceCurrency) {
+	public Product update(UUID productId, Long expectedVersion, Optional<String> name,
+			Optional<String> description, Optional<BigDecimal> priceAmount, Optional<Currency> priceCurrency) {
 		ProductId id = ProductId.of(productId);
 		Product product = productQueryRepository.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
 
 		Result<Product, ProductEvent> result = product.update(
 				Version.of(expectedVersion),
-				ProductName.of(name),
-				Description.of(description),
-				Price.of(priceAmount, priceCurrency),
+				name.map(ProductName::of),
+				description.map(Description::of),
+				priceAmount,
+				priceCurrency,
 				clock);
 
 		if (!result.changed()) {
-			log.debug("Product {} unchanged: it already had that data, in version {}", product.id(),
+			log.debug("Product {} unchanged: it already had the given data, in version {}", product.id(),
 					product.version());
 			return result.value();
 		}

@@ -2,8 +2,11 @@
 
 import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonNull;
 
+import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.Currency;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.vromero.portfolio.catalog_service.product.domain.detail.Description;
 import com.vromero.portfolio.catalog_service.product.domain.detail.ProductName;
@@ -85,30 +88,36 @@ public record Product(ProductId id, ProductName name, Description description, P
 	}
 
 	/**
-	 * Replaces the name, the description and the price of the product, whatever its status, and updates
-	 * it at the current moment of the clock. Emits {@link ProductUpdated}.
+	 * Changes the name, the description and the price of the product, whatever its status, and updates it
+	 * at the current moment of the clock. Emits {@link ProductUpdated}, with the three as they are after
+	 * the change.
+	 * <p>
+	 * Each of them is optional, and so are the amount and the currency of the price, which can change on
+	 * their own ({@link Price#with}): an empty one keeps its current value. None can be removed, since
+	 * every product has them all.
 	 * <p>
 	 * The product is updated by a client on the product it read: the changed product carries the version
 	 * the client read ({@code expectedVersion}), not the one it was loaded with, so that persistence
 	 * stores it only if nobody changed it since the client read it (ADR-0036).
 	 * <p>
-	 * Idempotent: if the product already has that name, description and price, it is returned unchanged,
+	 * Idempotent: if the product already has the given data, or none is given, it is returned unchanged,
 	 * with its current version and without an event.
 	 */
-	public Result<Product, ProductEvent> update(Version expectedVersion, ProductName newName,
-			Description newDescription, Price newPrice, Clock clock) {
+	public Result<Product, ProductEvent> update(Version expectedVersion, Optional<ProductName> newName,
+			Optional<Description> newDescription, Optional<BigDecimal> newPriceAmount,
+			Optional<Currency> newPriceCurrency, Clock clock) {
 		requireNonNull(ValueUtils.of(VERSION, expectedVersion));
-		requireNonNull(ValueUtils.of(NAME, newName));
-		requireNonNull(ValueUtils.of(DESCRIPTION, newDescription));
-		requireNonNull(ValueUtils.of(PRICE, newPrice));
 		Objects.requireNonNull(clock, "clock must not be null");
-		if (name.equals(newName) && description.equals(newDescription) && price.equals(newPrice)) {
+		ProductName updatedName = newName.orElse(name);
+		Description updatedDescription = newDescription.orElse(description);
+		Price updatedPrice = price.with(newPriceAmount, newPriceCurrency);
+		if (name.equals(updatedName) && description.equals(updatedDescription) && price.equals(updatedPrice)) {
 			return Result.unchanged(this);
 		}
 		Product updated = with(product -> product.version(expectedVersion)
-				.name(newName)
-				.description(newDescription)
-				.price(newPrice)
+				.name(updatedName)
+				.description(updatedDescription)
+				.price(updatedPrice)
 				.updatedAt(UpdatedAt.now(clock)));
 		return Result.changed(updated, ProductUpdated.of(updated));
 	}

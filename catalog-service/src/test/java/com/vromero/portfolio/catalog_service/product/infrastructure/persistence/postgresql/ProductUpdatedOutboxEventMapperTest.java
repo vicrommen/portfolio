@@ -3,6 +3,7 @@ package com.vromero.portfolio.catalog_service.product.infrastructure.persistence
 import static com.vromero.portfolio.catalog_service.utils.assertions.product.outbox.ProductOutboxEventAssertions.assertUpdated;
 
 import java.time.Clock;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -30,8 +31,9 @@ class ProductUpdatedOutboxEventMapperTest {
 	void translatesTheNewDataOfTheProduct() {
 		// Given an updated product
 		Product product = ProductMother.random();
-		Result<Product, ProductEvent> updated = product.update(product.version(), ProductNameMother.other(),
-				DescriptionMother.other(), PriceMother.other(), clock);
+		Result<Product, ProductEvent> updated = product.update(product.version(),
+				Optional.of(ProductNameMother.other()), Optional.of(DescriptionMother.other()),
+				Optional.of(PriceMother.other().amount()), Optional.of(PriceMother.other().currency()), clock);
 
 		// When its event is translated
 		OutboxEventEntity event = mapper.toOutboxEvent((ProductUpdated) updated.event().orElseThrow());

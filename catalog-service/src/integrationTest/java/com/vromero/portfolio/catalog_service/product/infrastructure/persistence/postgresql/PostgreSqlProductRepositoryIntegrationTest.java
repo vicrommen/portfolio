@@ -5,6 +5,7 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssert
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Clock;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -116,8 +117,9 @@ class PostgreSqlProductRepositoryIntegrationTest extends AbstractIntegrationTest
 	}
 
 	private Product update(Product product) {
-		return product.update(product.version(), ProductNameMother.other(), DescriptionMother.other(),
-				PriceMother.other(), clock).value();
+		return product.update(product.version(), Optional.of(ProductNameMother.other()),
+				Optional.of(DescriptionMother.other()), Optional.of(PriceMother.other().amount()),
+				Optional.of(PriceMother.other().currency()), clock).value();
 	}
 
 	private Product stored(Product product) {
