@@ -6,7 +6,20 @@ on:
   push:
     branches: ["main"]
 jobs:
+  # The committed contracts must be the ones that their consumers generate: otherwise the producers would be
+  # verified against outdated contracts, so no other suite starts (ADR-0120)
+  contracts:
+    name: ${{ matrix.project }}-contracts-check
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [inventory-service]   # every service that consumes messages of another one
+    uses: ./.github/workflows/ms-testing.yml
+    with:
+      working-directory: ${{ matrix.project }}
+      gradle-task: checkContracts   # runs the contract tests of the consumer, which generate its contracts
   test:
+    needs: contracts
     name: ${{ matrix.project }}-${{ matrix.suite }}-test
     strategy:
       fail-fast: false   # a failing suite must not cancel the others
@@ -20,7 +33,6 @@ jobs:
           - { project: order-service, suite: e2e, gradle-task: endToEndTest }
           - { project: order-service, suite: arch, gradle-task: architectureTest }
           - { project: inventory-service, suite: unit, gradle-task: test }
-          - { project: inventory-service, suite: contract, gradle-task: contractTest }
           - { project: inventory-service, suite: integration, gradle-task: integrationTest }
           - { project: inventory-service, suite: e2e, gradle-task: endToEndTest }
           - { project: inventory-service, suite: arch, gradle-task: architectureTest }
