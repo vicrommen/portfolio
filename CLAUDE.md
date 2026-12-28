@@ -10,6 +10,7 @@ All code, documentation, commit messages and comments are written in English.
 - Single microservice during development: `./gradlew bootTestRun` from the microservice folder. Its infrastructure is provided by Testcontainers. Do not use `bootRun`; it has no infrastructure configured.
 - Tests, from the microservice folder (see ADR-0022):
   - `./gradlew test`: unit tests (`src/test`, `*Test`), no Docker needed.
+  - `./gradlew contractTest`: contract tests with Pact of the messages exchanged with other services (`src/contractTest`, `*ContractTest`), no Docker needed. Only in the services that have them. A consumer generates its contracts and fails if those in `contracts/` are out of date: `./gradlew updateContracts` updates them, and so does the `pre-commit` hook, enabled with `git config core.hooksPath .githooks` (ADR-0119, ADR-0120).
   - `./gradlew integrationTest`: integration tests of the adapters (`src/integrationTest`, `*IntegrationTest`), requires Docker.
   - `./gradlew endToEndTest`: end-to-end tests of every use case through its API or the event that runs it (`src/endToEndTest`, `*EndToEndTest`), requires Docker. They are the safety net for refactoring: exhaustive, testing behaviour (not the contract) with the request and response DTOs and their mothers, and with expectations never changed by a refactoring (ADR-0051).
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
@@ -210,6 +211,8 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0103 - Test doubles](docs/adrs/testing/0103-test-doubles.md)
 - [0108 - Observability tests](docs/adrs/testing/0108-observability-tests.md)
 - [0118 - Consumed event tests](docs/adrs/testing/0118-consumed-event-tests.md)
+- [0119 - Contract tests](docs/adrs/testing/0119-contract-tests.md)
+- [0120 - Versioned contracts](docs/adrs/testing/0120-versioned-contracts.md)
 
 ### order-service
 

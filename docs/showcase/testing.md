@@ -6,7 +6,7 @@ How the code is tested: separate test suites, reusable test helpers and real inf
 
 ### Overview
 
-Each kind of test has its own Gradle test suite, with its own source folder, dependencies and task: unit tests need nothing, integration tests use Spring and Testcontainers, and architecture tests use ArchUnit. Tests are written as readable scenarios using two reusable kinds of helper per tested object: an object mother, which creates instances for each scenario, and an assertions class, which checks expectations in domain terms. Both are shared by unit, integration and end-to-end tests, so test data and checks are defined once.
+Each kind of test has its own Gradle test suite, with its own source folder, dependencies and task: unit tests need nothing, contract tests use Pact, integration tests use Spring and Testcontainers, and architecture tests use ArchUnit. Tests are written as readable scenarios using two reusable kinds of helper per tested object: an object mother, which creates instances for each scenario, and an assertions class, which checks expectations in domain terms. Both are shared by unit, integration and end-to-end tests, so test data and checks are defined once.
 
 ### Where it is used
 
@@ -25,11 +25,12 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
   | Suite        | Source folder          | Task               | Class suffix      |
   |--------------|------------------------|--------------------|-------------------|
   | Unit         | `src/test`             | `test`             | `Test`            |
+  | Contract     | `src/contractTest`     | `contractTest`     | `ContractTest`    |
   | Integration  | `src/integrationTest`  | `integrationTest`  | `IntegrationTest` |
   | End-to-end   | `src/endToEndTest`     | `endToEndTest`     | `EndToEndTest`    |
   | Architecture | `src/architectureTest` | `architectureTest` | `ArchTest`        |
 
-  `./gradlew check` runs all of them, unit tests first. Testcontainers is only on the integration and end-to-end classpaths and ArchUnit only on the architecture classpath.
+  `./gradlew check` runs all of them, unit tests first. Only the services that exchange events with others have contract tests. Testcontainers is only on the integration and end-to-end classpaths and ArchUnit only on the architecture classpath.
 - Naming and structure: test methods are named after the expected behaviour (`rejectsMalformedString`), and test bodies are split into `// Given`, `// When` and `// Then` blocks whose comments describe each step in plain language. The suffixes above are enforced by `TestNamingArchTest`, so a test in the wrong suite fails the build.
 - Object mothers (`<Object>Mother`): static methods named after scenarios, such as `random()`, `withValue(...)` or `nonVersion4Value()`. Tests state which kind of object they use, not how it is built.
 - Custom assertions (`<Object>Assertions`): static methods named after expectations, such as `assertEquals`, `assertCreatedFrom` or `assertRejected`, built on AssertJ. Each one checks everything that defines the expectation; for example, `assertEquals` checks both `equals` and `hashCode`.
@@ -162,6 +163,75 @@ Every use case has an exhaustive end-to-end test that calls the running service 
 
    Expected: `BUILD SUCCESSFUL`. The report lists `discardsAnEventAlreadyProcessedWithoutUndoingALaterChange` and `rejectsAProductWithoutAStock`, and scenarios such as `a blank name`, `no event id` or `an unreadable payload`. What happens when a use case forgets the inbox is verified in [Distributed systems](distributed-systems.md#consuming-events-with-an-inbox).
 
+## Contract tests with Pact
+
+### Overview
+
+inventory-service reads the events that catalog-service publishes, and each service tests its own side alone. If catalog-service renamed a member of an event, its own tests would change with it and those of inventory-service would keep using the old message: everything would pass, and the consumer would break in production.
+
+Contract tests close that gap without running both services together. The consumer writes what it needs from a message as a contract, with Pact, and the producer verifies that what it publishes complies with it.
+
+### Where it is used
+
+- [inventory-service/src/contractTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedPayloadContractTest.java](../../inventory-service/src/contractTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedPayloadContractTest.java): the consumer, which generates the contract.
+- [contracts/inventory-service-catalog-service.json](../../contracts/inventory-service-catalog-service.json): the contract.
+- [catalog-service/src/contractTest/java/com/vromero/portfolio/catalog_service/product/infrastructure/persistence/postgresql/ProductEventsContractTest.java](../../catalog-service/src/contractTest/java/com/vromero/portfolio/catalog_service/product/infrastructure/persistence/postgresql/ProductEventsContractTest.java): the producer, which verifies it.
+- [inventory-service/build.gradle](../../inventory-service/build.gradle): the tasks that update and check the contracts.
+- [.githooks/pre-commit](../../.githooks/pre-commit): the hook that updates them in each commit.
+
+### How it is used
+
+- The contract covers the `product.created.v1` event. It only has the headers and members that inventory-service reads, so catalog-service can change the others, such as the price, freely.
+- Values are checked by their type or format, except the type of the event, which is exact.
+- The producer builds the message with a real event of the domain and its real outbox mapper, never by hand.
+- Contracts are committed, so the producer has them whatever the order of the builds, and a changed contract is seen in the pull request. `contractTest` fails in the consumer if the committed contract is not the one its tests generate.
+- A Git hook updates the contracts and adds them to the commit that changes them.
+
+### How to verify
+
+Docker is not needed.
+
+1. From the root of the repository, generate the contract in the consumer and check that the committed one is up to date:
+
+   ```bash
+   cd inventory-service
+   ./gradlew contractTest
+   ```
+
+   Expected: `BUILD SUCCESSFUL`.
+
+2. Verify it in the producer:
+
+   ```bash
+   cd ../catalog-service
+   ./gradlew contractTest
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/contractTest/index.html` lists `inventory-service - a product.created.v1 event`.
+
+3. Rename a member that the consumer reads:
+
+   ```bash
+   MAPPER=src/main/java/com/vromero/portfolio/catalog_service/product/infrastructure/persistence/postgresql/ProductCreatedOutboxEventMapper.java
+   sed -i 's/put("name"/put("title"/' $MAPPER
+   ./gradlew contractTest
+   sed -i 's/put("title"/put("name"/' $MAPPER
+   ```
+
+   Expected: `ProductEventsContractTest` fails for `inventory-service - a product.created.v1 event`, with `Actual map is missing the following keys: name`.
+
+4. Change what the consumer expects, without updating the contract:
+
+   ```bash
+   cd ../inventory-service
+   TEST=src/contractTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedPayloadContractTest.java
+   sed -i 's/Running shoes/Backpack/' $TEST
+   ./gradlew contractTest
+   sed -i 's/Backpack/Running shoes/' $TEST
+   ```
+
+   Expected: the test passes, but `checkContracts` fails with `The contracts are out of date: run ./gradlew updateContracts and commit them`.
+
 ## Testcontainers
 
 ### Overview
@@ -264,3 +334,5 @@ One integration test checks the other side: the tokens that a real Keycloak issu
 - [ADR-0076: Authentication tested for every endpoint](../adrs/testing/0076-authentication-tested-for-every-endpoint.md)
 - [ADR-0084: Published event tests](../adrs/testing/0084-published-event-tests.md)
 - [ADR-0118: Consumed event tests](../adrs/testing/0118-consumed-event-tests.md)
+- [ADR-0119: Contract tests](../adrs/testing/0119-contract-tests.md)
+- [ADR-0120: Versioned contracts](../adrs/testing/0120-versioned-contracts.md)

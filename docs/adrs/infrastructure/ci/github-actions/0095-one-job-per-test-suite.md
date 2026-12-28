@@ -15,12 +15,13 @@ Each Java project has its own test suites ([ADR-0022](../../../testing/0022-sepa
 | Suite        | Gradle task        | Job suffix          |
 |--------------|--------------------|---------------------|
 | Unit         | `test`             | `-unit-test`        |
+| Contract     | `contractTest`     | `-contract-test`    |
 | Integration  | `integrationTest`  | `-integration-test` |
 | End-to-end   | `endToEndTest`     | `-e2e-test`         |
 | Architecture | `architectureTest` | `-arch-test`        |
 
 - The jobs come from a matrix whose `include` lists every combination of project and suite, with `fail-fast: false`: by default, the first job that fails cancels the others.
-- A project gets a job only for the suites it has: the shared kernel has no end-to-end job.
+- A project gets a job only for the suites it has: the shared kernel has no end-to-end job, and only the services that exchange messages with others have a contract job.
 - Each job runs from the folder of its project (`defaults.run.working-directory`) with the project's own wrapper (`./gradlew <task>`). There is no Gradle wrapper or build at the repository root.
 - A new Java project adds its combinations to the matrix in the same change that creates it.
 

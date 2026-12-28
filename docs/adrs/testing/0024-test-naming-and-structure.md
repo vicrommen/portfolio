@@ -12,6 +12,7 @@ Tests are read far more often than they are written: by reviewers, by whoever br
 
 - Test class names end with the suffix of their suite ([ADR-0022](0022-separate-test-suites.md)):
   - Unit tests: `<ClassUnderTest>Test`, in the same package as the class under test (for example, `order.domain.OrderIdTest`).
+  - Contract tests: `<Subject>ContractTest`, named after the payload that a consumer reads or the events that a producer publishes (for example, `ProductCreatedPayloadContractTest`, [ADR-0119](0119-contract-tests.md)).
   - Integration tests: `<Subject>IntegrationTest`, named after the adapter under test (for example, `PostgreSqlOrderRepositoryIntegrationTest`).
   - End-to-end tests: `<UseCase>EndToEndTest`, named after the use case (for example, `PlaceOrderEndToEndTest`, [ADR-0051](0051-end-to-end-tests.md)).
   - Architecture tests: `<Scope>ArchTest`, named after the rules they enforce (for example, `HexagonalArchTest`).
@@ -71,3 +72,4 @@ public class OrderIdTests {
 - [ADR-0019: Architecture tests](0019-architecture-tests.md)
 - [ADR-0020: Object mothers](0020-object-mothers.md)
 - [ADR-0021: Custom assertions](0021-custom-assertions.md)
+- [ADR-0119: Contract tests](0119-contract-tests.md)

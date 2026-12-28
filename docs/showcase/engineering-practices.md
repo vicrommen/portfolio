@@ -50,7 +50,7 @@ A GitHub Actions pipeline runs every test suite of every Java project on each pu
 ### How it is used
 
 - Triggers: pull requests to `main`, pushes to `main`, and by hand from the Actions tab ([ADR-0094](../adrs/infrastructure/ci/github-actions/0094-pipeline-triggers.md)).
-- One job per project and test suite (unit, integration, end-to-end and architecture), so the failing suite is visible in the list of jobs and the suites run in parallel ([ADR-0095](../adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)).
+- One job per project and test suite (unit, contract, integration, end-to-end and architecture), so the failing suite is visible in the list of jobs and the suites run in parallel ([ADR-0095](../adrs/infrastructure/ci/github-actions/0095-one-job-per-test-suite.md)).
 - The jobs come from a matrix that lists every combination of project and suite; a failing suite does not cancel the others.
 - The jobs share their steps through a reusable workflow, which receives the folder of the project and the Gradle task of the suite as inputs ([ADR-0106](../adrs/infrastructure/ci/github-actions/0106-reusable-test-workflow.md)).
 - Each job runs from the folder of its project with the project's own Gradle wrapper: there is no build at the repository root, because the projects are independent.

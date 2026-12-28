@@ -20,7 +20,7 @@ A consumer has to read the payload that another service publishes ([ADR-0083](00
 
 - A producer can add members, or change those that nobody reads, without affecting its consumers.
 - The record tells which part of the event this service depends on.
-- Nothing checks that the record matches what the producer publishes: a member renamed by the producer without a new version is read as `null`.
+- A member renamed by the producer without a new version is read as `null`, without any error. The compiler cannot detect it, so each record needs a contract that the producer verifies ([ADR-0119](../../testing/0119-contract-tests.md)).
 
 ## Examples
 
@@ -59,3 +59,4 @@ record ProductCreatedPayload(UUID productId, String name, String description, Pr
 - [ADR-0082: Integration event types](0082-integration-event-types.md)
 - [ADR-0083: Integration event payloads](0083-integration-event-payloads.md)
 - [ADR-0113: Event processors](0113-event-processors.md)
+- [ADR-0119: Contract tests](../../testing/0119-contract-tests.md)
