@@ -1,0 +1,81 @@
+package com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Stream;
+
+import org.apache.kafka.common.TopicPartition;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.RecoverableDataAccessException;
+import org.springframework.dao.TransientDataAccessException;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.listener.CommonErrorHandler;
+import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
+import org.springframework.kafka.listener.DefaultErrorHandler;
+import org.springframework.transaction.CannotCreateTransactionException;
+import org.springframework.util.backoff.ExponentialBackOff;
+
+import com.vromero.portfolio.shared_kernel.domain.DomainException;
+
+/**
+ * What the listeners do with an event whose processing fails. Spring Boot applies the error handler to every
+ * one of them.
+ * <ul>
+ * <li>An event that will always fail, because it cannot be read or the domain rejects it, is sent to the
+ * dead letter queue without retrying it, and the next one is processed.</li>
+ * <li>While the database is not available, the event is retried until it is processed: every other event
+ * would fail too, so sending them to the queue would only empty the topic into it.</li>
+ * <li>After any other failure, such as an error of the code, it is retried a few times, and then sent to the
+ * queue, so that it does not stop its partition forever.</li>
+ * </ul>
+ * Each retry waits longer than the last one, and the events behind it in its partition wait for it.
+ */
+@Configuration(proxyBeanMethods = false)
+class EventErrorHandlerConfiguration {
+
+	private static final Duration FIRST_RETRY = Duration.ofSeconds(1);
+	private static final Duration LONGEST_WAIT = Duration.ofMinutes(1);
+	/** About half a minute in total: 1, 2, 4, 8 and 16 seconds. */
+	private static final int RETRIES = 5;
+
+	/** The database cannot be reached, or rejects the operation for a reason that goes away on its own. */
+	private static final Set<Class<? extends Exception>> DATABASE_NOT_AVAILABLE = Set.of(
+			CannotCreateTransactionException.class, DataAccessResourceFailureException.class,
+			TransientDataAccessException.class, RecoverableDataAccessException.class);
+
+	/** Lets Kafka choose the partition by the key, so the events of an aggregate stay together. */
+	private static final int BY_KEY = -1;
+
+	@Bean
+	CommonErrorHandler eventErrorHandler(KafkaTemplate<?, ?> kafkaTemplate,
+			@Value("${spring.kafka.consumer.group-id}") String consumer) {
+		DeadLetterPublishingRecoverer deadLetterQueue = new DeadLetterPublishingRecoverer(kafkaTemplate,
+				(message, exception) -> new TopicPartition(deadLetterQueueOf(message.topic(), consumer), BY_KEY));
+		ExponentialBackOff untilProcessed = new ExponentialBackOff(FIRST_RETRY.toMillis(), 2);
+		untilProcessed.setMaxInterval(LONGEST_WAIT.toMillis());
+		ExponentialBackOff aFewTimes = new ExponentialBackOff(FIRST_RETRY.toMillis(), 2);
+		aFewTimes.setMaxAttempts(RETRIES);
+
+		DefaultErrorHandler errorHandler = new DefaultErrorHandler(deadLetterQueue, aFewTimes);
+		errorHandler.setBackOffFunction(
+				(message, exception) -> isDatabaseNotAvailable(exception) ? untilProcessed : aFewTimes);
+		errorHandler.addNotRetryableExceptions(UnreadableEventException.class, DomainException.class);
+		return errorHandler;
+	}
+
+	/** Whether the failure, or any of its causes, is that the database is not available. */
+	private static boolean isDatabaseNotAvailable(Throwable failure) {
+		return Stream.iterate(failure, Objects::nonNull, Throwable::getCause)
+				.anyMatch(cause -> DATABASE_NOT_AVAILABLE.stream().anyMatch(type -> type.isInstance(cause)));
+	}
+
+	/** Each consumer has its own queue for each topic it reads, named after both. */
+	private static String deadLetterQueueOf(String topic, String consumer) {
+		return consumer + "." + topic + ".dlq";
+	}
+
+}
