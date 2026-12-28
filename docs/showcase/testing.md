@@ -101,12 +101,13 @@ Each kind of test has its own Gradle test suite, with its own source folder, dep
 
 ### Overview
 
-Every use case has an exhaustive end-to-end test that calls the running service through its HTTP API, with a real PostgreSQL in a container. Unit tests depend on the internal structure of the code, so a refactoring changes them too and they cannot prove that clients see no difference. End-to-end tests only know the API, so they are the safety net that makes refactoring safe: if their expectations pass unchanged, the API behaves as before.
+Every use case has an exhaustive end-to-end test that calls the running service as its callers do, through its HTTP API or with the events it processes, with a real PostgreSQL in a container. Unit tests depend on the internal structure of the code, so a refactoring changes them too and they cannot prove that clients see no difference. End-to-end tests only know the inputs of the service and their results, so they are the safety net that makes refactoring safe: if their expectations pass unchanged, the service behaves as before.
 
 ### Where it is used
 
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): every observable behaviour of placing an order.
 - [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java): simultaneous requests, which wait in the database until all of them have arrived, so the test does not depend on luck.
+- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/RenameStockOnProductNameUpdatedEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/RenameStockOnProductNameUpdatedEndToEndTest.java): a use case whose input is an event of another service.
 - [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/place/PlaceOrderRequestMother.java](../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/mothers/order/api/rest/place/PlaceOrderRequestMother.java): valid requests, and copies with one value changed.
 - [shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java](../../shared-kernel/src/testFixtures/java/com/vromero/portfolio/shared_kernel/utils/assertions/api/rest/ProblemDetailAssertions.java): checks a complete RFC 9457 error response.
 
@@ -116,6 +117,7 @@ Every use case has an exhaustive end-to-end test that calls the running service 
 - They test behaviour, not the contract, which is left to contract testing: requests are built with the request DTOs and their object mothers, each rejected request changes one value of a valid one (`withLine(valid, 0, line -> withQuantity(line, 0))`), the response is checked against the stored order with its custom assertions, and codes, fields and details are literals. They send no raw JSON: how Jackson reads a value of the wrong type is not tested per endpoint.
 - Every error response is checked completely: status, media type, `title`, `detail`, `instance`, `code`, `field` and `errorId`.
 - The events a use case publishes are part of the state it leaves: the success case checks the complete row added to the outbox (type, aggregate, moment and payload), and a request that leaves the order unchanged checks that no event was added. Tests read the outbox with `OutboxEventReader`, a bean that only the tests have, since the application never reads it.
+- An event is an input like a request: the test sends the message, with the headers and members that its producer publishes, to an embedded Kafka broker (`@EmbeddedKafka`), and waits until the service commits it, never a fixed time. Then it checks the state, the event published, or the message in the dead letter queue with its reason.
 - Rejections are parameterized tests, one named case per scenario, so the report reads as the list of rules of the endpoint.
 - The data a test needs before its request may be stored directly with the repositories and the domain mothers, since the API does not reach every state (a confirmed order, a given customer or creation moment). The request under test always goes through the API.
 - A refactoring never changes what an end-to-end test expects: if an expectation must change, the behaviour changed.
@@ -150,6 +152,15 @@ Every use case has an exhaustive end-to-end test that calls the running service 
    ```
 
    Expected: `changesTheAddressAndAnswersTheOrderWithItsNewETag FAILED`: the address was changed and answered as before, but no event was added to the outbox.
+
+4. Run the end-to-end tests of the use cases that process events:
+
+   ```bash
+   cd ../inventory-service
+   ./gradlew endToEndTest --tests '*StockOnProduct*EndToEndTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report lists `discardsAnEventAlreadyProcessedWithoutUndoingALaterChange` and `rejectsAProductWithoutAStock`, and scenarios such as `a blank name`, `no event id` or `an unreadable payload`. What happens when a use case forgets the inbox is verified in [Distributed systems](distributed-systems.md#consuming-events-with-an-inbox).
 
 ## Testcontainers
 
@@ -252,3 +263,4 @@ One integration test checks the other side: the tokens that a real Keycloak issu
 - [ADR-0075: Access tokens in end-to-end tests](../adrs/testing/0075-access-tokens-in-end-to-end-tests.md)
 - [ADR-0076: Authentication tested for every endpoint](../adrs/testing/0076-authentication-tested-for-every-endpoint.md)
 - [ADR-0084: Published event tests](../adrs/testing/0084-published-event-tests.md)
+- [ADR-0118: Consumed event tests](../adrs/testing/0118-consumed-event-tests.md)

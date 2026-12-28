@@ -45,7 +45,7 @@ Every microservice sends its traces, metrics and logs with OTLP to a single Open
 
 ### Overview
 
-A trace follows a request through every service it reaches. A client that sends the W3C `traceparent` header sees the request inside its own trace. Inside the service, each use case is a span between the request and its adapters. The trace does not stop at the database: the event that the use case stores in the outbox carries the trace context, and Debezium publishes it as Kafka headers, so a consumer continues the same trace.
+A trace follows a request through every service it reaches. A client that sends the W3C `traceparent` header sees the request inside its own trace. Inside the service, each use case is a span between the request and its adapters. The trace does not stop at the database: the event that the use case stores in the outbox carries the trace context, and Debezium publishes it as Kafka headers, so the service that consumes it continues the same trace, and so do the events that it publishes in turn.
 
 ### Where it is used
 
@@ -53,12 +53,14 @@ A trace follows a request through every service it reaches. A client that sends 
 - [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/W3cTraceContextSource.java](../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/W3cTraceContextSource.java): the trace context of the current span, stored with each event.
 - [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261222_0714__add_trace_context_to_outbox_events.sql](../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261222_0714__add_trace_context_to_outbox_events.sql): the columns `trace_parent` and `trace_state` of the outbox.
 - [order-service/debezium/order-service-outbox.json](../../order-service/debezium/order-service-outbox.json): the columns sent as the headers `traceparent` and `tracestate`.
+- [inventory-service/src/main/resources/application.yaml](../../inventory-service/src/main/resources/application.yaml): the listeners observed, which continue the trace of each event.
 
 ### How it is used
 
 - Incoming requests: the default propagator of the OpenTelemetry starter reads `traceparent` and `tracestate`, with no configuration.
 - Use cases: an aspect of the shared kernel observes every public method of an application service, so each use case is a span named after its class (`PlaceOrder`), with no code in the use cases.
 - Outbox: the publisher of the shared kernel stores the `traceparent` and `tracestate` of the current span with each event, in the W3C Trace Context format, so neither the use cases nor the mappers of the events know about traces. Debezium sends them as headers, with the names that OpenTelemetry propagators read.
+- Consumers: the listeners of Spring Kafka are observed (`spring.kafka.listener.observation-enabled`), so each event is processed in the trace of its headers. The use case it runs is one more span of that trace.
 
 ### How to verify
 
@@ -92,7 +94,20 @@ A trace follows a request through every service it reaches. A client that sends 
 
    Expected: `id:...,eventType:order.placed.v1,occurredAt:...,traceparent:00-<your trace id>-<span id>-01,tracestate:null`. The span id is the one of `PlaceOrder` in step 2: a consumer of the event continues the trace from the use case that published it. `tracestate` is null, since your trace carries no vendor data.
 
-4. Run the tests of the trace context in the outbox, from the repository root, with Docker running:
+4. Follow a trace across two services: create a product in `catalog-service`, whose event registers a stock in `inventory-service`:
+
+   ```bash
+   TRACE=$(openssl rand -hex 16)
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:8082/api/v1/products -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -H "traceparent: 00-$TRACE-$(openssl rand -hex 8)-01" \
+     -d '{"name": "Running shoes", "description": "Light shoes", "price": {"amount": "49.90", "currency": "EUR"}}'
+   sleep 10
+   docker compose logs otel-collector --no-log-prefix | grep "$TRACE" | cut -c1-120
+   ```
+
+   Expected: `201`, and spans of both services in your trace: `CreateProduct` in `catalog-service`, and `catalog-service.product.events process` and `RegisterStockOnProductCreated` in `inventory-service`.
+
+5. Run the tests of the trace context in the outbox, from the repository root, with Docker running:
 
    ```bash
    cd shared-kernel
@@ -204,3 +219,4 @@ Each use case logs its outcome, with the ids of what it changed and never any pe
 - [ADR-0078: Transactional outbox](../adrs/architecture/0078-transactional-outbox.md)
 - [ADR-0080: Outbox table](../adrs/infrastructure/database/0080-outbox-table.md)
 - [ADR-0092: Outbox message format](../adrs/infrastructure/messaging/debezium/0092-outbox-message-format.md)
+- [ADR-0115: Consumer configuration](../adrs/infrastructure/messaging/kafka/0115-consumer-configuration.md)

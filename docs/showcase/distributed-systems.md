@@ -1,6 +1,6 @@
 # Distributed systems
 
-How the microservices stay consistent with each other without sharing a database or a transaction: every change publishes its event reliably, in a schema of its own that consumers can depend on.
+How the microservices stay consistent with each other without sharing a database or a transaction: every change publishes its event reliably, in a schema of its own that consumers can depend on, and each consumer applies it once, or keeps it aside if it cannot.
 
 ## Transactional outbox
 
@@ -82,7 +82,7 @@ Every change of an aggregate publishes its domain event to other services. Writi
 
 ### Overview
 
-The integration events are published to Apache Kafka. The development environment runs a real cluster of three nodes, in KRaft mode (no ZooKeeper), so replication behaves as in a real cluster: every topic is replicated three times, and a write is only acknowledged once two replicas have it. Topics are never created on demand: each microservice declares the topics it publishes to as files next to its code, and a one-shot service creates them before anything uses them.
+The integration events are published to Apache Kafka. The development environment runs a real cluster of three nodes, in KRaft mode (no ZooKeeper), so replication behaves as in a real cluster: every topic is replicated three times, and a write is only acknowledged once two replicas have it. Topics are never created on demand: each microservice declares the topics it publishes to, and its dead letter queues, as files next to its code, and a one-shot service creates them before anything uses them.
 
 ### Where it is used
 
@@ -94,7 +94,7 @@ The integration events are published to Apache Kafka. The development environmen
 
 - Cluster: three nodes that are both broker and controller, with 3 partitions per topic by default, a replication factor of 3, `min.insync.replicas` 2 and `auto.create.topics.enable` false. The internal topics of Kafka get the same replication, which they would not by default.
 - Listeners: `INTERNAL` (`kafka-N:9092`) for the brokers and the services of the Compose network, `EXTERNAL` (`localhost:19092`, `29092`, `39092`) for tools on the host, and `CONTROLLER` for the KRaft quorum. Each one advertises an address its clients can resolve.
-- Topic names: `<microservice>.<aggregate>.events` (`order-service.order.events`), one topic per aggregate, so the events of an order keep their order; the type of each event travels in a header.
+- Topic names: `<microservice>.<aggregate>.events` (`order-service.order.events`), one topic per aggregate, so the events of an order keep their order; the type of each event travels in a header. The dead letter queue of a consumer is named after it and the topic it reads ([Failed events](#failed-events-and-dead-letter-queues)).
 - Topics as code: each topic is a `<topic>.properties` file with its partitions, replication factor and configurations (retention, cleanup policy). `kafka-topics-init` runs `create-topics.sh` on every `docker compose up`: it creates missing topics, applies the configurations of existing ones, and fails if a topic has other partitions than its file, since changing them would break the order of the events of an aggregate. Kafka Connect waits for it, so no connector publishes to a missing topic.
 - The declarations are for development: other environments declare the same names with the size of their own cluster.
 
@@ -210,6 +210,149 @@ Debezium sends the events of the outbox to Kafka. It reads the write-ahead log o
 
    Expected: the number of events, and then `ERROR: permission denied for table outbox_events`. Stop everything with `docker compose down -v`.
 
+## Consuming events with an inbox
+
+### Overview
+
+`inventory-service` keeps one stock per product, but the products belong to `catalog-service`. Instead of asking for them, it reads their events: when a product is created it registers its stock, without units, and when a product is renamed it updates the name it shows. Kafka delivers each event at least once, and Debezium can publish the whole outbox again, so the same event can arrive twice, even after newer ones: applying an old change of name again would undo the last one. An inbox prevents it: the id of each event is stored in the same transaction as its changes, and an event already stored is discarded.
+
+### Where it is used
+
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/ProductEventsListener.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/ProductEventsListener.java): the listener of the topic, which finds who processes each event.
+- [ProductCreatedProcessor.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedProcessor.java) and [ProductUpdatedProcessor.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productupdated/v1/ProductUpdatedProcessor.java): one processor per version of an event.
+- [RegisterStockOnProductCreated.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStockOnProductCreated.java) and [RenameStockOnProductNameUpdated.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/rename/RenameStockOnProductNameUpdated.java): the use cases, which register the event in the inbox.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/application/inbox/Inbox.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/application/inbox/Inbox.java) and [shared-kernel/src/inbox](../../shared-kernel/src/inbox): the port of the inbox, and the `inbox` feature of the shared kernel, with its table and its adapter.
+
+### How it is used
+
+- Listener and processors: the listener reads only the `eventType` header and looks for the `EventProcessor` of that type. A new event, or a new version of one, is a new package with its processor and its payload (`event/productupdated/v1/`), and no class that exists changes. Events that the service does not need are ignored.
+- Payloads: each consumer declares its own record with only the members it reads, so `catalog-service` can change the rest without affecting it. No class is shared between both services.
+- Inbox: each use case registers the id of the event as its first statement, in its own transaction. A repeated event is rejected with an exception that rolls everything back, and the listener discards it. An event that fails is not registered, so it can be retried.
+- Simultaneous copies: the event is registered with an `INSERT ... ON CONFLICT DO NOTHING` on the primary key of the table, so of two copies processed at the same time only one is applied.
+- Position: a consumer that runs for the first time reads the topic from its start, so it gets the products created before it existed.
+
+### How to verify
+
+1. Run the tests of the inbox against PostgreSQL, with Docker running:
+
+   ```bash
+   cd shared-kernel
+   ./gradlew integrationTest --tests '*PostgreSqlInboxIntegrationTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/integrationTest/index.html` lists, among others, `undoesTheChangesOfARepeatedMessage`, `rejectsAMessageProcessedAtTheSameTime` and `registersAgainAMessageWhoseProcessingFailed`.
+
+2. Forget to register the event in a use case, and run its end-to-end test:
+
+   ```bash
+   cd ../inventory-service
+   sed -i 's/inbox.register(eventId, MessageType.EVENT);/\/\/ &/' src/main/java/com/vromero/portfolio/inventory_service/stock/application/rename/RenameStockOnProductNameUpdated.java
+   ./gradlew endToEndTest --tests '*RenameStockOnProductNameUpdatedEndToEndTest'
+   git checkout -- src/main/java/com/vromero/portfolio/inventory_service/stock/application/rename/RenameStockOnProductNameUpdated.java
+   ```
+
+   Expected: `discardsAnEventAlreadyProcessedWithoutUndoingALaterChange() FAILED`: the old event restored the old name.
+
+3. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), wait for the connectors with `docker compose wait kafka-connect-init`, and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). Then create a product in `catalog-service`, and read its stock in `inventory-service`:
+
+   ```bash
+   PRODUCT=$(curl -s -X POST http://localhost:8082/api/v1/products -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"name": "Running shoes", "description": "Light shoes", "price": {"amount": "49.90", "currency": "EUR"}}' | jq -r .id)
+   stock() { curl -s http://localhost:8081/api/v1/stocks/$PRODUCT -H "Authorization: Bearer $TOKEN" | jq -c '{productName, quantity}'; }
+   sleep 5; stock
+   ```
+
+   Expected: `{"productName":"Running shoes","quantity":0}`. Nobody asked `inventory-service` to register it.
+
+4. Rename the product:
+
+   ```bash
+   rename() {
+     curl -s -o /dev/null -w '%{http_code}\n' -X PATCH http://localhost:8082/api/v1/products/$PRODUCT -H "Authorization: Bearer $TOKEN" \
+       -H 'Content-Type: application/json' -H "If-Match: \"$1\"" -d "{\"name\": \"$2\"}"
+   }
+   rename 0 'Trail shoes'; sleep 5; stock
+   ```
+
+   Expected: `200` and `{"productName":"Trail shoes","quantity":0}`.
+
+5. Make `inventory-service` read every event again, from the start of the topic:
+
+   ```bash
+   published() {
+     docker compose exec -T inventory-service-db sh -c "psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" -At \
+       -c \"select type, payload->>'productName' from outbox_events where aggregate_id = '$PRODUCT' order by occurred_at\""
+   }
+   group() { docker compose exec -T kafka-1 /opt/kafka/bin/kafka-consumer-groups.sh --bootstrap-server kafka-1:9092 --group inventory-service "$@" 2>/dev/null; }
+   docker compose stop inventory-service
+   group --topic catalog-service.product.events --reset-offsets --to-earliest --execute
+   docker compose up -d --wait inventory-service
+   sleep 5; group --describe | cut -c1-110; stock; published
+   ```
+
+   Expected: a `NEW-OFFSET` of 0 in every partition, and then a `LAG` of 0: the events were read again. The stock is still `Trail shoes`, and it published only two events, `stock.registered.v1|Running shoes` and `stock.renamed.v1|Trail shoes`: none was applied twice. Keep the system running for the next section.
+
+## Failed events and dead letter queues
+
+### Overview
+
+The events of a partition are processed in order, so one that fails holds the ones behind it. What to do with it depends on whether trying again can help. An event that will always fail is moved to a dead letter queue, where it waits to be reviewed while the others go on. A valid event that arrives while the database is down is not moved anywhere: it waits for the database.
+
+### Where it is used
+
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/EventErrorHandlerConfiguration.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/EventErrorHandlerConfiguration.java): the rules, applied to every listener of the service.
+- [inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties](../../inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties): the declaration of the queue.
+- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/RegisterStockOnProductCreatedEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/RegisterStockOnProductCreatedEndToEndTest.java): the events that end in the queue, with their reasons.
+
+### How it is used
+
+- Never retried: a message that cannot be read, or that the domain rejects (for example, a blank name), goes directly to the queue.
+- Retried without limit: a temporary failure, such as the database being down or a version conflict with another transaction. The wait doubles from one second up to one minute.
+- Retried five times, in about half a minute, and then sent to the queue: anything else, such as an error of the code, so it cannot stop a partition forever.
+- One queue per consumer and topic, `<consumer>.<source topic>.dlq`: its name tells who failed and what it was reading. It keeps the messages for 30 days, longer than the topic they come from.
+- The message is kept as it was received, with its key, its headers and its id, and with the failure in new headers. If it is sent again, the inbox prevents it from being applied twice.
+- Each message sent to the queue is logged at `ERROR`, with its id, its origin and the stack trace, inside the trace of the event, and without its payload.
+
+### How to verify
+
+1. With the system of the previous section running, check the queue:
+
+   ```bash
+   DLQ=inventory-service.catalog-service.product.events.dlq
+   docker compose exec -T kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka-1:9092 --describe --topic $DLQ | head -1
+   ```
+
+   Expected: `PartitionCount: 3`, `ReplicationFactor: 3` and `retention.ms=2592000000`, 30 days.
+
+2. Send an event that is not JSON, and read the queue:
+
+   ```bash
+   echo 'id:4f0c7a52-6d0e-4c53-9d57-2f1f6f5f1f10,eventType:product.created.v1|broken-1|{not json' \
+     | docker compose exec -T kafka-1 /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka-1:9092 \
+         --topic catalog-service.product.events --reader-property parse.headers=true --reader-property parse.key=true \
+         --reader-property headers.delimiter='|' --reader-property key.separator='|'
+   dead_letters() {
+     docker compose exec -T kafka-1 /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka-1:9092 --topic $DLQ \
+       --from-beginning --timeout-ms 5000 --formatter-property print.key=true 2>/dev/null
+   }
+   sleep 2; dead_letters
+   docker compose logs inventory-service --no-log-prefix | grep 'not processed'
+   ```
+
+   Expected: `broken-1	{not json`, the message as it was sent, and an `ERROR` line, `Event 4f0c7a52-6d0e-4c53-9d57-2f1f6f5f1f10 of catalog-service.product.events, with key broken-1, ... not processed: sent to inventory-service.catalog-service.product.events.dlq`.
+
+3. Stop the database of `inventory-service`, rename the product while it is down, and start it again:
+
+   ```bash
+   docker compose stop inventory-service-db
+   rename 1 'Mountain shoes'
+   sleep 40
+   docker compose start inventory-service-db
+   sleep 30; stock; dead_letters
+   ```
+
+   Expected: `200`, since `catalog-service` does not depend on `inventory-service`, and then `{"productName":"Mountain shoes","quantity":0}`: the event waited for the database. The queue still has only `broken-1`. If the stock still has the old name, wait a little and read it again: the retries can be up to a minute apart. Stop everything with `docker compose down -v`.
+
 ## Related ADRs
 
 - [ADR-0030: Domain events](../adrs/architecture/0030-domain-events.md)
@@ -230,3 +373,10 @@ Debezium sends the events of the outbox to Kafka. It reads the write-ahead log o
 - [ADR-0091: Outbox capture](../adrs/infrastructure/messaging/debezium/0091-outbox-capture.md)
 - [ADR-0092: Outbox message format](../adrs/infrastructure/messaging/debezium/0092-outbox-message-format.md)
 - [ADR-0093: Debezium database user](../adrs/infrastructure/messaging/debezium/0093-debezium-database-user.md)
+- [ADR-0111: Transactional inbox](../adrs/architecture/0111-transactional-inbox.md)
+- [ADR-0112: Inbox table](../adrs/infrastructure/database/0112-inbox-table.md)
+- [ADR-0113: Event processors](../adrs/infrastructure/messaging/0113-event-processors.md)
+- [ADR-0114: Consumed event payloads](../adrs/infrastructure/messaging/0114-consumed-event-payloads.md)
+- [ADR-0115: Consumer configuration](../adrs/infrastructure/messaging/kafka/0115-consumer-configuration.md)
+- [ADR-0116: Failed events](../adrs/infrastructure/messaging/kafka/0116-failed-events.md)
+- [ADR-0117: Dead letter queues](../adrs/infrastructure/messaging/kafka/0117-dead-letter-queues.md)
