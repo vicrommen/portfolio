@@ -23,10 +23,13 @@ repositories {
 // Transactional outbox shared by the microservices that publish events: its migration, which each
 // microservice adds to its Flyway locations, published as a separate variant so that only those
 // microservices get it.
+// Inbox shared by the microservices that consume messages, so that none is processed twice, published as
+// a separate variant so that only those microservices get it.
 sourceSets {
 	architectureFixtures
 	spring
 	outbox
+	inbox
 }
 
 java {
@@ -38,6 +41,9 @@ java {
 	}
 	registerFeature('outbox') {
 		usingSourceSet(sourceSets.outbox)
+	}
+	registerFeature('inbox') {
+		usingSourceSet(sourceSets.inbox)
 	}
 }
 
@@ -133,6 +139,16 @@ dependencies {
 	outboxCompileOnly libs.opentelemetry.api
 	// The events counted by an observer. Compile only: used only in the microservices that have Micrometer.
 	outboxCompileOnly libs.micrometer.core
+
+	// The types of the messages.
+	inboxApi project()
+	// Registers the package of the inbox entity for JPA.
+	inboxImplementation libs.spring.boot.autoconfigure
+	// The inbox entity. Compile only: the microservices that require the feature already have JPA.
+	inboxCompileOnly libs.jakarta.persistence.api
+	// The inbox stores the rows with Spring Data JPA, in the transaction of the caller.
+	inboxCompileOnly libs.spring.data.jpa
+	inboxCompileOnly libs.spring.tx
 }
 
 testing {
@@ -178,6 +194,11 @@ testing {
 				implementation(project()) {
 					capabilities {
 						requireFeature('outbox')
+					}
+				}
+				implementation(project()) {
+					capabilities {
+						requireFeature('inbox')
 					}
 				}
 				implementation(project()) {
@@ -232,12 +253,13 @@ testing {
 
 // The architecture suite also analyzes the compiled unit and integration tests, to enforce the test naming
 // conventions (ADR-0024).
-// The spring and outbox features are analyzed too, so the hexagonal rules apply to them.
+// The spring, outbox and inbox features are analyzed too, so the hexagonal rules apply to them.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
 	architectureTestRuntimeOnly sourceSets.integrationTest.output
 	architectureTestRuntimeOnly sourceSets.spring.output
 	architectureTestRuntimeOnly sourceSets.outbox.output
+	architectureTestRuntimeOnly sourceSets.inbox.output
 }
 
 tasks.named('check') {

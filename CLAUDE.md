@@ -15,7 +15,7 @@ All code, documentation, commit messages and comments are written in English.
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
   - `./gradlew check`: all of them.
   - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
-- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit, integration and architecture suites; the integration suite requires Docker). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019), `src/spring` the Spring Boot auto-configurations shared by the microservices, such as the clock (ADR-0057), and `src/outbox` the transactional outbox that a microservice requires to publish its events, with its migration (ADR-0080).
+- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit, integration and architecture suites; the integration suite requires Docker). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019), `src/spring` the Spring Boot auto-configurations shared by the microservices, such as the clock (ADR-0057), `src/outbox` the transactional outbox that a microservice requires to publish its events, with its migration (ADR-0080), and `src/inbox` the inbox that it requires to process each message only once, with its migration (ADR-0112).
 
 # README and showcase pages
 
@@ -87,6 +87,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0060 - Integration events](docs/adrs/architecture/0060-integration-events.md)
 - [0078 - Transactional outbox](docs/adrs/architecture/0078-transactional-outbox.md)
 - [0109 - Partial updates](docs/adrs/architecture/0109-partial-updates.md)
+- [0111 - Transactional inbox](docs/adrs/architecture/0111-transactional-inbox.md)
 
 ##### architecture/application
 
@@ -145,6 +146,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0079 - Shared kernel migrations](docs/adrs/infrastructure/database/0079-shared-kernel-migrations.md)
 - [0080 - Outbox table](docs/adrs/infrastructure/database/0080-outbox-table.md)
 - [0110 - Search indexes](docs/adrs/infrastructure/database/0110-search-indexes.md)
+- [0112 - Inbox table](docs/adrs/infrastructure/database/0112-inbox-table.md)
 
 ##### infrastructure/messaging
 
