@@ -36,9 +36,9 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
  * registration. A rejected registration is not logged here.
  */
 @Service
-public class RegisterStock {
+public class RegisterStockOnProductCreated {
 
-	private static final Logger log = LoggerFactory.getLogger(RegisterStock.class);
+	private static final Logger log = LoggerFactory.getLogger(RegisterStockOnProductCreated.class);
 
 	private final Inbox inbox;
 	private final StockQueryRepository stockQueryRepository;
@@ -46,7 +46,7 @@ public class RegisterStock {
 	private final OutboxPublisher outboxPublisher;
 	private final Clock clock;
 
-	public RegisterStock(Inbox inbox, StockQueryRepository stockQueryRepository, StockRepository stockRepository,
+	public RegisterStockOnProductCreated(Inbox inbox, StockQueryRepository stockQueryRepository, StockRepository stockRepository,
 			OutboxPublisher outboxPublisher, Clock clock) {
 		this.inbox = inbox;
 		this.stockQueryRepository = stockQueryRepository;
@@ -69,7 +69,7 @@ public class RegisterStock {
 	 * product already has a stock registered with another name
 	 */
 	@Transactional
-	public Stock registerOnEvent(UUID eventId, UUID productId, String productName) {
+	public Stock register(UUID eventId, UUID productId, String productName) {
 		inbox.register(eventId, MessageType.EVENT);
 		ProductId id = ProductId.of(productId);
 		ProductName name = ProductName.of(productName);

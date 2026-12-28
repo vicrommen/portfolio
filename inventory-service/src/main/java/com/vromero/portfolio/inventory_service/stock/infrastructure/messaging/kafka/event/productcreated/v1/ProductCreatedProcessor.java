@@ -2,7 +2,7 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.k
 
 import org.springframework.stereotype.Component;
 
-import com.vromero.portfolio.inventory_service.stock.application.register.RegisterStock;
+import com.vromero.portfolio.inventory_service.stock.application.register.RegisterStockOnProductCreated;
 import com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event.Event;
 import com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event.EventProcessor;
 
@@ -12,10 +12,10 @@ import com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.ka
 @Component
 class ProductCreatedProcessor implements EventProcessor<ProductCreatedPayload> {
 
-	private final RegisterStock registerStock;
+	private final RegisterStockOnProductCreated registerStockOnProductCreated;
 
-	ProductCreatedProcessor(RegisterStock registerStock) {
-		this.registerStock = registerStock;
+	ProductCreatedProcessor(RegisterStockOnProductCreated registerStockOnProductCreated) {
+		this.registerStockOnProductCreated = registerStockOnProductCreated;
 	}
 
 	@Override
@@ -31,7 +31,7 @@ class ProductCreatedProcessor implements EventProcessor<ProductCreatedPayload> {
 	@Override
 	public void process(Event<ProductCreatedPayload> event) {
 		ProductCreatedPayload payload = event.payload();
-		registerStock.registerOnEvent(event.id(), payload.productId(), payload.name());
+		registerStockOnProductCreated.register(event.id(), payload.productId(), payload.name());
 	}
 
 }

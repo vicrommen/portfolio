@@ -8,6 +8,7 @@ import java.util.Objects;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
@@ -91,6 +92,24 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 			throw new StockAlreadyRegisteredException(id, this.productName, productName);
 		}
 		return Result.unchanged(this);
+	}
+
+	/**
+	 * Changes the name of the product of this stock, because the product was renamed, and updates the stock at
+	 * the current moment of the clock. Emits {@link StockRenamed}. With the name it already has, it changes
+	 * nothing.
+	 * <p>
+	 * The stock keeps the version it was loaded with, and persistence rejects it if it was changed in between.
+	 */
+	public Result<Stock, StockEvent> rename(ProductName newProductName, Clock clock) {
+		requireNonNull(ValueUtils.of(PRODUCT_NAME, newProductName));
+		Objects.requireNonNull(clock, "clock must not be null");
+		if (productName.equals(newProductName)) {
+			return Result.unchanged(this);
+		}
+		Stock renamed = with(stock -> stock.productName(newProductName)
+				.updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(renamed, StockRenamed.of(renamed));
 	}
 
 	/**

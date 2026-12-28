@@ -67,7 +67,7 @@ Stock.register(productId, productName, Quantity.of(10), clock);   // 10 units th
 
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): the `register` factory, and `registerAgain`.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java): the copy of the name of the product.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStock.java): the use case, which registers the stock again if the product already has one.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStockOnProductCreated.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStockOnProductCreated.java): the use case, which registers the stock again if the product already has one.
 
 ## Related ADRs
 

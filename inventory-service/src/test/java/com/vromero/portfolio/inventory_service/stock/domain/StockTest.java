@@ -13,6 +13,8 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMovementOfAnotherProduct;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamed;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameStock;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertUnchanged;
 
@@ -106,6 +108,53 @@ class StockTest {
 		// When it is registered again without product name
 		// Then it is rejected
 		assertRejectedAsMissing("productName", () -> stock.registerAgain(null));
+	}
+
+	@Test
+	void renameChangesTheProductName() {
+		// Given a stock and another product name
+		Stock stock = StockMother.random();
+		ProductName newName = ProductNameMother.withValue("Backpack");
+
+		// When it is renamed
+		Result<Stock, StockEvent> result = stock.rename(newName, clock);
+
+		// Then it has the new name, is updated now and keeps everything else, also its units and its version
+		assertRenamed(stock, newName, InstantMother.now(), result);
+	}
+
+	@Test
+	void renameEmitsStockRenamed() {
+		// Given a stock
+		Stock stock = StockMother.random();
+
+		// When it is renamed
+		Result<Stock, StockEvent> result = stock.rename(ProductNameMother.withValue("Backpack"), clock);
+
+		// Then the change is recorded by a StockRenamed event with the new name
+		assertRenamedEvent(result);
+	}
+
+	@Test
+	void renameWithTheSameNameChangesNothing() {
+		// Given a stock
+		Stock stock = StockMother.random();
+
+		// When it is renamed with the name it already has
+		Result<Stock, StockEvent> result = stock.rename(stock.productName(), clock);
+
+		// Then it is the same stock, and nothing is emitted
+		assertUnchanged(stock, result);
+	}
+
+	@Test
+	void renameRejectsMissingProductName() {
+		// Given a stock
+		Stock stock = StockMother.random();
+
+		// When it is renamed without product name
+		// Then it is rejected
+		assertRejectedAsMissing("productName", () -> stock.rename(null, clock));
 	}
 
 	@Test

@@ -8,7 +8,7 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
  * Event emitted by the {@link Stock} aggregate. Each event is a record with its own data; the
  * interface is sealed, so a {@code switch} over the events of a stock is exhaustive.
  */
-public sealed interface StockEvent extends DomainEvent permits StockRegistered, StockAdjusted {
+public sealed interface StockEvent extends DomainEvent permits StockRegistered, StockRenamed, StockAdjusted {
 
 	/** The product whose stock the event is about, which identifies the stock. */
 	ProductId productId();

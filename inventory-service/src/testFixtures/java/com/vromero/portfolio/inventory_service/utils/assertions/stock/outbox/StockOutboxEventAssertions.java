@@ -42,6 +42,23 @@ public final class StockOutboxEventAssertions {
 	}
 
 	/**
+	 * The event records that the stock was renamed: a {@code stock.renamed.v1} event of the stock, that
+	 * happened when it was last updated, and whose payload carries its product and the new name.
+	 */
+	public static void assertRenamed(Stock expected, OutboxEventEntity actual) {
+		assertOfTheStock(expected, "stock.renamed.v1", actual);
+		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
+		assertPayload("""
+				{
+				  "productId": "%s",
+				  "productName": %s,
+				  "occurredAt": "%s"
+				}
+				""".formatted(expected.id().value(), JSON.writeValueAsString(expected.productName().value()),
+				expected.updatedAt().value()), actual);
+	}
+
+	/**
 	 * The event records that the stock was adjusted by the movement: a {@code stock.adjusted.v1} event of
 	 * the stock, that happened when it was last updated, and whose payload carries its product, the
 	 * movement with its change, and the units after it.

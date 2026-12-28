@@ -15,6 +15,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitEx
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
@@ -73,6 +74,32 @@ public final class StockAssertions {
 						exception -> assertThat(exception.code()).isEqualTo("stock.already-registered"))
 				.hasMessage("stock of product " + stock.id() + " is already registered with the name '"
 						+ stock.productName() + "', so it cannot be registered with the name '" + requested + "'");
+	}
+
+	/**
+	 * The result holds the stock with the expected product name, updated at the given moment, and every other
+	 * part as in the original stock.
+	 */
+	public static void assertRenamed(Stock original, ProductName expectedName, Instant now,
+			Result<Stock, StockEvent> actual) {
+		Stock renamed = actual.value();
+		assertThat(renamed.productName()).isEqualTo(expectedName);
+		assertThat(renamed.updatedAt().value()).isEqualTo(now);
+		assertThat(renamed.id()).isEqualTo(original.id());
+		assertThat(renamed.quantity()).isEqualTo(original.quantity());
+		assertThat(renamed.createdAt()).isEqualTo(original.createdAt());
+		assertThat(renamed.version()).isEqualTo(original.version());
+	}
+
+	/** The result is a change whose event records the new name of the product. */
+	public static void assertRenamedEvent(Result<Stock, StockEvent> actual) {
+		Stock stock = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(StockRenamed.class);
+		StockRenamed event = (StockRenamed) actual.event().orElseThrow();
+		assertThat(event.productId()).isEqualTo(stock.id());
+		assertThat(event.productName()).isEqualTo(stock.productName());
+		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
 	}
 
 	/**
