@@ -1,0 +1,63 @@
+package com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event.productcreated.v1;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+
+import au.com.dius.pact.consumer.MessagePactBuilder;
+import au.com.dius.pact.consumer.dsl.LambdaDsl;
+import au.com.dius.pact.consumer.junit5.PactConsumerTestExt;
+import au.com.dius.pact.consumer.junit5.PactTestFor;
+import au.com.dius.pact.consumer.junit5.ProviderType;
+import au.com.dius.pact.core.model.PactSpecVersion;
+import au.com.dius.pact.core.model.V4Interaction;
+import au.com.dius.pact.core.model.V4Pact;
+import au.com.dius.pact.core.model.annotations.Pact;
+
+import tools.jackson.databind.json.JsonMapper;
+
+/**
+ * Writes the contract of the {@code product.created.v1} event with catalog-service, its provider: only the
+ * headers and the members that this service reads, so catalog-service can change the others freely.
+ */
+@ExtendWith(PactConsumerTestExt.class)
+@PactTestFor(providerName = "catalog-service", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V4)
+class ProductCreatedPayloadContractTest {
+
+	private static final UUID PRODUCT_ID = UUID.fromString("70892977-35f2-4769-8a45-0c7dc98ff618");
+	private static final String UUID_FORMAT = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+
+	private final JsonMapper jsonMapper = JsonMapper.builder().build();
+
+	@Pact(consumer = "inventory-service")
+	V4Pact productCreated(MessagePactBuilder builder) {
+		return builder
+				.expectsToReceive("a product.created.v1 event")
+				.withMetadata(headers -> headers
+						.add("eventType", "product.created.v1")
+						.matchRegex("id", UUID_FORMAT, "b8eb2460-6c1f-4d0e-9a57-3f1f0c9b7a11"))
+				.withContent(LambdaDsl.newJsonBody(payload -> payload
+						.uuid("productId", PRODUCT_ID)
+						.stringType("name", "Running shoes"))
+						.build())
+				.toPact(V4Pact.class);
+	}
+
+	@Test
+	@PactTestFor(pactMethod = "productCreated")
+	void readsTheProductAndItsName(List<V4Interaction.AsynchronousMessage> messages) {
+		// Given the message of the contract
+		String message = messages.getFirst().getContents().getContents().valueAsString();
+
+		// When its payload is read
+		ProductCreatedPayload payload = jsonMapper.readValue(message, ProductCreatedPayload.class);
+
+		// Then it has every member that this service needs
+		assertThat(payload).isEqualTo(new ProductCreatedPayload(PRODUCT_ID, "Running shoes"));
+	}
+
+}

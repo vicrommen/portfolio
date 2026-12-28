@@ -1,0 +1,72 @@
+{
+  "consumer": {
+    "name": "inventory-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event.productcreated.v1.ProductCreatedPayloadContractTest.readsTheProductAndItsName(List)"
+      },
+      "contents": {
+        "content": {
+          "name": "Running shoes",
+          "productId": "70892977-35f2-4769-8a45-0c7dc98ff618"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a product.created.v1 event",
+      "key": "",
+      "matchingRules": {
+        "body": {
+          "$.name": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventType": "product.created.v1",
+        "id": "b8eb2460-6c1f-4d0e-9a57-3f1f0c9b7a11"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "catalog-service"
+  }
+}

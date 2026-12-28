@@ -39,9 +39,17 @@ public final class TestNamingArchRules {
 	public static final ArchRule unitTestsEndWithTest = classes()
 			.that(TEST_CLASSES).and(inSuite(ImportOptions.UNIT_SUITE))
 			.should().haveSimpleNameEndingWith("Test")
+			.andShould().haveSimpleNameNotEndingWith("ContractTest")
 			.andShould().haveSimpleNameNotEndingWith("IntegrationTest")
 			.andShould().haveSimpleNameNotEndingWith("EndToEndTest")
 			.andShould().haveSimpleNameNotEndingWith("ArchTest")
+			.allowEmptyShould(true)
+			.because(BECAUSE);
+
+	@ArchTest
+	public static final ArchRule contractTestsEndWithContractTest = classes()
+			.that(TEST_CLASSES).and(inSuite(ImportOptions.CONTRACT_SUITE))
+			.should().haveSimpleNameEndingWith("ContractTest")
 			.allowEmptyShould(true)
 			.because(BECAUSE);
 

@@ -20,6 +20,7 @@ jobs:
           - { project: order-service, suite: e2e, gradle-task: endToEndTest }
           - { project: order-service, suite: arch, gradle-task: architectureTest }
           - { project: inventory-service, suite: unit, gradle-task: test }
+          - { project: inventory-service, suite: contract, gradle-task: contractTest }
           - { project: inventory-service, suite: integration, gradle-task: integrationTest }
           - { project: inventory-service, suite: e2e, gradle-task: endToEndTest }
           - { project: inventory-service, suite: arch, gradle-task: architectureTest }

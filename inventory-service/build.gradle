@@ -100,6 +100,31 @@ testing {
 			}
 		}
 
+		// Contract tests: src/contractTest, `./gradlew contractTest`. The messages this service consumes,
+		// written as contracts that their providers verify (Pact). No Spring context, no containers.
+		contractTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation libs.assertj.core
+				implementation libs.jackson.databind
+				implementation libs.pact.consumer.junit5
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+					// The contracts are written to the root of the repository, where their providers read them.
+					// Declared as an output, so a contract edited or deleted by hand is generated again.
+					def contracts = layout.projectDirectory.dir('../contracts')
+					systemProperty 'pact.rootDir', contracts.asFile.path
+					def contract = contracts.file('inventory-service-catalog-service.json').asFile
+					outputs.file(contract)
+					// Pact merges into the existing file, which would keep the messages no longer consumed
+					doFirst { contract.delete() }
+				}
+			}
+		}
+
 		// Integration tests: src/integrationTest, `./gradlew integrationTest`. Spring context and Testcontainers (requires Docker).
 		integrationTest(JvmTestSuite) {
 			useJUnitJupiter()
@@ -191,12 +216,13 @@ testing {
 // test naming conventions (ADR-0024). They are not run by the architecture task.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
+	architectureTestRuntimeOnly sourceSets.contractTest.output
 	architectureTestRuntimeOnly sourceSets.integrationTest.output
 	architectureTestRuntimeOnly sourceSets.endToEndTest.output
 }
 
 tasks.named('check') {
-	dependsOn testing.suites.integrationTest, testing.suites.endToEndTest, testing.suites.architectureTest
+	dependsOn testing.suites.contractTest, testing.suites.integrationTest, testing.suites.endToEndTest, testing.suites.architectureTest
 }
 
 // Local development (ADR-0012): the Testcontainers launcher lives in the integration test suite.
