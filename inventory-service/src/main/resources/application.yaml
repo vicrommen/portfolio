@@ -20,6 +20,11 @@ spring:
   kafka:
     consumer:
       group-id: inventory-service
+      # The first time, the topics are read from their start, so the events published before are not lost.
+      auto-offset-reset: earliest
+    listener:
+      # Each event is processed in the trace of the change that caused it, read from its traceparent header.
+      observation-enabled: true
   # Access tokens (JWT) issued for this service: their audience (aud) must contain it. Where they come
   # from (issuer-uri and jwk-set-uri) is set by each environment.
   security:

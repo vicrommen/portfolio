@@ -17,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class EventParser {
 
-	private static final String ID = "id";
+	static final String ID = "id";
 	private static final String EVENT_TYPE = "eventType";
 
 	private final JsonMapper jsonMapper;

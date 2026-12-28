@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.UUID;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
@@ -45,6 +46,17 @@ public final class StockAssertions {
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 		assertThat(actual.updatedAt().value()).isEqualTo(now);
 		assertThat(actual.version()).isNull();
+	}
+
+	/**
+	 * The stored stock is the one of the product, registered with the expected name: without units, and not
+	 * updated since it was created.
+	 */
+	public static void assertStoredAsRegistered(UUID expectedProductId, String expectedName, Stock actual) {
+		assertThat(actual.id().value()).isEqualTo(expectedProductId);
+		assertThat(actual.productName().value()).isEqualTo(expectedName);
+		assertThat(actual.quantity().value()).isZero();
+		assertThat(actual.updatedAt().value()).isEqualTo(actual.createdAt().value());
 	}
 
 	/** The result is a change whose event records that the stock was registered, with its data. */

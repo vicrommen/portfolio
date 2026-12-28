@@ -1,11 +1,16 @@
 package com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
 
+import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.header.Header;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +19,7 @@ import org.springframework.dao.RecoverableDataAccessException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.listener.CommonErrorHandler;
+import org.springframework.kafka.listener.ConsumerRecordRecoverer;
 import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.transaction.CannotCreateTransactionException;
@@ -36,6 +42,8 @@ import com.vromero.portfolio.shared_kernel.domain.DomainException;
  */
 @Configuration(proxyBeanMethods = false)
 class EventErrorHandlerConfiguration {
+
+	private static final Logger log = LoggerFactory.getLogger(EventErrorHandlerConfiguration.class);
 
 	private static final Duration FIRST_RETRY = Duration.ofSeconds(1);
 	private static final Duration LONGEST_WAIT = Duration.ofMinutes(1);
@@ -60,11 +68,33 @@ class EventErrorHandlerConfiguration {
 		ExponentialBackOff aFewTimes = new ExponentialBackOff(FIRST_RETRY.toMillis(), 2);
 		aFewTimes.setMaxAttempts(RETRIES);
 
-		DefaultErrorHandler errorHandler = new DefaultErrorHandler(deadLetterQueue, aFewTimes);
+		DefaultErrorHandler errorHandler = new DefaultErrorHandler(loggedOnceSentTo(deadLetterQueue, consumer),
+				aFewTimes);
 		errorHandler.setBackOffFunction(
 				(message, exception) -> isDatabaseNotAvailable(exception) ? untilProcessed : aFewTimes);
 		errorHandler.addNotRetryableExceptions(UnreadableEventException.class, DomainException.class);
 		return errorHandler;
+	}
+
+	/**
+	 * Sends the event to its dead letter queue and then logs it, with the stack trace of the failure: nothing
+	 * else tells that it was not processed. If it cannot be sent, it is not logged as if it had been, and it is
+	 * processed again. The payload is not logged, since it may carry personal data.
+	 */
+	private static ConsumerRecordRecoverer loggedOnceSentTo(DeadLetterPublishingRecoverer deadLetterQueue,
+			String consumer) {
+		return (message, exception) -> {
+			deadLetterQueue.accept(message, exception);
+			log.error("Event {} of {}, with key {}, in partition {} and offset {}, not processed: sent to {}",
+					idOf(message), message.topic(), message.key(), message.partition(), message.offset(),
+					deadLetterQueueOf(message.topic(), consumer), exception);
+		};
+	}
+
+	/** The id of the event, or {@code null} if the message has none, which may be why it failed. */
+	private static String idOf(ConsumerRecord<?, ?> message) {
+		Header id = message.headers().lastHeader(EventParser.ID);
+		return id == null || id.value() == null ? null : new String(id.value(), StandardCharsets.UTF_8);
 	}
 
 	/** Whether the failure, or any of its causes, is that the database is not available. */

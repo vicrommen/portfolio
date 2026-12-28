@@ -83,6 +83,9 @@ dependencies {
 	// The events of the outbox are Spring Data entities (Persistable). Compile only: the suites that use
 	// them already have Spring Data JPA.
 	testFixturesCompileOnly libs.spring.data.commons
+	// Messages received from other services and sent to the dead letter queues. Compile only: the suites that
+	// use them already have Kafka.
+	testFixturesCompileOnly libs.kafka.clients
 }
 
 // Test suites (ADR-0022): each one has its own source folder and Gradle task.
@@ -147,6 +150,8 @@ testing {
 				implementation libs.spring.boot.starter.actuator.test
 				implementation libs.spring.boot.starter.data.jpa.test
 				implementation libs.spring.boot.starter.flyway.test
+				// The embedded Kafka broker, and the messages sent as other services do (KafkaTemplate)
+				implementation libs.spring.boot.starter.kafka.test
 				implementation libs.spring.boot.starter.security.test
 				implementation libs.spring.boot.starter.webmvc.test
 				implementation libs.spring.boot.testcontainers

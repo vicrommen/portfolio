@@ -1,7 +1,21 @@
 package com.vromero.portfolio.inventory_service;
 
-import java.util.List;
+import static org.awaitility.Awaitility.await;
 
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.IntStream;
+
+import org.apache.kafka.clients.admin.Admin;
+import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.clients.consumer.KafkaConsumer;
+import org.apache.kafka.clients.consumer.OffsetAndMetadata;
+import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.clients.producer.RecordMetadata;
+import org.apache.kafka.common.TopicPartition;
+import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
@@ -9,6 +23,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.kafka.test.EmbeddedKafkaBroker;
+import org.springframework.kafka.test.context.EmbeddedKafka;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
@@ -30,15 +47,37 @@ import com.vromero.portfolio.shared_kernel.utils.security.JwksServer;
  * {@link AccessTokenMother}, and {@link JwksServer} serves their public keys to the service, which
  * validates them as in production.
  * <p>
+ * The events of other services are another input of the service, like the requests to its API: they are sent
+ * with {@link #sendAndAwait} to an embedded Kafka broker, which belongs to the Spring context and so is shared
+ * by every test. Its topics are created with it, never by producing or consuming them.
+ * <p>
  * The events published by the use cases are read from the outbox with {@link #outboxEventReader}.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
 @Import(OutboxEventReader.class)
+@EmbeddedKafka(topics = { AbstractEndToEndTest.PRODUCT_EVENTS, AbstractEndToEndTest.PRODUCT_EVENTS_DLQ },
+		partitions = AbstractEndToEndTest.PARTITIONS, brokerProperties = "auto.create.topics.enable=false",
+		bootstrapServersProperty = "spring.kafka.bootstrap-servers")
 public abstract class AbstractEndToEndTest {
 
 	/** Audience of the access tokens: the name of the service, as its configuration requires. */
 	protected static final String AUDIENCE = "inventory-service";
+
+	/** Consumer group of the service, as in its configuration. */
+	private static final String CONSUMER_GROUP = "inventory-service";
+
+	/** More than enough for a message that is not retried. */
+	private static final Duration PROCESSING_TIMEOUT = Duration.ofSeconds(20);
+
+	/** Topic of the events of the products, published by catalog-service. */
+	protected static final String PRODUCT_EVENTS = "catalog-service.product.events";
+
+	/** Dead letter queue of the events of the products that this service could not process. */
+	protected static final String PRODUCT_EVENTS_DLQ = "inventory-service.catalog-service.product.events.dlq";
+
+	/** Partitions of each topic, as in their declarations (ADR-0087). */
+	protected static final int PARTITIONS = 3;
 
 	@ServiceConnection
 	static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(ContainerImages.POSTGRES);
@@ -57,6 +96,46 @@ public abstract class AbstractEndToEndTest {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@Autowired
+	private EmbeddedKafkaBroker kafka;
+
+	@Autowired
+	private KafkaTemplate<String, String> kafkaTemplate;
+
+	/**
+	 * Sends the message as another service does, and waits until this one has processed it, whatever the
+	 * result: its consumer has committed the offset after the message.
+	 */
+	protected void sendAndAwait(ProducerRecord<String, String> message) {
+		RecordMetadata sent = kafkaTemplate.send(message).join().getRecordMetadata();
+		TopicPartition partition = new TopicPartition(sent.topic(), sent.partition());
+		try (Admin admin = Admin.create(Map.of("bootstrap.servers", kafka.getBrokersAsString()))) {
+			await().atMost(PROCESSING_TIMEOUT).until(() -> {
+				OffsetAndMetadata committed = admin.listConsumerGroupOffsets(CONSUMER_GROUP)
+						.partitionsToOffsetAndMetadata().get().get(partition);
+				return committed != null && committed.offset() > sent.offset();
+			});
+		}
+	}
+
+	/** The messages in the dead letter queue of the products with the key of the given one. */
+	protected List<ConsumerRecord<String, String>> deadLettersOf(ProducerRecord<String, String> message) {
+		List<TopicPartition> partitions = IntStream.range(0, PARTITIONS)
+				.mapToObj(partition -> new TopicPartition(PRODUCT_EVENTS_DLQ, partition)).toList();
+		List<ConsumerRecord<String, String>> deadLetters = new ArrayList<>();
+		try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(
+				Map.of("bootstrap.servers", kafka.getBrokersAsString()), new StringDeserializer(),
+				new StringDeserializer())) {
+			consumer.assign(partitions);
+			consumer.seekToBeginning(partitions);
+			Map<TopicPartition, Long> ends = consumer.endOffsets(partitions);
+			while (partitions.stream().anyMatch(partition -> consumer.position(partition) < ends.get(partition))) {
+				consumer.poll(Duration.ofMillis(100)).forEach(deadLetters::add);
+			}
+		}
+		return deadLetters.stream().filter(deadLetter -> message.key().equals(deadLetter.key())).toList();
+	}
 
 	/**
 	 * Empties every table, except the history of the migrations (ADR-0052). Called before each test by
