@@ -152,6 +152,8 @@ testing {
 			}
 			targets.configureEach {
 				testTask.configure {
+					// Never reused from the build cache: it depends on containers, which Gradle does not know
+					outputs.cacheIf { false }
 					shouldRunAfter(test)
 				}
 			}
@@ -185,6 +187,8 @@ testing {
 			}
 			targets.configureEach {
 				testTask.configure {
+					// Never reused from the build cache: it depends on containers, which Gradle does not know
+					outputs.cacheIf { false }
 					shouldRunAfter(integrationTest)
 				}
 			}
