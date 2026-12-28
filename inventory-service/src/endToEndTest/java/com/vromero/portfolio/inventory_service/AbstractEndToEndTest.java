@@ -6,6 +6,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.IntStream;
 
 import org.apache.kafka.clients.admin.Admin;
@@ -119,7 +120,7 @@ public abstract class AbstractEndToEndTest {
 		}
 	}
 
-	/** The messages in the dead letter queue of the products with the key of the given one. */
+	/** The messages in the dead letter queue of the products with the event id of the given one. */
 	protected List<ConsumerRecord<String, String>> deadLettersOf(ProducerRecord<String, String> message) {
 		List<TopicPartition> partitions = IntStream.range(0, PARTITIONS)
 				.mapToObj(partition -> new TopicPartition(PRODUCT_EVENTS_DLQ, partition)).toList();
@@ -134,7 +135,10 @@ public abstract class AbstractEndToEndTest {
 				consumer.poll(Duration.ofMillis(100)).forEach(deadLetters::add);
 			}
 		}
-		return deadLetters.stream().filter(deadLetter -> message.key().equals(deadLetter.key())).toList();
+		return deadLetters.stream()
+				.filter(deadLetter -> Objects.equals(message.headers().lastHeader("id"),
+						deadLetter.headers().lastHeader("id")))
+				.toList();
 	}
 
 	/**

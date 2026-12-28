@@ -103,6 +103,19 @@ public final class StockAssertions {
 		assertThat(renamed.version()).isEqualTo(original.version());
 	}
 
+	/**
+	 * The stored stock has the expected product name, was updated after the original one, in its next version,
+	 * and keeps every other part.
+	 */
+	public static void assertStoredAsRenamed(Stock original, String expectedName, Stock actual) {
+		assertThat(actual.productName().value()).isEqualTo(expectedName);
+		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
+		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.quantity()).isEqualTo(original.quantity());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+	}
+
 	/** The result is a change whose event records the new name of the product. */
 	public static void assertRenamedEvent(Result<Stock, StockEvent> actual) {
 		Stock stock = actual.value();

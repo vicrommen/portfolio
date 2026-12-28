@@ -81,11 +81,27 @@ public final class StockOutboxEventAssertions {
 	/** The adjustment by the movement added one event to those of the stock, and it records it. */
 	public static void assertPublishedAsAdjusted(Stock expected, StockMovement movement,
 			List<OutboxEventEntity> before, List<OutboxEventEntity> after) {
+		assertAdjusted(expected, movement, onlyAdded(before, after));
+	}
+
+	/** The registration published one event, the first of the stock, and it records it. */
+	public static void assertPublishedAsRegistered(Stock expected, List<OutboxEventEntity> actual) {
+		assertRegistered(expected, onlyAdded(List.of(), actual));
+	}
+
+	/** The change of name added one event to those of the stock, and it records it. */
+	public static void assertPublishedAsRenamed(Stock expected, List<OutboxEventEntity> before,
+			List<OutboxEventEntity> after) {
+		assertRenamed(expected, onlyAdded(before, after));
+	}
+
+	/** The event added to those of the stock, which has to be only one. */
+	private static OutboxEventEntity onlyAdded(List<OutboxEventEntity> before, List<OutboxEventEntity> after) {
 		List<UUID> previous = before.stream().map(OutboxEventEntity::getId).toList();
 		List<OutboxEventEntity> added = after.stream().filter(event -> !previous.contains(event.getId())).toList();
 		assertThat(after).hasSize(before.size() + 1);
 		assertThat(added).hasSize(1);
-		assertAdjusted(expected, movement, added.getFirst());
+		return added.getFirst();
 	}
 
 	/** An event of the given type of the stock, with a version 4 id. */

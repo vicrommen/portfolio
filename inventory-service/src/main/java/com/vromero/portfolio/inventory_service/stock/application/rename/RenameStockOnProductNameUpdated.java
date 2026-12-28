@@ -18,6 +18,8 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.shared_kernel.application.inbox.Inbox;
 import com.vromero.portfolio.shared_kernel.application.inbox.MessageType;
+import com.vromero.portfolio.shared_kernel.domain.Validations;
+import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
@@ -38,6 +40,8 @@ public class RenameStockOnProductNameUpdated {
 
 	private static final Logger log = LoggerFactory.getLogger(RenameStockOnProductNameUpdated.class);
 
+	private static final String PRODUCT_ID = "productId";
+
 	private final Inbox inbox;
 	private final StockQueryRepository stockQueryRepository;
 	private final StockRepository stockRepository;
@@ -54,20 +58,19 @@ public class RenameStockOnProductNameUpdated {
 	}
 
 	/**
-	 * Renames and stores the stock of the product, whose id is never {@code null}, because of the event with
-	 * the given id.
+	 * Renames and stores the stock of the product because of the event with the given id.
 	 *
 	 * @return the stock as stored, with its new version, or unchanged if it already had the name
 	 * @throws com.vromero.portfolio.shared_kernel.application.inbox.MessageAlreadyProcessedException if the
 	 * event was already processed
-	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the id is invalid, or the
-	 * name is missing or invalid
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the id or the name is
+	 * missing or invalid
 	 * @throws StockNotFoundException if the product has no stock
 	 */
 	@Transactional
 	public Stock rename(UUID eventId, UUID productId, String productName) {
 		inbox.register(eventId, MessageType.EVENT);
-		ProductId id = ProductId.of(productId);
+		ProductId id = Validations.requireNonNull(ValueUtils.of(PRODUCT_ID, ProductId.of(productId)));
 		ProductName name = ProductName.of(productName);
 		Stock stock = stockQueryRepository.findById(id).orElseThrow(() -> new StockNotFoundException(List.of(id)));
 

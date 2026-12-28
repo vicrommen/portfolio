@@ -3,7 +3,7 @@ package com.vromero.portfolio.inventory_service.stock;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertStoredAsRegistered;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.messaging.kafka.DeadLetterAssertions.assertDeadLetter;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox.StockOutboxEventAssertions.assertRegistered;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox.StockOutboxEventAssertions.assertPublishedAsRegistered;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;
@@ -61,9 +61,7 @@ class RegisterStockOnProductCreatedEndToEndTest extends AbstractEndToEndTest {
 		assertStoredAsRegistered(productId, name, stored);
 
 		// And its registration is published
-		List<OutboxEventEntity> published = outboxEventReader.findByAggregateId(productId);
-		assertThat(published).hasSize(1);
-		assertRegistered(stored, published.getFirst());
+		assertPublishedAsRegistered(stored, outboxEventReader.findByAggregateId(productId));
 	}
 
 	@Test
