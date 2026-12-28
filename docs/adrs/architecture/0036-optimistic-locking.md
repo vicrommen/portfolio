@@ -24,13 +24,16 @@ Two requests can load the same aggregate, change it and save it at the same time
   - `save` returns the aggregate with its new version. The first stored version is the one the persistence technology assigns (0 with Hibernate).
   - With Spring Data JPA, the write adapter uses `saveAndFlush`, not `save`. Hibernate increments the version only when it flushes the changes, so after `save` the returned entity still has the previous version. Each transaction stores a single aggregate in a single row, so flushing early writes nothing that would not be written at commit.
 - A conflict is not translated by the repositories: it fails with the exception of the persistence technology (for example, Spring's `OptimisticLockingFailureException`), and the error handler of the API translates it into a `412` ([ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)). The write port documents it without naming the technology.
-- No layer retries a version conflict: neither the application service nor the adapter reloads the aggregate and repeats the operation. The conflict reaches the client as a `412` ([ADR-0048](../infrastructure/api/rest/0048-etags-and-conditional-requests.md)), and the client decides whether to read the resource again and retry, since only it knows whether its change still makes sense on the new state.
+- Neither the application service nor the persistence adapter retries a version conflict: they never reload the aggregate and repeat the operation. What happens next depends on who asked for the change:
+  - A client: the conflict reaches it as a `412` ([ADR-0048](../infrastructure/api/rest/0048-etags-and-conditional-requests.md)), and it decides whether to read the resource again and retry, since only it knows whether its change still makes sense on the new state.
+  - An event of another service: the error handler of the listener processes the event again, with the whole use case in a new transaction ([ADR-0116](../infrastructure/messaging/kafka/0116-failed-events.md)). The event is not based on the state of the aggregate, so its change is as valid on the new one.
 
 ## Consequences
 
 - Concurrent writes to the same aggregate are detected: none of them silently overwrites another.
 - No database locks are held while a request runs.
 - A request that loses a conflict fails with a `412`, and its client decides whether to read the resource again and retry.
+- An event that loses a conflict is applied later, on the new state, and keeps the change it conflicted with.
 - Operations requested by clients carry one more parameter, the version the client read.
 - Every aggregate, its object mother and its assertions carry the version.
 
@@ -94,6 +97,7 @@ Order requested = with(order -> order.status(OrderStatus.CANCELLATION_REQUESTED)
 
 - [ADR-0046: API error responses](../infrastructure/api/rest/0046-api-error-responses.md)
 - [ADR-0048: ETags and conditional requests](../infrastructure/api/rest/0048-etags-and-conditional-requests.md)
+- [ADR-0116: Failed events](../infrastructure/messaging/kafka/0116-failed-events.md)
 - [ADR-0017: Shared kernel](0017-shared-kernel.md)
 - [ADR-0028: Immutable aggregates](0028-immutable-aggregates.md)
 - [ADR-0029: Operation results](0029-operation-results.md)

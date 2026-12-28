@@ -11,7 +11,7 @@ All code, documentation, commit messages and comments are written in English.
 - Tests, from the microservice folder (see ADR-0022):
   - `./gradlew test`: unit tests (`src/test`, `*Test`), no Docker needed.
   - `./gradlew integrationTest`: integration tests of the adapters (`src/integrationTest`, `*IntegrationTest`), requires Docker.
-  - `./gradlew endToEndTest`: end-to-end tests of every use case through its API (`src/endToEndTest`, `*EndToEndTest`), requires Docker. They are the safety net for refactoring: exhaustive, testing behaviour (not the contract) with the request and response DTOs and their mothers, and with expectations never changed by a refactoring (ADR-0051).
+  - `./gradlew endToEndTest`: end-to-end tests of every use case through its API or the event that runs it (`src/endToEndTest`, `*EndToEndTest`), requires Docker. They are the safety net for refactoring: exhaustive, testing behaviour (not the contract) with the request and response DTOs and their mothers, and with expectations never changed by a refactoring (ADR-0051).
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
   - `./gradlew check`: all of them.
   - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
@@ -153,6 +153,8 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0081 - Outbox event mappers](docs/adrs/infrastructure/messaging/0081-outbox-event-mappers.md)
 - [0082 - Integration event types](docs/adrs/infrastructure/messaging/0082-integration-event-types.md)
 - [0083 - Integration event payloads](docs/adrs/infrastructure/messaging/0083-integration-event-payloads.md)
+- [0113 - Event processors](docs/adrs/infrastructure/messaging/0113-event-processors.md)
+- [0114 - Consumed event payloads](docs/adrs/infrastructure/messaging/0114-consumed-event-payloads.md)
 
 ##### infrastructure/messaging/kafka
 
@@ -162,6 +164,9 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0088 - Kafka Connect cluster](docs/adrs/infrastructure/messaging/kafka/0088-kafka-connect-cluster.md)
 - [0089 - Connector declarations](docs/adrs/infrastructure/messaging/kafka/0089-connector-declarations.md)
 - [0090 - Credentials in connector configurations](docs/adrs/infrastructure/messaging/kafka/0090-credentials-in-connector-configurations.md)
+- [0115 - Consumer configuration](docs/adrs/infrastructure/messaging/kafka/0115-consumer-configuration.md)
+- [0116 - Failed events](docs/adrs/infrastructure/messaging/kafka/0116-failed-events.md)
+- [0117 - Dead letter queues](docs/adrs/infrastructure/messaging/kafka/0117-dead-letter-queues.md)
 
 ##### infrastructure/messaging/debezium
 
@@ -204,6 +209,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0084 - Published event tests](docs/adrs/testing/0084-published-event-tests.md)
 - [0103 - Test doubles](docs/adrs/testing/0103-test-doubles.md)
 - [0108 - Observability tests](docs/adrs/testing/0108-observability-tests.md)
+- [0118 - Consumed event tests](docs/adrs/testing/0118-consumed-event-tests.md)
 
 ### order-service
 

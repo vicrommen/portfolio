@@ -16,7 +16,7 @@ Each Java microservice has four test suites, declared with Gradle's JVM Test Sui
 |--------------|------------------------|--------------------|----------------------------------------------------------------|
 | Unit         | `src/test`             | `test`             | Domain logic and conversions, such as mappers and input records ([ADR-0045](0045-application-service-tests.md)). No Spring context, no containers. |
 | Integration  | `src/integrationTest`  | `integrationTest`  | Each adapter against its real infrastructure (for example, a repository against the database), with Testcontainers. |
-| End-to-end   | `src/endToEndTest`     | `endToEndTest`     | Each use case through its HTTP API, with the infrastructure of the service in Testcontainers and external services mocked ([ADR-0051](0051-end-to-end-tests.md)). |
+| End-to-end   | `src/endToEndTest`     | `endToEndTest`     | Each use case through its HTTP API or the event that runs it ([ADR-0118](0118-consumed-event-tests.md)), with the infrastructure of the service in Testcontainers and external services mocked ([ADR-0051](0051-end-to-end-tests.md)). |
 | Architecture | `src/architectureTest` | `architectureTest` | ArchUnit rules over the production classes.                    |
 
 - Each suite declares only the dependencies it needs: Testcontainers and the Spring Boot test starters only in `integrationTest` and `endToEndTest`, ArchUnit only in `architectureTest`.

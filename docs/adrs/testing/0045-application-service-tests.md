@@ -10,7 +10,7 @@ Application services only orchestrate: they convert their input, call the aggreg
 
 ## Decision
 
-- The orchestration of application services has no unit or integration tests of its own. It is covered by end-to-end tests ([ADR-0051](0051-end-to-end-tests.md)), which run each use case from its endpoint and also check that the layers are connected correctly.
+- The orchestration of application services has no unit or integration tests of its own. It is covered by end-to-end tests ([ADR-0051](0051-end-to-end-tests.md)), which run each use case from its endpoint or its event and also check that the layers are connected correctly.
 - The conversions of the input records into value objects ([ADR-0043](../architecture/application/0043-application-service-input-and-output.md)) are unit tested in `src/test`, like persistence mappers ([ADR-0037](../infrastructure/database/0037-persistence-mappers.md)): a test builds the records from domain values with their object mother, converts them back, and compares the result with the original values. It also checks that missing items are passed to the domain as `null`.
 - The white list of a use case that searches is unit tested in `src/test`, in the folder of the use case: a test validates criteria built with their object mothers against it, and checks each field it accepts, with the value its value object converts, and the fields, operators and sorts it rejects.
 - The metrics of a use case (`<UseCase>Metrics`) are unit tested in `src/test`, in the folder of the use case: a test records an aggregate built with its object mother through a fake `Metrics` port ([ADR-0103](0103-test-doubles.md)), and checks every name, value and tag it receives, as literals.
@@ -19,7 +19,7 @@ Application services only orchestrate: they convert their input, call the aggreg
 ## Consequences
 
 - Refactoring an application service does not break any test as long as its behaviour stays the same.
-- A use case has no automated test of its orchestration until its endpoint and end-to-end tests exist. In the meantime, the Spring context loaded by the integration tests only proves that its bean can be created.
+- A use case has no automated test of its orchestration until its endpoint, or the processor of its event, and its end-to-end tests exist. In the meantime, the Spring context loaded by the integration tests only proves that its bean can be created.
 - Input records have object mothers that build them from domain values ([ADR-0020](0020-object-mothers.md)).
 
 ## Examples

@@ -10,9 +10,10 @@ The Kafka cluster of development does not create topics on demand ([ADR-0085](00
 
 ## Decision
 
-- Each microservice declares the topics it publishes to in `<microservice>/kafka/topics/`, one properties file per topic, named after it (`<topic>.properties`):
+- Each microservice declares the topics it publishes to, including the dead letter queues of the topics it consumes ([ADR-0117](0117-dead-letter-queues.md)), in `<microservice>/kafka/topics/`, one properties file per topic, named after it (`<topic>.properties`):
   - `partitions` and `replication.factor`, required: the shape of the topic.
   - Any other key is a topic configuration (for example, `cleanup.policy` or `retention.ms`).
+  - The topics it only consumes are not declared here: they belong to the microservice that publishes to them.
   - Every value is written, even when it matches the defaults of the cluster.
 - The declarations are sized for the cluster of the development environment ([ADR-0085](0085-kafka-cluster-for-development.md)).
 - `kafka/create-topics.sh` applies them, from the one-shot service `kafka-topics-init` ([ADR-0009](../../docker/0009-root-compose-development-environment.md)), which mounts the folder of each microservice:
@@ -59,6 +60,7 @@ NewTopic orderEvents() {   // the application needs admin rights, and the produc
 ## Real world examples
 
 - [order-service/kafka/topics/order-service.order.events.properties](../../../../../order-service/kafka/topics/order-service.order.events.properties): a topic of events.
+- [inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties](../../../../../inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties): a dead letter queue, declared by its consumer.
 - [kafka/create-topics.sh](../../../../../kafka/create-topics.sh): the script that applies the declarations.
 - [compose.yaml](../../../../../compose.yaml): the service `kafka-topics-init`, with the folder of each microservice.
 
@@ -68,3 +70,4 @@ NewTopic orderEvents() {   // the application needs admin rights, and the produc
 - [ADR-0085: Kafka cluster for development](0085-kafka-cluster-for-development.md)
 - [ADR-0086: Topic naming](0086-topic-naming.md)
 - [ADR-0088: Kafka Connect cluster](0088-kafka-connect-cluster.md)
+- [ADR-0117: Dead letter queues](0117-dead-letter-queues.md)

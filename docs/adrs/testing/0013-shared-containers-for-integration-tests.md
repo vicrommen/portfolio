@@ -19,6 +19,7 @@ Spring reuses a test context only when the test configuration is identical. Diff
 - Container images are defined once, as plain names in a `ContainerImages` class of the test fixtures (`utils/containers/`), and used by both base classes and by the Testcontainers configuration of `bootTestRun`. The fixtures do not depend on Testcontainers, so the unit tests do not get it: a container shared through the fixtures of the shared kernel (`PortfolioRealmContainer`, [ADR-0023](0023-shared-test-fixtures.md)) declares it as a compile-only dependency, and receives its image from the `ContainerImages` of the microservice.
 - Tests must not modify shared infrastructure in a way that affects other tests (for example, dropping tables). How tests isolate their data is defined in [ADR-0052](0052-test-data-isolation.md).
 - The shared kernel has its own `AbstractIntegrationTest` and `ContainerImages`, for the integration tests of its adapters (for example, the outbox publisher, [ADR-0084](0084-published-event-tests.md)). It has no API, so its base class starts the application without a web server (`webEnvironment = NONE`), with a test application in its own package (`shared_kernel.testapplication`), outside the packages of the shared kernel, as the application of a microservice. Its images are pinned to the same versions as those of the microservices.
+- Exception: the Kafka broker of the end-to-end tests is embedded (`@EmbeddedKafka`), not a container. It belongs to the Spring context, so a test with another configuration starts another broker ([ADR-0118](0118-consumed-event-tests.md)).
 - Exception: an integration test of an adapter that needs only part of the application and an infrastructure that the rest of the suite does not use (for example, the security of the API against Keycloak) does not extend `AbstractIntegrationTest`. It loads only the slice under test (for example, `@WebMvcTest` with the controller and the security configuration), mocks what lies behind it, and declares its own container as a `static final` field started in a static initializer, with its image in `ContainerImages`. So the rest of the suite does not pay for that container, and the test does not start the database.
 
 ## Consequences
@@ -99,3 +100,4 @@ class CreateOrderWithFeatureTest {
 - [ADR-0023: Shared test fixtures](0023-shared-test-fixtures.md)
 - [ADR-0052: Test data isolation](0052-test-data-isolation.md)
 - [ADR-0084: Published event tests](0084-published-event-tests.md)
+- [ADR-0118: Consumed event tests](0118-consumed-event-tests.md)

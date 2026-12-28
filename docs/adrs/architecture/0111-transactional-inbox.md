@@ -15,7 +15,9 @@ Messages between services are delivered at least once: events reach the broker t
 - A message is identified by its id, given by its producer (for example, the `id` header of an event, [ADR-0092](../infrastructure/messaging/debezium/0092-outbox-message-format.md)), and its type, a constant of the enum `MessageType`. The type is the kind of message (`EVENT`), not the type of the event (`product.created.v1`).
 - Registering a message already processed throws a `MessageAlreadyProcessedException`, which rolls back the transaction. The transaction is rolled back even if the caller catches the exception inside it.
 - `MessageAlreadyProcessedException` is not a domain exception ([ADR-0026](0026-domain-exceptions.md)): receiving a message twice breaks no business rule.
-- Whoever opens the transaction catches the exception outside it, and treats the message as consumed: it is never retried.
+- The use case registers the message, in the transaction it already opens ([ADR-0044](application/0044-transactional-application-services.md)): the id of the message is its first parameter, and registering it is its first statement. Infrastructure never opens the transaction nor uses the inbox.
+- The infrastructure that calls the use case catches the exception, outside the transaction, and treats the message as consumed: it is never retried ([ADR-0113](../infrastructure/messaging/0113-event-processors.md)).
+- The observation of the use cases does not count the exception as an error ([ADR-0099](../infrastructure/observability/opentelemetry/0099-use-case-observations.md)).
 - The inbox never opens a transaction of its own (`@Transactional(propagation = MANDATORY)`): registering a message outside the transaction that processes it fails.
 - A message is registered before its changes are made, so that a repeated one is rejected without doing the work first.
 - The messages of the inbox are never deleted: the rows of the outbox are not either, so any of them can be published again.
@@ -30,24 +32,26 @@ Messages between services are delivered at least once: events reach the broker t
 - Only the changes of the database are protected: a call to another system made while the message is processed is not undone.
 - A microservice processes each message once, so everything it does with a message happens in the same transaction.
 - The inbox does not order the messages: one that arrives before another it depends on is not detected.
+- Every use case that processes messages repeats the registration, and cannot be called without the id of a message.
 - The inbox grows with every message, without limit.
 
 ## Examples
 
-### Good: The message registered in the transaction of its changes
+### Good: The message registered by the use case, in the transaction of its changes
 
 ```java
-transaction.executeWithoutResult(status -> {
-    inbox.register(messageId, MessageType.EVENT);   // rejected if it was already processed
+@Transactional
+public Stock rename(UUID eventId, UUID productId, String productName) {
+    inbox.register(eventId, MessageType.EVENT);   // rejected if it was already processed
     // the changes of the message
-});
+}
 ```
 
 ### Good: The repeated message discarded outside the transaction
 
 ```java
 try {
-    transaction.executeWithoutResult(status -> process(message));
+    processor.process(event);   // calls the use case, which opens the transaction
 }
 catch (MessageAlreadyProcessedException repeated) {
     // already rolled back: the message is consumed, not retried
@@ -72,6 +76,7 @@ transaction.executeWithoutResult(status -> process(message));   // if it fails, 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/application/inbox/Inbox.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/application/inbox/Inbox.java): the application port.
 - [shared-kernel/src/inbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlInbox.java](../../../shared-kernel/src/inbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlInbox.java): the adapter, which requires a transaction and rejects repeated messages.
 - [shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlInboxIntegrationTest.java](../../../shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlInboxIntegrationTest.java): the changes of a repeated message rolled back, also when its rejection is ignored.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/rename/RenameStockOnProductNameUpdated.java](../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/rename/RenameStockOnProductNameUpdated.java): a use case that registers its event.
 
 ## Related ADRs
 
@@ -82,3 +87,4 @@ transaction.executeWithoutResult(status -> process(message));   // if it fails, 
 - [ADR-0091: Outbox capture](../infrastructure/messaging/debezium/0091-outbox-capture.md)
 - [ADR-0092: Outbox message format](../infrastructure/messaging/debezium/0092-outbox-message-format.md)
 - [ADR-0112: Inbox table](../infrastructure/database/0112-inbox-table.md)
+- [ADR-0113: Event processors](../infrastructure/messaging/0113-event-processors.md)

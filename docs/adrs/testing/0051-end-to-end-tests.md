@@ -8,14 +8,15 @@ Accepted
 
 Unit tests depend on the internal structure of the code: its classes, methods and value objects. A refactoring changes or removes them together with the code, so passing unit tests do not prove that the service still behaves as before. Integration tests check one adapter against its infrastructure (for example, a repository against the database), not the behaviour of a use case.
 
-Only tests that run each use case as a client does, through its API, can prove that a refactoring kept its behaviour. They are the safety net that makes refactoring safe, so they must cover every behaviour a client can observe, not only the happy path.
+Only tests that run each use case as its callers do, through its API or with the events it processes, can prove that a refactoring kept its behaviour. They are the safety net that makes refactoring safe, so they must cover every behaviour a client can observe, not only the happy path.
 
 The shape of the API (paths, member names, types) is the contract, and it will be checked by contract testing in the pipeline. End-to-end tests do not duplicate that check: they test behaviour. Neither do they test third-party libraries: how Jackson reads a value of the wrong type is not a behaviour of the service, and the translation of those errors into error responses is tested by the unit tests of `ApiExceptionHandler`.
 
 ## Decision
 
-- Every use case exposed by an API has an end-to-end test class, `<UseCase>EndToEndTest`, in its own suite: `src/endToEndTest`, task `endToEndTest` ([ADR-0022](0022-separate-test-suites.md)). The integration suite keeps the tests of the adapters against their infrastructure.
+- Every use case exposed by an API, or run by an event of another service, has an end-to-end test class, `<UseCase>EndToEndTest`, in its own suite: `src/endToEndTest`, task `endToEndTest` ([ADR-0022](0022-separate-test-suites.md)). The integration suite keeps the tests of the adapters against their infrastructure.
 - They test the microservice alone, as a black box: the whole application on a random port, called through its real HTTP API, with its own infrastructure in Testcontainers (shared singleton containers, [ADR-0013](0013-shared-containers-for-integration-tests.md), in `AbstractEndToEndTest`) and the communications with other services mocked. No class of the service is mocked.
+- An event is an input like a request: the test sends the message to its topic, in an embedded broker, and checks what it leaves behind. The rules below about requests and responses apply to the use cases of an API; those of the events are defined in [ADR-0118](0118-consumed-event-tests.md).
 - Requests are authenticated with access tokens that the tests sign themselves ([ADR-0075](0075-access-tokens-in-end-to-end-tests.md)): `client` sends the token of a new user, `anonymousClient` sends none, and a test whose behaviour depends on the user sends the token of that user. Missing and invalid tokens are not tested per use case, but once for every endpoint ([ADR-0076](0076-authentication-tested-for-every-endpoint.md)).
 - The data that a test needs before its request may be stored directly with the repositories of the service (its write ports) and the object mothers of the domain, as the test finds convenient. The API does not reach every state (a confirmed order, the orders of a given customer, a given moment of creation), and storing the data is a precondition of the test, not the behaviour under test: the request under test always goes through the API.
 - They test behaviour, not the contract. Requests are built with the request DTOs and their object mothers, and responses are read as the response DTOs and checked with their custom assertions ([ADR-0020](0020-object-mothers.md), [ADR-0021](0021-custom-assertions.md)). Each rejected request is a valid one with one value changed by a `with...` method of its mother.
@@ -125,3 +126,4 @@ refactor: split the validation of the address
 - [ADR-0075: Access tokens in end-to-end tests](0075-access-tokens-in-end-to-end-tests.md)
 - [ADR-0076: Authentication tested for every endpoint](0076-authentication-tested-for-every-endpoint.md)
 - [ADR-0084: Published event tests](0084-published-event-tests.md)
+- [ADR-0118: Consumed event tests](0118-consumed-event-tests.md)

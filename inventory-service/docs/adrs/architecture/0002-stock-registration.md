@@ -15,8 +15,9 @@ Two registrations of a product can also be simultaneous. If the use case looked 
 ## Decision
 
 - A stock is created by `Stock.register(productId, productName, clock)`, which receives only the data of the product, never a quantity.
+- It is registered when catalog-service publishes that the product was created (`product.created.v1`), never through an endpoint: a stock exists only for a product of the catalog.
 - A registered stock has no units (`Quantity.zero()`). Its units are only changed afterwards, by its movements ([ADR-0003](0003-stock-movements-stored-apart.md)).
-- The stock keeps a copy of the product name, to be shown without asking another service for it. The copy may be outdated, so no rule is based on it.
+- The stock keeps a copy of the product name, to be shown without asking another service for it. It is updated when catalog-service publishes that the name of the product changed (`product.updated.v1`), with `Stock.rename(newProductName, clock)`. The copy may be outdated until then, so no rule is based on it.
 - `register` does not know whether the product already has a stock: called again with the same product, it returns another instance of the same stock, without units. The use case does not look for the stock first: it stores the new one with `saveIfAbsent`.
 - `StockRepository.saveIfAbsent` stores the stock only if its product has none, in a single statement that waits for a simultaneous registration. It returns empty if the product already has a stock, which it leaves as it is.
 - If the product already has a stock, the use case loads it and calls `registerAgain(productName)` on it:
@@ -30,7 +31,8 @@ Two registrations of a product can also be simultaneous. If the use case looked 
 - The factory alone does not protect a stock that already exists: its caller has to take it into account.
 - A registration can be retried safely, also at the same time as the first one: the stock keeps its units, and no event is repeated.
 - Whoever registers a product again with another name finds out, instead of having the name ignored.
-- The name shown with the stock can differ from the current name of the product.
+- The name shown with the stock can differ from the current name of the product, until its event is processed.
+- A product whose event has not been processed yet has no stock, so its units cannot be adjusted.
 
 ## Examples
 
@@ -47,6 +49,12 @@ Optional<Stock> saved = stockRepository.saveIfAbsent(Stock.register(id, name, cl
 if (saved.isEmpty()) {
     return registerAgain(id, name);   // unchanged, or rejected with another name
 }
+```
+
+### Good: The copy of the name updated
+
+```java
+Result<Stock, StockEvent> renamed = stock.rename(newProductName, clock);   // unchanged with the name it already has
 ```
 
 ### Bad: Looking for the stock before storing it
@@ -68,6 +76,7 @@ Stock.register(productId, productName, Quantity.of(10), clock);   // 10 units th
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): the `register` factory, and `registerAgain`.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/product/ProductName.java): the copy of the name of the product.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStockOnProductCreated.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/application/register/RegisterStockOnProductCreated.java): the use case, which registers the stock again if the product already has one.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/rename/RenameStockOnProductNameUpdated.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/application/rename/RenameStockOnProductNameUpdated.java): the use case that updates the copy of the name.
 
 ## Related ADRs
 
@@ -75,3 +84,4 @@ Stock.register(productId, productName, Quantity.of(10), clock);   // 10 units th
 - Overrides: [Root ADR-0035: Repositories](../../../../docs/adrs/architecture/0035-repositories.md)
 - [ADR-0001: Stock identified by its product](0001-stock-identified-by-its-product.md)
 - [ADR-0003: Stock movements stored apart](0003-stock-movements-stored-apart.md)
+- [Root ADR-0113: Event processors](../../../../docs/adrs/infrastructure/messaging/0113-event-processors.md)

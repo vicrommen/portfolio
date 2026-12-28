@@ -33,12 +33,13 @@ import com.vromero.portfolio.shared_kernel.domain.DomainException;
  * <ul>
  * <li>An event that will always fail, because it cannot be read or the domain rejects it, is sent to the
  * dead letter queue without retrying it, and the next one is processed.</li>
- * <li>While the database is not available, the event is retried until it is processed: every other event
- * would fail too, so sending them to the queue would only empty the topic into it.</li>
+ * <li>After a temporary failure, such as the database being down or a version conflict, the event is retried
+ * until it is processed: it is a valid one, and it only has to wait.</li>
  * <li>After any other failure, such as an error of the code, it is retried a few times, and then sent to the
  * queue, so that it does not stop its partition forever.</li>
  * </ul>
- * Each retry waits longer than the last one, and the events behind it in its partition wait for it.
+ * Each retry waits longer than the last one. The events behind it in its partition wait for it, and those of
+ * the other partitions that the same consumer reads are delayed (ADR-0116).
  */
 @Configuration(proxyBeanMethods = false)
 class EventErrorHandlerConfiguration {
@@ -50,8 +51,11 @@ class EventErrorHandlerConfiguration {
 	/** About half a minute in total: 1, 2, 4, 8 and 16 seconds. */
 	private static final int RETRIES = 5;
 
-	/** The database cannot be reached, or rejects the operation for a reason that goes away on its own. */
-	private static final Set<Class<? extends Exception>> DATABASE_NOT_AVAILABLE = Set.of(
+	/**
+	 * The database cannot be reached, or rejects the operation for a reason that goes away on its own, such as a
+	 * version conflict with another transaction.
+	 */
+	private static final Set<Class<? extends Exception>> TEMPORARY_FAILURES = Set.of(
 			CannotCreateTransactionException.class, DataAccessResourceFailureException.class,
 			TransientDataAccessException.class, RecoverableDataAccessException.class);
 
@@ -71,7 +75,7 @@ class EventErrorHandlerConfiguration {
 		DefaultErrorHandler errorHandler = new DefaultErrorHandler(loggedOnceSentTo(deadLetterQueue, consumer),
 				aFewTimes);
 		errorHandler.setBackOffFunction(
-				(message, exception) -> isDatabaseNotAvailable(exception) ? untilProcessed : aFewTimes);
+				(message, exception) -> isTemporary(exception) ? untilProcessed : aFewTimes);
 		errorHandler.addNotRetryableExceptions(UnreadableEventException.class, DomainException.class);
 		return errorHandler;
 	}
@@ -97,10 +101,10 @@ class EventErrorHandlerConfiguration {
 		return id == null || id.value() == null ? null : new String(id.value(), StandardCharsets.UTF_8);
 	}
 
-	/** Whether the failure, or any of its causes, is that the database is not available. */
-	private static boolean isDatabaseNotAvailable(Throwable failure) {
+	/** Whether the failure, or any of its causes, goes away on its own. */
+	private static boolean isTemporary(Throwable failure) {
 		return Stream.iterate(failure, Objects::nonNull, Throwable::getCause)
-				.anyMatch(cause -> DATABASE_NOT_AVAILABLE.stream().anyMatch(type -> type.isInstance(cause)));
+				.anyMatch(cause -> TEMPORARY_FAILURES.stream().anyMatch(type -> type.isInstance(cause)));
 	}
 
 	/** Each consumer has its own queue for each topic it reads, named after both. */
