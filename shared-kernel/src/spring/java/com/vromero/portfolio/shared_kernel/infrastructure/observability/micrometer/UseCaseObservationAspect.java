@@ -1,5 +1,7 @@
 package com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer;
 
+import java.util.Set;
+
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
@@ -9,6 +11,8 @@ import org.springframework.core.annotation.Order;
 
 import io.micrometer.observation.Observation;
 import io.micrometer.observation.ObservationRegistry;
+
+import com.vromero.portfolio.shared_kernel.application.inbox.MessageAlreadyProcessedException;
 
 /**
  * Observes every use case of the microservice: each call to a public method of an application service
@@ -20,6 +24,9 @@ import io.micrometer.observation.ObservationRegistry;
  * <p>
  * It runs before any other advice, so the observation includes the transaction of the use case and its
  * commit: a use case that fails while committing is recorded with its error.
+ * <p>
+ * The exceptions of {@link #NOT_ERRORS} are expected situations, not failures of the use case: they reach the
+ * caller as any other, but the observation does not record them as its error.
  */
 @Aspect
 @Order(Ordered.HIGHEST_PRECEDENCE)
@@ -27,6 +34,11 @@ class UseCaseObservationAspect {
 
 	static final String OBSERVATION_NAME = "use.case";
 	static final String USE_CASE_KEY = "use.case.name";
+
+	/** The exceptions that are not recorded as an error, nor are their subclasses. */
+	private static final Set<Class<? extends Exception>> NOT_ERRORS = Set.of(
+			// A message delivered more than once: its use case rejects it, as it has to (ADR-0111).
+			MessageAlreadyProcessedException.class);
 
 	private final ObservationRegistry observationRegistry;
 
@@ -37,10 +49,26 @@ class UseCaseObservationAspect {
 	@Around("within(@org.springframework.stereotype.Service *) && within(*..application..*) && execution(public * *(..))")
 	Object observe(ProceedingJoinPoint call) throws Throwable {
 		String useCase = AopUtils.getTargetClass(call.getTarget()).getSimpleName();
-		return Observation.createNotStarted(OBSERVATION_NAME, observationRegistry)
+		Observation observation = Observation.createNotStarted(OBSERVATION_NAME, observationRegistry)
 				.contextualName(useCase)
 				.lowCardinalityKeyValue(USE_CASE_KEY, useCase)
-				.observeChecked((Observation.CheckedCallable<Object, Throwable>) call::proceed);
+				.start();
+		try (Observation.Scope scope = observation.openScope()) {
+			return call.proceed();
+		}
+		catch (Throwable exception) {
+			if (isError(exception)) {
+				observation.error(exception);
+			}
+			throw exception;
+		}
+		finally {
+			observation.stop();
+		}
+	}
+
+	private static boolean isError(Throwable exception) {
+		return NOT_ERRORS.stream().noneMatch(notError -> notError.isInstance(exception));
 	}
 
 }

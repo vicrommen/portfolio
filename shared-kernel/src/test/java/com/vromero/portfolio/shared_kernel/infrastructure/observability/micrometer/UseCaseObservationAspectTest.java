@@ -3,12 +3,16 @@ package com.vromero.portfolio.shared_kernel.infrastructure.observability.microme
 import static io.micrometer.observation.tck.TestObservationRegistryAssert.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.UUID;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.aop.aspectj.annotation.AspectJProxyFactory;
 
 import io.micrometer.observation.tck.TestObservationRegistry;
 
+import com.vromero.portfolio.shared_kernel.application.inbox.MessageAlreadyProcessedException;
 import com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer.sample.application.PlaceSample;
+import com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer.sample.application.ProcessRepeatedSample;
 import com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer.sample.infrastructure.SampleClient;
 
 class UseCaseObservationAspectTest {
@@ -50,6 +54,22 @@ class UseCaseObservationAspectTest {
 				.hasBeenStopped()
 				.assertThatError()
 				.isInstanceOf(IllegalArgumentException.class);
+	}
+
+	@Test
+	void doesNotRecordARepeatedMessageAsAnError() {
+		// Given a use case that receives a message already processed
+		ProcessRepeatedSample processRepeatedSample = observed(new ProcessRepeatedSample());
+
+		// When it is called
+		// Then the exception reaches the caller, and the call is observed without error
+		assertThatThrownBy(() -> processRepeatedSample.process(UUID.randomUUID()))
+				.isInstanceOf(MessageAlreadyProcessedException.class);
+		assertThat(observationRegistry)
+				.hasObservationWithNameEqualTo("use.case")
+				.that()
+				.hasBeenStopped()
+				.doesNotHaveError();
 	}
 
 	@Test

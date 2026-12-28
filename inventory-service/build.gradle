@@ -32,9 +32,17 @@ dependencies {
 			requireFeature('outbox')
 		}
 	}
+	// Inbox: each event is processed only once. Its migration is added to the Flyway locations too
+	implementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('inbox')
+		}
+	}
 	implementation libs.spring.boot.starter.actuator
 	implementation libs.spring.boot.starter.data.jpa
 	implementation libs.spring.boot.starter.flyway
+	// Listener of the events of other services
+	implementation libs.spring.boot.starter.kafka
 	// Traces, metrics and logs exported through OTLP to the OpenTelemetry Collector. The appender sends
 	// the logs of Logback to OpenTelemetry, installed by the spring feature of the shared kernel.
 	implementation libs.spring.boot.starter.opentelemetry
