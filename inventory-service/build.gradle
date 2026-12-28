@@ -113,14 +113,14 @@ testing {
 			targets.configureEach {
 				testTask.configure {
 					shouldRunAfter(test)
-					// The contracts are written to the root of the repository, where their providers read them.
-					// Declared as an output, so a contract edited or deleted by hand is generated again.
-					def contracts = layout.projectDirectory.dir('../contracts')
-					systemProperty 'pact.rootDir', contracts.asFile.path
-					def contract = contracts.file('inventory-service-catalog-service.json').asFile
-					outputs.file(contract)
-					// Pact merges into the existing file, which would keep the messages no longer consumed
-					doFirst { contract.delete() }
+					// Pact sends anonymous usage statistics otherwise
+					systemProperty 'pact_do_not_track', 'true'
+					// Generated from scratch: Pact merges into an existing file, which would keep the messages no longer consumed
+					def generated = layout.buildDirectory.dir('pacts').get().asFile
+					systemProperty 'pact.rootDir', generated.path
+					outputs.dir(generated)
+					doFirst { generated.listFiles()?.each { it.delete() } }
+					finalizedBy 'checkContracts'
 				}
 			}
 		}
@@ -229,4 +229,36 @@ tasks.named('check') {
 tasks.named('bootTestRun') {
 	classpath = sourceSets.integrationTest.runtimeClasspath
 	mainClass = 'com.vromero.portfolio.inventory_service.TestInventoryServiceApplication'
+}
+
+// The contracts that this service writes as a consumer, committed in the root of the repository, where their
+// providers verify them.
+def ownContracts = "${project.name}-*.json"
+
+tasks.register('updateContracts', Sync) {
+	description = 'Copies the generated contracts to the folder that is committed.'
+	group = 'verification'
+	from tasks.named('contractTest')
+	include ownContracts
+	into layout.projectDirectory.dir('../contracts')
+	// The contracts of the other consumers
+	preserve {
+		include '**'
+		exclude ownContracts
+	}
+}
+
+tasks.register('checkContracts') {
+	description = 'Fails if the committed contracts are not the generated ones.'
+	group = 'verification'
+	mustRunAfter 'updateContracts'
+	def generated = files(tasks.named('contractTest')).asFileTree.matching { include ownContracts }
+	def committed = fileTree('../contracts') { include ownContracts }
+	inputs.files(generated, committed)
+	doLast {
+		def contents = { tree -> tree.files.collectEntries { [it.name, it.text] } }
+		if (contents(generated) != contents(committed)) {
+			throw new GradleException('The contracts are out of date: run ./gradlew updateContracts and commit them')
+		}
+	}
 }

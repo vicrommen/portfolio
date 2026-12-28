@@ -1,0 +1,28 @@
+#!/bin/sh
+# Updates the contracts of the services whose contract tests are in the commit, and adds them to it.
+# Enable it once per clone: git config core.hooksPath .githooks
+#
+# The contracts are generated from the working tree: with changes of the contract tests left out of the
+# commit, the check of the build (checkContracts) tells if the committed contract does not match.
+
+set -e
+cd "$(git rev-parse --show-toplevel)"
+
+# The contract tests, and the build files that declare the version of Pact, which is written in the contracts
+services=$(git diff --cached --name-only |
+	sed -nE 's#^([^/]+)/(src/contractTest/.*|build\.gradle|gradle/libs\.versions\.toml)$#\1#p' | sort -u)
+
+for service in $services; do
+	# Only the services that write contracts, as consumers
+	grep -qs "'updateContracts', Sync" "$service/build.gradle" || continue
+
+	echo "Updating the contracts of $service..."
+	(cd "$service" && ./gradlew updateContracts --quiet --console=plain) || {
+		echo "Commit cancelled: the contracts of $service cannot be generated" >&2
+		exit 1
+	}
+	# Added, changed and deleted contracts
+	if [ -n "$(git status --porcelain -- "contracts/$service-*.json")" ]; then
+		git add --all -- "contracts/$service-*.json"
+	fi
+done

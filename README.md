@@ -36,6 +36,14 @@ Each entry links to a page explaining how it is used in this repository and how 
 - JDK 25
 - Docker (used by Testcontainers and by Docker Compose during local runs)
 
+## Git hooks
+
+Enable the hooks of the repository once per clone. Before each commit that changes contract tests, they update the contracts between the microservices, in [contracts](contracts), and add them to the commit:
+
+```bash
+git config core.hooksPath .githooks
+```
+
 ## Running locally
 
 Run the whole system with Docker Compose from the repository root:

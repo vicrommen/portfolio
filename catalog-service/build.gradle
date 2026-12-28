@@ -89,6 +89,35 @@ testing {
 			}
 		}
 
+		// Contract tests: src/contractTest, `./gradlew contractTest`. The messages this service publishes,
+		// verified against the contracts written by their consumers (Pact). No Spring context, no containers.
+		contractTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation testFixtures(project())
+				implementation libs.shared.kernel
+				// The rows of the outbox (OutboxEventEntity), which are Spring Data entities (Persistable)
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('outbox')
+					}
+				}
+				implementation libs.spring.data.commons
+				implementation libs.jackson.databind
+				implementation libs.pact.provider.junit5
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+					// Pact sends anonymous usage statistics otherwise
+					systemProperty 'pact_do_not_track', 'true'
+					// Declared as an input, so a contract changed by a consumer is verified again
+					inputs.dir(layout.projectDirectory.dir('../contracts'))
+				}
+			}
+		}
+
 		// Integration tests: src/integrationTest, `./gradlew integrationTest`. Spring context and Testcontainers (requires Docker).
 		integrationTest(JvmTestSuite) {
 			useJUnitJupiter()
@@ -178,12 +207,13 @@ testing {
 // test naming conventions (ADR-0024). They are not run by the architecture task.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
+	architectureTestRuntimeOnly sourceSets.contractTest.output
 	architectureTestRuntimeOnly sourceSets.integrationTest.output
 	architectureTestRuntimeOnly sourceSets.endToEndTest.output
 }
 
 tasks.named('check') {
-	dependsOn testing.suites.integrationTest, testing.suites.endToEndTest, testing.suites.architectureTest
+	dependsOn testing.suites.contractTest, testing.suites.integrationTest, testing.suites.endToEndTest, testing.suites.architectureTest
 }
 
 // Local development (ADR-0012): the Testcontainers launcher lives in the integration test suite.
