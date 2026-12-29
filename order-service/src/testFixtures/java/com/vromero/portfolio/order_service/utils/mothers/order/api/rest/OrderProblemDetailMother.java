@@ -1,6 +1,8 @@
 package com.vromero.portfolio.order_service.utils.mothers.order.api.rest;
 
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -41,6 +43,21 @@ public final class OrderProblemDetailMother {
 	public static ProblemDetail notFound(UUID id, String instance) {
 		return ProblemDetailMother.of(HttpStatus.NOT_FOUND, "order.not-found", "order " + id + " does not exist",
 				instance);
+	}
+
+	/** An order cannot be placed because the given products are not available. */
+	public static ProblemDetail productsNotAvailable(UUID... productIds) {
+		return ProblemDetailMother.of(HttpStatus.CONFLICT, "order.products-not-available",
+				"order cannot be placed with products that are not available: "
+						+ Stream.of(productIds).map(UUID::toString).collect(Collectors.joining(", ")),
+				"/api/v1/orders");
+	}
+
+	/** An order cannot be placed because the catalog cannot answer now. */
+	public static ProblemDetail catalogUnavailable() {
+		return ProblemDetailMother.of(HttpStatus.SERVICE_UNAVAILABLE, "product-catalog.unavailable",
+				"The product catalog is not available now, so the order was not placed: retry it later",
+				"/api/v1/orders");
 	}
 
 	/** The cancellation of an order cannot be requested in its status, answered to the given path. */

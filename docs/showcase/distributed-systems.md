@@ -353,8 +353,75 @@ The events of a partition are processed in order, so one that fails holds the on
 
    Expected: `200`, since `catalog-service` does not depend on `inventory-service`, and then `{"productName":"Mountain shoes","quantity":0}`: the event waited for the database. The queue still has only `broken-1`. If the stock still has the old name, wait a little and read it again: the retries can be up to a minute apart. Stop everything with `docker compose down -v`.
 
+## Requests between microservices
+
+### Overview
+
+The catalog is the source of truth of the names and prices of the products, so a client that places an order only sends the ids and the quantities, and `order-service` asks `catalog-service` for the rest, in a single request for all the products. The use case does not know that another microservice answers: it uses a port, `ProductCatalog`, which would not change if the data came from another place.
+
+| When placing an order | Answer |
+|---|---|
+| Every product is available | `201`, with the names and prices of the catalog |
+| Some products are not available, or do not exist | `409`, `order.products-not-available`, naming all of them |
+| More than 100 different products | `400`, `value.too-many-products`, telling how to go on |
+| The catalog cannot answer (no connection, or a `5xx`) | `503`, `product-catalog.unavailable`: the same order can be retried |
+
+### Where it is used
+
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/ProductCatalog.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/ProductCatalog.java): the port, in the use case that needs it.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): the use case, which opens its transaction once it has the prices.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/CatalogServiceClient.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/CatalogServiceClient.java): everything common to the requests to `catalog-service`: its address, the access token and what its failures mean.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/RestProductCatalog.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/RestProductCatalog.java): the adapter, which only knows its request.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): the behaviour with a catalog that answers, fails or cuts the connection, mocked by an HTTP server.
+
+### How it is used
+
+- The request carries the access token of the user and the trace of the request being served.
+- What the client sent is validated before calling the catalog, and the transaction is opened after it, so the database is never waiting for another service.
+- A failure that may be gone later is a `503`. A `4xx`, or an answer that cannot be read, is a bug between both services: it is a `500`, and is not hidden as a temporary failure.
+- The answer is read into a record of `order-service` with only the members it uses, so both services change on their own.
+
+### How to verify
+
+1. Run the end-to-end tests of the use case (Docker needed):
+
+   ```bash
+   cd order-service
+   ./gradlew endToEndTest --tests '*PlaceOrderEndToEndTest'
+   cd ..
+   ```
+
+   Expected: `BUILD SUCCESSFUL`, with cases such as `more than 100 different products` and `the connection is cut halfway the answer`.
+
+2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), and place an order, as in steps 1 and 2 of [REST API](rest-api.md#how-to-verify). Expected: `201`, with `"productName":"Mechanical keyboard"` and its price, which the request did not have.
+
+3. Order a product that does not exist:
+
+   ```bash
+   order() { curl -s -X POST http://localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+     "lines": [{"productId": "'$1'", "quantity": 1}],
+     "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
+   }' | jq -c '{status, code, detail}'; }
+   order 3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b
+   ```
+
+   Expected: `{"status":409,"code":"order.products-not-available","detail":"order cannot be placed with products that are not available: 3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b"}`.
+
+4. Stop the catalog, and order the keyboard:
+
+   ```bash
+   docker compose stop catalog-service
+   order $KEYBOARD
+   docker compose start catalog-service
+   ```
+
+   Expected: `{"status":503,"code":"product-catalog.unavailable","detail":"The product catalog is not available now, so the order was not placed: retry it later"}`. It takes more than a minute: the request to the catalog has no timeout of its own yet.
+
 ## Related ADRs
 
+- [ADR-0121: Requests to other microservices](../adrs/infrastructure/api/rest/0121-requests-to-other-microservices.md)
+- [ADR-0122: Access token forwarding](../adrs/infrastructure/security/oauth2/0122-access-token-forwarding.md)
+- [ADR-0123: Tests of the requests to other microservices](../adrs/testing/0123-tests-of-the-requests-to-other-microservices.md)
 - [ADR-0030: Domain events](../adrs/architecture/0030-domain-events.md)
 - [ADR-0060: Integration events](../adrs/architecture/0060-integration-events.md)
 - [ADR-0078: Transactional outbox](../adrs/architecture/0078-transactional-outbox.md)

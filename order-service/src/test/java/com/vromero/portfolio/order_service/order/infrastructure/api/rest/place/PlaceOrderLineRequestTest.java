@@ -44,17 +44,4 @@ class PlaceOrderLineRequestTest {
 		assertThat(PlaceOrderLineRequest.toLines(lines)).hasSize(2).last().isNull();
 	}
 
-	@Test
-	void keepsAMissingUnitPriceForTheDomainToReject() {
-		// Given a line without unit price
-		PlaceOrderLineRequest line = PlaceOrderLineRequestMother.withoutUnitPrice();
-
-		// When it is converted
-		Line converted = line.toLine();
-
-		// Then it has neither amount nor currency
-		assertThat(converted.unitPrice()).isNull();
-		assertThat(converted.currency()).isNull();
-	}
-
 }

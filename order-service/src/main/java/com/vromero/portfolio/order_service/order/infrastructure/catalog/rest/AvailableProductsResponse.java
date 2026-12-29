@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 import com.vromero.portfolio.order_service.order.application.place.CatalogProduct;
+import com.vromero.portfolio.order_service.order.application.place.CatalogProducts;
 import com.vromero.portfolio.order_service.order.domain.line.Price;
 import com.vromero.portfolio.order_service.order.domain.line.ProductId;
 import com.vromero.portfolio.order_service.order.domain.line.ProductName;
@@ -19,8 +20,8 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 public record AvailableProductsResponse(List<Item> items) {
 
 	/** The products of the page, as the use case receives them. */
-	List<CatalogProduct> toCatalogProducts() {
-		return items.stream().map(Item::toCatalogProduct).toList();
+	CatalogProducts toCatalogProducts() {
+		return new CatalogProducts(items.stream().map(Item::toCatalogProduct).toList());
 	}
 
 	public record Item(UUID id, String name, Money price) {

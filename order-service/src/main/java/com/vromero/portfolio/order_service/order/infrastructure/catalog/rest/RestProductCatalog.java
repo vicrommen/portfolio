@@ -5,7 +5,7 @@ import java.util.Set;
 
 import org.springframework.stereotype.Component;
 
-import com.vromero.portfolio.order_service.order.application.place.CatalogProduct;
+import com.vromero.portfolio.order_service.order.application.place.CatalogProducts;
 import com.vromero.portfolio.order_service.order.application.place.ProductCatalog;
 import com.vromero.portfolio.order_service.order.domain.line.ProductId;
 
@@ -26,10 +26,10 @@ class RestProductCatalog implements ProductCatalog {
 	}
 
 	@Override
-	public List<CatalogProduct> findAvailable(Set<ProductId> ids) {
+	public CatalogProducts findAvailable(Set<ProductId> ids) {
 		// Without a filter by id, the catalog would answer any product.
 		if (ids.isEmpty()) {
-			return List.of();
+			return new CatalogProducts(List.of());
 		}
 		return request(ids).toCatalogProducts();
 	}

@@ -8,6 +8,7 @@ import java.util.List;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.order_service.order.application.place.CatalogProduct;
+import com.vromero.portfolio.order_service.order.application.place.CatalogProducts;
 import com.vromero.portfolio.order_service.order.infrastructure.catalog.rest.AvailableProductsResponse;
 import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 
@@ -20,8 +21,8 @@ public final class AvailableProductsResponseAssertions {
 	}
 
 	/** The products converted are the expected ones, with every part equal, in the same order. */
-	public static void assertConvertedInto(List<CatalogProduct> expected, List<CatalogProduct> actual) {
-		assertThat(actual).containsExactlyElementsOf(expected);
+	public static void assertConvertedInto(List<CatalogProduct> expected, CatalogProducts actual) {
+		assertThat(actual.value()).containsExactlyElementsOf(expected);
 	}
 
 	/**

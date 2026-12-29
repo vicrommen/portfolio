@@ -58,20 +58,20 @@ A trace follows a request through every service it reaches. A client that sends 
 ### How it is used
 
 - Incoming requests: the default propagator of the OpenTelemetry starter reads `traceparent` and `tracestate`, with no configuration.
+- Requests to other services: the `RestClient` is built from the builder of Spring Boot, which is observed, so each request is a span and carries the `traceparent` of the current one.
 - Use cases: an aspect of the shared kernel observes every public method of an application service, so each use case is a span named after its class (`PlaceOrder`), with no code in the use cases.
 - Outbox: the publisher of the shared kernel stores the `traceparent` and `tracestate` of the current span with each event, in the W3C Trace Context format, so neither the use cases nor the mappers of the events know about traces. Debezium sends them as headers, with the names that OpenTelemetry propagators read.
 - Consumers: the listeners of Spring Kafka are observed (`spring.kafka.listener.observation-enabled`), so each event is processed in the trace of its headers. The use case it runs is one more span of that trace.
 
 ### How to verify
 
-1. With the system running and a token in `TOKEN`, as in the previous section, place an order inside a trace of your own, and keep the URL of the order:
+1. With the system running and a token in `TOKEN`, as in the previous section, create a product and keep its id in `KEYBOARD`, as in step 2 of [REST API](rest-api.md#how-to-verify). Then place an order of it inside a trace of your own, and keep the URL of the order:
 
    ```bash
    TRACE=$(openssl rand -hex 16)
    ORDER=$(curl -s -D - -o /dev/null -X POST http://localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN" \
      -H 'Content-Type: application/json' -H "traceparent: 00-$TRACE-$(openssl rand -hex 8)-01" -d '{
-     "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
-                "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2}],
+     "lines": [{"productId": "'$KEYBOARD'", "quantity": 2}],
      "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
    }' | grep -i '^location' | tr -d '\r' | awk '{print $2}')
    ```
@@ -82,7 +82,7 @@ A trace follows a request through every service it reaches. A client that sends 
    docker compose logs otel-collector --no-log-prefix | grep "$TRACE" | cut -c1-120
    ```
 
-   Expected: several spans of your trace id, among them `http post /api/v1/orders <your trace id> <span id> ... status=201` and `PlaceOrder <your trace id> <span id> use.case.name=PlaceOrder`: the request continued your trace, and the use case is a span of its own.
+   Expected: several spans of your trace id, among them `http post /api/v1/orders <your trace id> <span id> ... status=201` and `PlaceOrder <your trace id> <span id> use.case.name=PlaceOrder`: the request continued your trace, and the use case is a span of its own. So does the request to the catalog: `http get /api/v1/available-products <your trace id> ...` and `SearchAvailableProducts <your trace id> ...` are spans of `catalog-service`.
 
 3. Read the event of the order in Kafka, with its headers:
 
@@ -150,7 +150,7 @@ Every use case has a timer, with its outcome, and every event published through 
 
    ```text
    orders.placed.amount{currency=EUR} count=1 sum=179.8 1
-   orders.placed.product.units{product.id=3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b} 2
+   orders.placed.product.units{product.id=<the id of the product>} 2
    outbox.events{event=OrderPlaced} 1
    use.case{error=none,use.case.name=PlaceOrder} count=1 sum=<milliseconds> 1
    use.case{error=OrderNotFoundException,use.case.name=GetOrder} count=1 sum=<milliseconds> 1

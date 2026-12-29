@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.vromero.portfolio.order_service.order.application.place.CatalogProduct;
+import com.vromero.portfolio.order_service.order.application.place.CatalogProducts;
 import com.vromero.portfolio.order_service.utils.mothers.order.ProductIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.ProductNameMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.catalog.rest.AvailableProductsResponseMother;
@@ -29,7 +30,7 @@ class AvailableProductsResponseTest {
 		AvailableProductsResponse response = AvailableProductsResponseMother.from(inEuros, inYen);
 
 		// When it is converted
-		List<CatalogProduct> converted = response.toCatalogProducts();
+		CatalogProducts converted = response.toCatalogProducts();
 
 		// Then every part of every product is kept
 		assertConvertedInto(List.of(inEuros, inYen), converted);
@@ -41,7 +42,7 @@ class AvailableProductsResponseTest {
 		AvailableProductsResponse response = AvailableProductsResponseMother.from();
 
 		// When it is converted
-		List<CatalogProduct> converted = response.toCatalogProducts();
+		CatalogProducts converted = response.toCatalogProducts();
 
 		// Then there are no products
 		assertConvertedInto(List.of(), converted);

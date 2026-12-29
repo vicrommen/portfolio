@@ -45,12 +45,13 @@ Each use case is exposed by its own endpoint, under the major version of the API
 ### How to verify
 
 1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`, and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). A token lasts five minutes: when a request answers `401` with `authentication.invalid-token`, get a new one.
-2. Place an order:
+2. Create a product in `catalog-service`, keep its id in `KEYBOARD`, and place an order of two units. The request only has the product and the quantity: its name and its price come from the catalog (see [Requests between microservices](distributed-systems.md#requests-between-microservices)).
 
    ```bash
+   KEYBOARD=$(curl -s -X POST http://localhost:8082/api/v1/products -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"name": "Mechanical keyboard", "description": "Brown switches", "price": {"amount": "89.90", "currency": "EUR"}}' | jq -r .id)
    curl -i -X POST http://localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
-     "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
-                "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2}],
+     "lines": [{"productId": "'$KEYBOARD'", "quantity": 2}],
      "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
    }'
    ```
@@ -106,17 +107,17 @@ Each use case is exposed by its own endpoint, under the major version of the API
 
 ### Overview
 
-Every error of every endpoint is answered with the same RFC 9457 problem detail, built in a single place of the shared kernel instead of in each controller. Besides the standard members it carries a stable `code` that clients can react to, the `field` of the rejected value, and an `errorId` that is also written to the log, so a reported error can be found. The `field` is the JSON path of the request, with its position in a list, even when the domain names the value in another way: the domain calls the unit price of a line `price`, and the error names `lines[1].unitPrice`. Unexpected errors never expose their cause.
+Every error of every endpoint is answered with the same RFC 9457 problem detail, built in a single place of the shared kernel instead of in each controller. Besides the standard members it carries a stable `code` that clients can react to, the `field` of the rejected value, and an `errorId` that is also written to the log, so a reported error can be found. The `field` is the JSON path of the request, with its position in a list, even when the domain names the value in another way: the domain calls the city of an address `city`, and the error names `shippingAddress.city`. Unexpected errors never expose their cause.
 
 ```json
 {
   "type": "about:blank",
   "title": "Bad Request",
   "status": 400,
-  "detail": "lines[1].unitPrice must not be negative: -1.00",
+  "detail": "shippingAddress.city must not be blank",
   "instance": "/api/v1/orders",
-  "code": "value.negative",
-  "field": "lines[1].unitPrice",
+  "code": "value.blank",
+  "field": "shippingAddress.city",
   "errorId": "E-20261209T101530Z-3f2a9c1b"
 }
 ```
@@ -132,8 +133,8 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
 
 ### How it is used
 
-- Controllers never build error bodies: the domain throws its exceptions with their code and the public name of the rejected value, and the `@RestControllerAdvice` translates them (400 for invalid values, 409 for business rules).
-- The domain names each rejected value, with its position in a list (`lines[1].price`), and keeps that name apart from the reason. The record of the body declares only the paths that the domain names in another way, such as `@DomainName(origin = "lines.price", target = "lines.unitPrice")` or `@DomainName(origin = "city", target = "shippingAddress.city")`, and the handler translates the name keeping its positions. Neither the domain nor the requests change their names. The parameters of the query string, the path or the headers are mapped in the same way, with `@DomainName` on the parameter of the handler (`@DomainName(origin = "criteria.page", target = "page")`). Names without a mapping are kept as the domain gives them.
+- Controllers never build error bodies: the domain throws its exceptions with their code and the public name of the rejected value, and the `@RestControllerAdvice` translates them (400 for invalid values, 409 for business rules, 503 when something that the use case needs cannot answer now).
+- The domain names each rejected value, with its position in a list (`lines[1].quantity`), and keeps that name apart from the reason. The record of the body declares only the paths that the domain names in another way, such as `@DomainName(origin = "city", target = "shippingAddress.city")`, and the handler translates the name keeping its positions. Neither the domain nor the requests change their names. The parameters of the query string, the path or the headers are mapped in the same way, with `@DomainName` on the parameter of the handler (`@DomainName(origin = "criteria.page", target = "page")`). Names without a mapping are kept as the domain gives them.
 - The handlers live in the `spring` feature of the shared kernel and are registered by an auto-configuration. Spring MVC, Spring's data access exceptions and Jackson are compile-only: each handler is only registered when its library is present, so the shared kernel adds no library to a microservice.
 - Only version conflicts are client errors among the persistence failures (412): a duplicated key or any other integrity violation is a 500, because identifiers are generated by the server and the client cannot fix it. No handler inspects database errors, so the shared kernel stays independent of the database.
 - A request without an access token, or with one that is not valid, is answered in the same format, with `401` and the codes `authentication.required` or `authentication.invalid-token`, although it is rejected by the security filters before Spring MVC (see [Security](security.md)).
@@ -149,20 +150,18 @@ Every error of every endpoint is answered with the same RFC 9457 problem detail,
    ```
 
    Expected: `BUILD SUCCESSFUL`. The report lists, among others, `answersAnInvalidValueWithBadRequestNamingTheField`, `namesAnInvalidValueAsTheBodyOfTheRequestDoes`, `answersAValueOfTheWrongTypeNamingItsJsonPath`, `answersAnUnexpectedExceptionWithoutExposingIt` and `answersAVersionConflictWithPreconditionFailed`, and `DomainFieldNamesTest` with `translatesAMappedNameKeepingItsPositions`, `translatesANameIntoAPathInsideAnotherMember`, `translatesAMappedNameIntoAQueryParameter`, `translatesTheNamesOfTheBodyAndOfAParameterOfTheSameRequest` and `keepsANameThatIsNeitherMappedNorInTheBody`.
-2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify), and place an order whose second line has a negative unit price:
+2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify), and place an order whose second line has no units:
 
    ```bash
    curl -i -X POST http://localhost:8080/api/v1/orders -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
-     "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
-                "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2},
-               {"productId": "7a1d4c2e-9b3f-4e6a-8c5d-0f1e2d3c4b5a", "productName": "Mouse",
-                "unitPrice": {"amount": "-1", "currency": "EUR"}, "quantity": 1}],
+     "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "quantity": 2},
+               {"productId": "7a1d4c2e-9b3f-4e6a-8c5d-0f1e2d3c4b5a", "quantity": 0}],
      "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
    }'
    ```
 
-   Expected: `400` with `"code":"value.negative"`, `"field":"lines[1].unitPrice"` and `"detail":"lines[1].unitPrice must not be negative: -1.00"`: the JSON path of the request, although the domain calls it `price`.
-3. Send it again with a valid unit price and `"city": " "` in the shipping address. Expected: `400` with `"code":"value.blank"`, `"field":"shippingAddress.city"` and `"detail":"shippingAddress.city must not be blank"`, although the domain calls it `city`.
+   Expected: `400` with `"code":"value.too-small"`, `"field":"lines[1].quantity"` and `"detail":"lines[1].quantity must be at least 1, but was 0"`: the JSON path of the request, with the position of the line.
+3. Send it again with a valid quantity and `"city": " "` in the shipping address. Expected: `400` with `"code":"value.blank"`, `"field":"shippingAddress.city"` and `"detail":"shippingAddress.city must not be blank"`, although the domain calls it `city`.
 
 ## ETags and conditional requests
 
@@ -290,7 +289,7 @@ A search receives its filters, sorts and page in the query string, with one synt
 ### How to verify
 
 1. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)) and wait until `curl http://localhost:8080/actuator/health` answers `{"status":"UP"}`, and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). A token lasts five minutes: when a request answers `401` with `authentication.invalid-token`, get a new one.
-2. Keep the current moment, `SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)`, and place two orders as in step 2 of [Endpoints](#how-to-verify), the second one a second later and with `"productName": "Wireless mouse"`.
+2. Keep the current moment, `SINCE=$(date -u +%Y-%m-%dT%H:%M:%SZ)`, and place two orders as in step 2 of [Endpoints](#how-to-verify), the second one a second later and of another product, created with `"name": "Wireless mouse"`.
 3. Search the orders placed since then, newest first, one per page (`-g` sends the brackets as they are):
 
    ```bash
@@ -343,7 +342,7 @@ A search receives its filters, sorts and page in the query string, with one synt
 Every value of the APIs has one JSON type, in requests and responses alike. Decimals, amounts included, are JSON strings (`"12.50"`), so that no client that reads numbers as binary floating point (JavaScript, for example) rounds them. Integers, texts and booleans have their own JSON type. A value of another type is rejected with a `400` that names its JSON path, instead of being converted silently: by default, Jackson reads `"2"` as 2, `123` as `"123"`, and truncates a quantity of `1.5` to 1.
 
 ```json
-{"productId": "…", "unitPrice": {"amount": "12.50", "currency": "EUR"}, "quantity": 2}
+{"productId": "…", "productName": "…", "unitPrice": {"amount": "12.50", "currency": "EUR"}, "quantity": 2}
 ```
 
 ### Where it is used

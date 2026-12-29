@@ -29,6 +29,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.RestTestClient.RequestBodySpec;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
+import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
+import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
 import com.vromero.portfolio.order_service.order.domain.Order;
@@ -39,10 +42,7 @@ import com.vromero.portfolio.order_service.order.infrastructure.api.rest.Shippin
 import com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions;
 import com.vromero.portfolio.order_service.utils.mothers.order.AddressMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation.RequestOrderCancellationRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.ShippingAddressRequestMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.OrderLinesMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
@@ -53,12 +53,16 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
  * <p>
  * Every behaviour a client can observe: the order answered with its new ETag and read back with the
  * new address, repeated requests, every rejected part of the address, a status that does not allow
- * it, and the errors of {@code If-Match} and of the order. Every order is placed with a Spanish
+ * it, and the errors of {@code If-Match} and of the order. Every order is stored with a Spanish
  * address with every part.
  */
 class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 
 	private static final String ORDERS = "/api/v1/orders";
+
+	/** Stores the orders that the tests start from. */
+	@Autowired
+	private OrderRepository orderRepository;
 
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
@@ -66,7 +70,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void changesTheAddressAndAnswersTheOrderWithItsNewETag() {
 		// Given a pending order, read by the client with its ETag, and a new address in another country
-		UUID id = placedOrderId(AddressMother.inSpain());
+		UUID id = storedOrderId(AddressMother.inSpain());
 		ShippingAddressRequest request = ShippingAddressRequestMother.from(AddressMother.inFrance());
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
@@ -93,7 +97,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void answersTheOrderUnchangedWhenTheSameAddressIsSentAgain() {
 		// Given an order whose address was changed, and a client that did not get the response
-		UUID id = placedOrderId(AddressMother.inSpain());
+		UUID id = storedOrderId(AddressMother.inSpain());
 		ShippingAddressRequest request = ShippingAddressRequestMother.from(AddressMother.inFrance());
 		change(id, "\"0\"", request).expectStatus().isOk();
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
@@ -118,7 +122,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 	void answersTheOrderUnchangedWhenItsCurrentAddressIsSentInAStatusThatDoesNotAllowAChange() {
 		// Given an order whose cancellation was requested
 		Address address = AddressMother.inSpain();
-		UUID id = placedOrderId(address);
+		UUID id = storedOrderId(address);
 		requestCancellation(id);
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
@@ -138,7 +142,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAChangeInAStatusThatDoesNotAllowIt() {
 		// Given an order whose cancellation was requested
 		Address address = AddressMother.inSpain();
-		UUID id = placedOrderId(address);
+		UUID id = storedOrderId(address);
 		requestCancellation(id);
 
 		// When its address is changed, on its current version
@@ -158,7 +162,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 			String expectedField, String expectedDetail) {
 		// Given a pending order
 		Address address = AddressMother.inSpain();
-		UUID id = placedOrderId(address);
+		UUID id = storedOrderId(address);
 
 		// When its address is changed to one with a missing or invalid part
 		ProblemDetail problem = rejected(change(id, "\"0\"", request), HttpStatus.BAD_REQUEST);
@@ -203,7 +207,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAVersionThatIsNotTheCurrentOne() {
 		// Given a pending order, and a client that sends a version other than the stored one
 		Address address = AddressMother.inSpain();
-		UUID id = placedOrderId(address);
+		UUID id = storedOrderId(address);
 
 		// When its address is changed
 		ProblemDetail problem = rejected(
@@ -219,7 +223,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 	void requiresIfMatch() {
 		// Given a pending order
 		Address address = AddressMother.inSpain();
-		UUID id = placedOrderId(address);
+		UUID id = storedOrderId(address);
 
 		// When its address is changed without If-Match
 		ProblemDetail problem = rejected(
@@ -235,7 +239,7 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAnIfMatchThatIsNotTheETagOfAVersion() {
 		// Given a pending order
 		Address address = AddressMother.inSpain();
-		UUID id = placedOrderId(address);
+		UUID id = storedOrderId(address);
 
 		// When its address is changed with a weak ETag
 		ProblemDetail problem = rejected(
@@ -296,29 +300,16 @@ class ChangeShippingAddressEndToEndTest extends AbstractEndToEndTest {
 		return ORDERS + "/" + id + "/shipping-address";
 	}
 
-	/** Places a new pending order through the API, shipped to the given address, at version 0. */
-	private UUID placedOrderId(Address address) {
-		OrderResponse placed = client.post()
-				.uri(ORDERS)
-				.contentType(MediaType.APPLICATION_JSON)
-				.body(PlaceOrderRequestMother.from(OrderLinesMother.random(), address))
-				.exchange()
-				.expectStatus().isCreated()
-				.expectBody(OrderResponse.class)
-				.returnResult()
-				.getResponseBody();
-		return placed.id();
+	/** Stores a new pending order, shipped to the given address, at version 0. */
+	private UUID storedOrderId(Address address) {
+		Order order = OrderMother.withShippingAddress(OrderMother.random(), address);
+		return orderRepository.save(OrderMother.withVersion(order, null)).id().value();
 	}
 
-	/** Requests the cancellation of an order at version 0 through the API, which takes it to version 1. */
+	/** Stores the order with its cancellation requested, which takes it from version 0 to version 1. */
 	private void requestCancellation(UUID id) {
-		client.post()
-				.uri(ORDERS + "/" + id + "/cancel")
-				.contentType(MediaType.APPLICATION_JSON)
-				.header("If-Match", "\"0\"")
-				.body(RequestOrderCancellationRequestMother.random())
-				.exchange()
-				.expectStatus().isOk();
+		Order order = orderQueryRepository.findById(OrderId.of(id)).orElseThrow();
+		orderRepository.save(OrderMother.withStatus(order, OrderStatus.CANCELLATION_REQUESTED));
 	}
 
 	/** Reads the order through the API, expecting the given ETag. */

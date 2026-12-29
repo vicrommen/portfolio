@@ -24,6 +24,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.RestTestClient.RequestBodySpec;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
+import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
@@ -32,7 +34,6 @@ import com.vromero.portfolio.order_service.order.domain.status.CancellationReaso
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.requestcancellation.RequestOrderCancellationRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.requestcancellation.RequestOrderCancellationRequestMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
@@ -50,13 +51,17 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 	private static final String ORDERS = "/api/v1/orders";
 
+	/** Stores the orders that the tests start from. */
+	@Autowired
+	private OrderRepository orderRepository;
+
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
 
 	@Test
 	void storesTheRequestedCancellationAndAnswersTheOrderWithItsNewETag() {
 		// Given a pending order, read by the client with its ETag
-		UUID id = placedOrderId();
+		UUID id = storedOrderId();
 		RequestOrderCancellationRequest request = RequestOrderCancellationRequestMother.random();
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
 
@@ -83,7 +88,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void answersTheOrderUnchangedWhenTheSameCancellationIsRequestedAgain() {
 		// Given an order whose cancellation was requested, and a client that did not get the response
-		UUID id = placedOrderId();
+		UUID id = storedOrderId();
 		RequestOrderCancellationRequest request = RequestOrderCancellationRequestMother.random();
 		cancel(id, "\"0\"", request).expectStatus().isOk();
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
@@ -106,7 +111,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void rejectsAnotherReasonOnceTheCancellationWasRequested() {
 		// Given an order whose cancellation was requested
-		UUID id = placedOrderId();
+		UUID id = storedOrderId();
 		cancel(id, "\"0\"", RequestOrderCancellationRequestMother.random()).expectStatus().isOk();
 
 		// When it is requested again with another reason, on its current version
@@ -122,7 +127,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	@MethodSource("invalidReasons")
 	void rejectsAnInvalidReasonNamingIt(String reason, String expectedCode, String expectedDetail) {
 		// Given a pending order
-		UUID id = placedOrderId();
+		UUID id = storedOrderId();
 
 		// When its cancellation is requested with a missing or invalid reason
 		ProblemDetail problem = rejected(cancel(id, "\"0\"", RequestOrderCancellationRequestMother.withReason(reason)),
@@ -147,7 +152,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void rejectsAVersionThatIsNotTheCurrentOne() {
 		// Given a pending order, and a client that sends a version other than the stored one
-		UUID id = placedOrderId();
+		UUID id = storedOrderId();
 
 		// When its cancellation is requested
 		ProblemDetail problem = rejected(cancel(id, "\"5\"", RequestOrderCancellationRequestMother.random()),
@@ -161,7 +166,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void requiresIfMatch() {
 		// Given a pending order
-		UUID id = placedOrderId();
+		UUID id = storedOrderId();
 
 		// When its cancellation is requested without If-Match
 		ProblemDetail problem = rejected(cancel(id, null, RequestOrderCancellationRequestMother.random()),
@@ -175,7 +180,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void rejectsAnIfMatchThatIsNotTheETagOfAVersion() {
 		// Given a pending order
-		UUID id = placedOrderId();
+		UUID id = storedOrderId();
 
 		// When its cancellation is requested with a weak ETag
 		ProblemDetail problem = rejected(cancel(id, "W/\"0\"", RequestOrderCancellationRequestMother.random()),
@@ -235,18 +240,9 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 		return ORDERS + "/" + id + "/cancel";
 	}
 
-	/** Places a new pending order through the API, at version 0. */
-	private UUID placedOrderId() {
-		OrderResponse placed = client.post()
-				.uri(ORDERS)
-				.contentType(MediaType.APPLICATION_JSON)
-				.body(PlaceOrderRequestMother.random())
-				.exchange()
-				.expectStatus().isCreated()
-				.expectBody(OrderResponse.class)
-				.returnResult()
-				.getResponseBody();
-		return placed.id();
+	/** Stores a new pending order, at version 0. */
+	private UUID storedOrderId() {
+		return orderRepository.save(OrderMother.withVersion(OrderMother.random(), null)).id().value();
 	}
 
 	private Order stored(UUID id) {

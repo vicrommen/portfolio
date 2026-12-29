@@ -10,13 +10,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderMother;
+import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.Order;
-import com.vromero.portfolio.order_service.order.domain.OrderId;
-import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
-import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
 
 /**
@@ -29,12 +28,13 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 
 	private static final String ORDERS = "/api/v1/orders";
 
+	/** Stores the orders that the tests start from. */
 	@Autowired
-	private OrderQueryRepository orderQueryRepository;
+	private OrderRepository orderRepository;
 
 	@Test
 	void answersTheOrderWithItsETag() {
-		// Given a placed order
+		// Given a stored order
 		Order stored = storedOrder();
 
 		// When it is requested
@@ -54,7 +54,7 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void answersNotModifiedWhenTheClientHasTheCurrentVersion() {
-		// Given a placed order, already read by the client with its ETag
+		// Given a stored order, already read by the client with its ETag
 		Order stored = storedOrder();
 
 		// When it is requested again with that ETag
@@ -70,7 +70,7 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void answersTheOrderWhenTheClientHasAnOutdatedVersion() {
-		// Given a placed order, and a client that read another version of it
+		// Given a stored order, and a client that read another version of it
 		Order stored = storedOrder();
 
 		// When it is requested with the ETag of that version
@@ -126,18 +126,9 @@ class GetOrderEndToEndTest extends AbstractEndToEndTest {
 		assertProblem(OrderProblemDetailMother.idNotVersion4(id, ORDERS + "/" + id), problem);
 	}
 
-	/** Places a new order through the API and reads it back, as it is stored. */
+	/** Stores a new pending order, at version 0. */
 	private Order storedOrder() {
-		OrderResponse placed = client.post()
-				.uri(ORDERS)
-				.contentType(MediaType.APPLICATION_JSON)
-				.body(PlaceOrderRequestMother.random())
-				.exchange()
-				.expectStatus().isCreated()
-				.expectBody(OrderResponse.class)
-				.returnResult()
-				.getResponseBody();
-		return orderQueryRepository.findById(OrderId.of(placed.id())).orElseThrow();
+		return orderRepository.save(OrderMother.withVersion(OrderMother.random(), null));
 	}
 
 }

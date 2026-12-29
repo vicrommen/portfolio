@@ -5,6 +5,7 @@ import static com.vromero.portfolio.shared_kernel.infrastructure.api.rest.Proble
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
@@ -27,6 +28,7 @@ import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerMapping;
 
+import com.vromero.portfolio.shared_kernel.application.TemporarilyUnavailableException;
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
 import com.vromero.portfolio.shared_kernel.domain.criteria.FilterOperator;
@@ -129,6 +131,19 @@ class ApiExceptionHandlerTest {
 
 		// Then the response is a conflict with the code and the message of the exception
 		assertProblem(HttpStatus.CONFLICT, "order.status-not-allowed", "order cannot be confirmed in status REJECTED",
+				problem);
+	}
+
+	@Test
+	void answersADependencyThatCannotAnswerNowWithServiceUnavailable() {
+		// Given something that a use case needs, which cannot answer now
+		SampleUnavailableException exception = new SampleUnavailableException(new IOException("Connection refused"));
+
+		// When it is handled
+		ProblemDetail problem = handler.handleTemporarilyUnavailable(exception, REQUEST);
+
+		// Then the response is a service unavailable with the code and the message, without the cause
+		assertProblem(HttpStatus.SERVICE_UNAVAILABLE, "sample.unavailable", "The sample is not available now",
 				problem);
 	}
 
@@ -249,6 +264,14 @@ class ApiExceptionHandlerTest {
 	}
 
 	private record SampleLine(UUID productId) {
+	}
+
+	private static final class SampleUnavailableException extends TemporarilyUnavailableException {
+
+		private SampleUnavailableException(Throwable cause) {
+			super("sample.unavailable", "The sample is not available now", cause);
+		}
+
 	}
 
 	private static final class SampleApiException extends ApiException {

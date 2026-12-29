@@ -16,6 +16,7 @@ import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
+import com.vromero.portfolio.shared_kernel.application.TemporarilyUnavailableException;
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 import com.vromero.portfolio.shared_kernel.domain.InvalidValueException;
 import com.vromero.portfolio.shared_kernel.domain.NotFoundException;
@@ -33,6 +34,7 @@ import tools.jackson.databind.exc.MismatchedInputException;
  * <li>{@link InvalidValueException}: 400, with the code and the field of the exception.</li>
  * <li>{@link NotFoundException}: 404, with the code of the exception.</li>
  * <li>{@link BusinessRuleViolationException}: 409, with the code of the exception.</li>
+ * <li>{@link TemporarilyUnavailableException}: 503, with the code of the exception.</li>
  * <li>{@link ApiException}: its status and code.</li>
  * <li>Spring MVC exceptions (unreadable body, unsupported method, ...): the status of Spring, with
  * a code derived from it ({@code request.method-not-allowed}). A body or a parameter that cannot
@@ -87,6 +89,13 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
 	@ExceptionHandler(BusinessRuleViolationException.class)
 	ProblemDetail handleBusinessRuleViolation(BusinessRuleViolationException exception, HttpServletRequest request) {
 		return problems.of(HttpStatus.CONFLICT, exception.code(), exception.getMessage(), request, exception);
+	}
+
+	@ExceptionHandler(TemporarilyUnavailableException.class)
+	ProblemDetail handleTemporarilyUnavailable(TemporarilyUnavailableException exception,
+			HttpServletRequest request) {
+		return problems.of(HttpStatus.SERVICE_UNAVAILABLE, exception.code(), exception.getMessage(), request,
+				exception);
 	}
 
 	@ExceptionHandler(ApiException.class)

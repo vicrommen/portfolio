@@ -28,6 +28,7 @@ Requests without a token, or with one that is not valid, are answered with the s
 
 - The security configuration lives in the `spring` feature of the shared kernel, as a Spring Boot auto-configuration that runs before the ones of Spring Boot. Spring Security is compile-only there, so only the microservices that have it are resource servers, and each bean can be replaced by one of the microservice.
 - Authentication fails in the filters of Spring Security, before Spring MVC. A custom `AuthenticationEntryPoint` hands the failure to the `HandlerExceptionResolver` of Spring MVC, so it gets the same format, error id and log as any other error.
+- When a service calls another one to serve a request, it forwards the access token of the user: the other service validates it as any other request, and knows which user it is for (see [Requests between microservices](distributed-systems.md#requests-between-microservices)).
 - Controllers read the user with `@AuthenticationPrincipal Jwt` and pass its subject to the use case as a plain value.
 
 ### How to verify
@@ -73,12 +74,11 @@ Requests without a token, or with one that is not valid, are answered with the s
      http://localhost:8180/realms/portfolio/protocol/openid-connect/token | jq -r .access_token)
    ```
 
-8. Place an order with her token:
+8. Create a product and keep its id in `KEYBOARD`, as in step 2 of [REST API](rest-api.md#how-to-verify), and place an order with her token:
 
    ```bash
    curl -s -X POST http://localhost:8080/api/v1/orders -H "Authorization: Bearer $ALICE" -H 'Content-Type: application/json' -d '{
-     "lines": [{"productId": "3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b", "productName": "Mechanical keyboard",
-                "unitPrice": {"amount": "89.90", "currency": "EUR"}, "quantity": 2}],
+     "lines": [{"productId": "'$KEYBOARD'", "quantity": 2}],
      "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
    }' | jq .customerId
    ```

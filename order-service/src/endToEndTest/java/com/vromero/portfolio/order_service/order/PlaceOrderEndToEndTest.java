@@ -3,13 +3,10 @@ package com.vromero.portfolio.order_service.order;
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertNotSameOrder;
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredAsPlaced;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderLinesAssertions.assertContainsExactly;
 import static com.vromero.portfolio.order_service.utils.assertions.order.outbox.OrderOutboxEventAssertions.assertPublishedAsPlaced;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withAmount;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withCurrency;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withProductId;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withProductName;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withQuantity;
-import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother.withUnitPrice;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother.withLine;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother.withLines;
 import static com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderRequestMother.withoutShippingAddress;
@@ -27,9 +24,8 @@ import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
-import java.math.BigDecimal;
-import java.util.Currency;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -37,6 +33,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -47,6 +44,13 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
 
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.PageResponse;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.place.PlaceOrderLineRequestMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.ProductIdMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.OrderLineMother;
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
@@ -68,13 +72,15 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMot
  * Use case: a customer places an order, {@code POST /api/v1/orders} (ADR-0051).
  * <p>
  * Every behaviour a client can observe: the order that is stored and answered, the event it publishes
- * through the outbox, and every part of the request that the domain rejects, with its complete error
- * response. Also the business metrics it records (ADR-0108). The valid request has two lines in euros and
+ * through the outbox, what it asks the catalog for and what it answers when the catalog fails, and every
+ * part of the request that the domain rejects, with its complete error response. Also the business metrics it records (ADR-0108). The valid request has two lines and
  * a Spanish address with every part; each rejected request changes one value of it.
  */
 class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 	private static final String ORDERS = "/api/v1/orders";
+
+	private static final UUID NOT_VERSION_4 = UUID.fromString("c232ab00-9414-11ec-b3c8-9f6bdeced846");
 
 	@Autowired
 	private OrderQueryRepository orderQueryRepository;
@@ -89,8 +95,10 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		CustomerId customerId = CustomerIdMother.random();
 		String accessToken = AccessTokenMother.ofUser(AUDIENCE, customerId.value());
 
-		// And the request of an order with two lines, shipped to an address with every part
+		// And the request of an order with two lines, of products that the catalog has available with their
+		// names and prices, shipped to an address with every part
 		OrderLines lines = OrderLinesMother.random();
+		CATALOG.add(lines);
 		Address shippingAddress = AddressMother.inSpain();
 
 		// When it is placed
@@ -102,8 +110,8 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 				.expectBody(OrderResponse.class)
 				.returnResult();
 
-		// Then it is stored as a new pending order of the subject of the token, with the lines and the
-		// address of the request
+		// Then it is stored as a new pending order of the subject of the token, with the
+		// products and quantities of the request, at the prices of the catalog, and its address
 		OrderResponse response = result.getResponseBody();
 		Order stored = orderQueryRepository.findById(OrderId.of(response.id())).orElseThrow();
 		assertStoredAsPlaced(customerId, lines, shippingAddress, stored);
@@ -122,6 +130,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		long orders = ordersInEuros();
 		double amount = amountInEuros();
 		OrderLines lines = OrderLinesMother.random();
+		CATALOG.add(lines);
 
 		// When it is placed
 		OrderResponse response = placed(PlaceOrderRequestMother.from(lines, AddressMother.inSpain()));
@@ -143,7 +152,9 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	@Test
 	void placesANewOrderOnEveryRequest() {
 		// Given a request that has already placed an order
-		PlaceOrderRequest request = validRequest();
+		OrderLines lines = OrderLinesMother.random();
+		CATALOG.add(lines);
+		PlaceOrderRequest request = PlaceOrderRequestMother.from(lines, AddressMother.inSpain());
 		OrderResponse first = placed(request);
 
 		// When it is sent again
@@ -151,6 +162,137 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 		// Then another order is placed: placing is not idempotent
 		assertNotSameOrder(first, second);
+	}
+
+	@Test
+	void mergesTheLinesThatRepeatAProduct() {
+		// Given the request of an order that repeats its only product, with 3 and 2 units
+		OrderLine line = OrderLineMother.withQuantity(OrderLineMother.random(), QuantityMother.of(3));
+		CATALOG.add(OrderLinesMother.of(line));
+		PlaceOrderRequest request = withLines(validRequest(), List.of(PlaceOrderLineRequestMother.from(line),
+				withQuantity(PlaceOrderLineRequestMother.from(line), 2)));
+
+		// When it is placed
+		OrderResponse response = placed(request);
+
+		// Then the order has a single line, with the 5 units
+		Order stored = orderQueryRepository.findById(OrderId.of(response.id())).orElseThrow();
+		assertContainsExactly(List.of(OrderLineMother.withQuantity(line, QuantityMother.of(5))), stored.lines());
+	}
+
+	@Test
+	void asksTheCatalogOnceForAllTheProductsOnBehalfOfTheUserAndInTheSameTrace() {
+		// Given a customer, and the request of an order with the most products allowed, inside a trace
+		String accessToken = AccessTokenMother.random(AUDIENCE);
+		String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+		OrderLines lines = OrderLinesMother.ofProducts(100);
+		CATALOG.add(lines);
+
+		// When it is placed
+		client.post()
+				.uri(ORDERS)
+				.headers(headers -> headers.setBearerAuth(accessToken))
+				.header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(PlaceOrderRequestMother.from(lines, AddressMother.inSpain()))
+				.exchange()
+				.expectStatus().isCreated();
+
+		// Then the catalog received a single request, for every product, with the token of the customer and
+		// the trace of the request
+		assertThat(CATALOG.requests()).singleElement().satisfies(request -> {
+			assertThat(request.parameters().get("id[in]")).containsExactlyInAnyOrderElementsOf(
+					lines.value().stream().map(line -> line.productId().toString()).toList());
+			assertThat(request.parameters().get("size")).containsExactly("100");
+			assertThat(request.authorization()).isEqualTo("Bearer " + accessToken);
+			assertThat(request.traceParent()).startsWith("00-" + traceId + "-");
+		});
+	}
+
+	@Test
+	void rejectsAnOrderWithProductsThatAreNotAvailableNamingAllOfThem() {
+		// Given the request of an order with three products, of which the catalog only has the second one
+		OrderLines lines = OrderLinesMother.ofProducts(3);
+		CATALOG.add(OrderLinesMother.of(lines.value().get(1)));
+		CustomerId customerId = CustomerIdMother.random();
+
+		// When it is placed
+		ProblemDetail problem = rejected(place(PlaceOrderRequestMother.from(lines, AddressMother.inSpain()),
+				AccessTokenMother.ofUser(AUDIENCE, customerId.value())), HttpStatus.CONFLICT);
+
+		// Then it is rejected, naming the other two, and no order is placed
+		assertProblem(OrderProblemDetailMother.productsNotAvailable(lines.value().get(0).productId().value(),
+				lines.value().get(2).productId().value()), problem);
+		assertNothingPlacedBy(customerId);
+	}
+
+	@Test
+	void rejectsProductsWithPricesInDifferentCurrencies() {
+		// Given the request of an order of two products, whose prices the catalog has in euros and in yen
+		OrderLine inEuros = OrderLineMother.random();
+		OrderLine inYen = OrderLineMother.withUnitPrice(OrderLineMother.random(), PriceMother.inYen("5000"));
+		CATALOG.add(OrderLinesMother.of(inEuros));
+		CATALOG.add(OrderLinesMother.of(inYen));
+		PlaceOrderRequest request = withLines(validRequest(), List.of(PlaceOrderLineRequestMother.from(inEuros),
+				PlaceOrderLineRequestMother.from(inYen)));
+
+		// When it is placed
+		ProblemDetail problem = rejected(place(request), HttpStatus.BAD_REQUEST);
+
+		// Then it is rejected: an order has a single currency
+		assertProblem(ProblemDetailMother.invalidValue("value.currency-mismatch", "lines",
+				"lines must be in EUR, but was in JPY", ORDERS), problem);
+	}
+
+	@ParameterizedTest
+	@MethodSource("temporaryFailures")
+	void asksToRetryLaterWhenTheCatalogCannotAnswer(Runnable failure) {
+		// Given a catalog that cannot answer now
+		failure.run();
+		CustomerId customerId = CustomerIdMother.random();
+
+		// When an order is placed
+		ProblemDetail problem = rejected(place(validRequest(),
+				AccessTokenMother.ofUser(AUDIENCE, customerId.value())), HttpStatus.SERVICE_UNAVAILABLE);
+
+		// Then it is answered that it can be retried, and no order is placed
+		assertProblem(OrderProblemDetailMother.catalogUnavailable(), problem);
+		assertNothingPlacedBy(customerId);
+	}
+
+	static Stream<Arguments> temporaryFailures() {
+		return Stream.of(
+				failure("it fails", () -> CATALOG.failWith(500)),
+				failure("it is unavailable", () -> CATALOG.failWith(503)),
+				failure("the connection is cut halfway the answer", CATALOG::cutTheAnswers));
+	}
+
+	@ParameterizedTest
+	@MethodSource("misunderstandings")
+	void answersAnUnexpectedErrorWhenItDoesNotUnderstandTheCatalog(Runnable failure) {
+		// Given a catalog that rejects the request, or whose answer is not the agreed one
+		failure.run();
+		CustomerId customerId = CustomerIdMother.random();
+
+		// When an order is placed
+		ProblemDetail problem = rejected(place(validRequest(),
+				AccessTokenMother.ofUser(AUDIENCE, customerId.value())), HttpStatus.INTERNAL_SERVER_ERROR);
+
+		// Then it is an error of the services, not of the client, which does not expose its cause, and no
+		// order is placed
+		assertProblem(ProblemDetailMother.of(HttpStatus.INTERNAL_SERVER_ERROR, "server.internal-error",
+				"An unexpected error occurred", ORDERS), problem);
+		assertNothingPlacedBy(customerId);
+	}
+
+	static Stream<Arguments> misunderstandings() {
+		return Stream.of(
+				failure("it rejects the request", () -> CATALOG.failWith(400)),
+				failure("it rejects the access token", () -> CATALOG.failWith(401)),
+				failure("its answer is not JSON", () -> CATALOG.answerWith("not JSON")),
+				failure("a product has no name", () -> CATALOG.answerWith("""
+						{"items": [{"id": "%s", "price": {"amount": "1.00", "currency": "EUR"}}]}
+						""".formatted(ProductIdMother.random()))));
 	}
 
 	@ParameterizedTest
@@ -166,7 +308,8 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 				.returnResult()
 				.getResponseBody();
 
-		// Then the domain rejects it, naming the value
+		// Then the domain rejects it, naming the value, before asking the catalog for anything
+		assertThat(CATALOG.requests()).isEmpty();
 		assertProblem(ProblemDetailMother.ofField(HttpStatus.BAD_REQUEST, expectedCode, expectedField, expectedDetail,
 				ORDERS), problem);
 	}
@@ -181,33 +324,15 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 						"value.empty", "lines", "lines must not be empty"),
 				invalid("a null line", withLine(valid, 1, line -> null),
 						"value.required", "lines[1]", "lines[1] must not be null"),
-				invalid("lines in different currencies",
-						withLine(valid, 1, line -> withCurrency(line, Currency.getInstance("USD"))),
-						"value.currency-mismatch", "lines", "lines must be in EUR, but was in USD"),
+				invalid("more than 100 different products",
+						PlaceOrderRequestMother.from(OrderLinesMother.ofProducts(101), AddressMother.inSpain()),
+						"value.too-many-products", "lines", "lines must have at most 100 different products, but had 101: remove some of them, or split the order into several"),
 				// Product
 				invalid("no product id", withLine(valid, 0, line -> withProductId(line, null)),
 						"value.required", "lines[0].productId", "lines[0].productId must not be null"),
-				invalid("no product name", withLine(valid, 0, line -> withProductName(line, null)),
-						"value.required", "lines[0].productName", "lines[0].productName must not be null"),
-				invalid("a blank product name", withLine(valid, 0, line -> withProductName(line, "   ")),
-						"value.blank", "lines[0].productName", "lines[0].productName must not be blank"),
-				invalid("a product name of several lines", withLine(valid, 0, line -> withProductName(line, "a\nb")),
-						"value.multi-line", "lines[0].productName", "lines[0].productName must be a single line"),
-				invalid("a too long product name",
-						withLine(valid, 0, line -> withProductName(line, "a".repeat(101))),
-						"value.too-long", "lines[0].productName", "lines[0].productName must have at most 100 characters, but had 101"),
-				// Unit price
-				invalid("no unit price", withLine(valid, 0, line -> withUnitPrice(line, null)),
-						"value.required", "lines[0].unitPrice.amount", "lines[0].unitPrice.amount must not be null"),
-				invalid("no unit price amount", withLine(valid, 0, line -> withAmount(line, null)),
-						"value.required", "lines[0].unitPrice.amount", "lines[0].unitPrice.amount must not be null"),
-				invalid("no unit price currency", withLine(valid, 0, line -> withCurrency(line, null)),
-						"value.required", "lines[0].unitPrice.currency", "lines[0].unitPrice.currency must not be null"),
-				invalid("a negative unit price", withLine(valid, 0, line -> withAmount(line, new BigDecimal("-1"))),
-						"value.negative", "lines[0].unitPrice", "lines[0].unitPrice must not be negative: -1.00"),
-				invalid("a unit price with too many decimals",
-						withLine(valid, 0, line -> withAmount(line, new BigDecimal("12.505"))),
-						"value.too-many-decimals", "lines[0].unitPrice", "lines[0].unitPrice must have at most 2 decimals in EUR: 12.505"),
+				invalid("a product id that is not of version 4",
+						withLine(valid, 0, line -> withProductId(line, NOT_VERSION_4)),
+						"value.invalid-uuid", "lines[0].productId", "lines[0].productId must be a version 4 UUID, but was version 1: " + NOT_VERSION_4),
 				// Quantity
 				invalid("no quantity", withLine(valid, 0, line -> withQuantity(line, null)),
 						"value.required", "lines[0].quantity", "lines[0].quantity must not be null"),
@@ -244,6 +369,33 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 						"value.unsupported-country", "shippingAddress.country", "shippingAddress.country is not supported for shipping: DE"));
 	}
 
+	/** No order of the customer is stored, as the API tells. */
+	private void assertNothingPlacedBy(CustomerId customerId) {
+		PageResponse<OrderResponse> orders = client.get()
+				.uri(ORDERS + "?customerId[eq]={customerId}", customerId.value())
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(new ParameterizedTypeReference<PageResponse<OrderResponse>>() {
+				})
+				.returnResult()
+				.getResponseBody();
+		assertThat(orders.items()).isEmpty();
+	}
+
+	private static ProblemDetail rejected(ResponseSpec response, HttpStatus status) {
+		return response
+				.expectStatus().isEqualTo(status)
+				.expectHeader().contentType(MediaType.APPLICATION_PROBLEM_JSON)
+				.expectBody(ProblemDetail.class)
+				.returnResult()
+				.getResponseBody();
+	}
+
+	private static Arguments failure(String scenario, Runnable failure) {
+		return arguments(named(scenario, failure));
+	}
+
+	/** A request that the domain accepts, of products that the catalog does not have. */
 	private static PlaceOrderRequest validRequest() {
 		return PlaceOrderRequestMother.from(OrderLinesMother.random(), AddressMother.inSpain());
 	}

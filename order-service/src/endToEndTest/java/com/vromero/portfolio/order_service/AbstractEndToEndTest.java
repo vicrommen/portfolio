@@ -56,7 +56,7 @@ public abstract class AbstractEndToEndTest {
 		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", JWKS::jwkSetUri);
 	}
 
-	/** The catalog, another external service, mocked too. */
+	/** The catalog, another external service, mocked too. Each test adds the products it orders. */
 	protected static final CatalogServer CATALOG = CatalogServer.start();
 
 	@DynamicPropertySource
@@ -95,6 +95,11 @@ public abstract class AbstractEndToEndTest {
 	 * token of a user created for the test. A request that sends its own token replaces it.
 	 */
 	protected RestTestClient client;
+
+	@BeforeEach
+	void resetTheCatalog() {
+		CATALOG.reset();
+	}
 
 	@BeforeEach
 	void authenticateAsANewUser() {

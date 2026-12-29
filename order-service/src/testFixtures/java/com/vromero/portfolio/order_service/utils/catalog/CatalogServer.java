@@ -18,6 +18,8 @@ import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 
 import com.vromero.portfolio.order_service.order.application.place.CatalogProduct;
+import com.vromero.portfolio.order_service.order.domain.line.OrderLines;
+import com.vromero.portfolio.order_service.utils.mothers.order.place.CatalogProductMother;
 
 /**
  * Serves over HTTP the available products, in place of catalog-service: it is another service, so the
@@ -74,6 +76,11 @@ public final class CatalogServer {
 	/** Makes the products available. */
 	public void add(CatalogProduct... available) {
 		Stream.of(available).forEach(product -> products.put(product.id().toString(), product));
+	}
+
+	/** Makes the products of the lines available, with the names and prices they have in them. */
+	public void add(OrderLines lines) {
+		lines.value().forEach(line -> add(CatalogProductMother.from(line)));
 	}
 
 	/** From now on, every request is answered with the given status and no body. */
