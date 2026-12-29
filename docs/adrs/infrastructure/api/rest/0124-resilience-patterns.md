@@ -16,6 +16,7 @@ What to do depends on what the answer is used for, not on the microservice that 
 - Each operation chooses the patterns that its use case needs. Every one has at least a time limit (`@TimeLimiter`) and a circuit breaker (`@CircuitBreaker`).
 - Each operation has its own instance of each pattern, named after it in kebab-case (for example, `find-available-products`) and configured in `application.yaml` under that name. Two operations never share an instance, even if they call the same microservice.
 - The time that a use case waits is set with `@TimeLimiter`, not in the HTTP client.
+- The HTTP client has a `read-timeout` of 10 seconds (`spring.http.clients.read-timeout`), common to every request, only as a safety net: `@TimeLimiter` stops the wait but not the request, which would stay open for as long as the other microservice does not answer. It is always longer than the time limit of any operation.
 - The annotations are used as Resilience4j defines them, without extensions of our own: `@TimeLimiter` needs an asynchronous method, so the method returns a `CompletableFuture`.
 - The circuit breaker counts only the temporary failures (`record-exceptions`): the exception of the port that says that the data is unavailable, and the `TimeoutException` of the time limit. A bug between both services does not open it, since stopping the requests does not solve it.
 - The fallback is a private method of the adapter for each exception it handles (`TimeoutException`, `CallNotPermittedException`), declared in the outer pattern, the circuit breaker. When there is nothing to use instead of the answer, it fails with the exception of the port that says that the data is unavailable. The exceptions of Resilience4j never leave the adapter.
@@ -26,7 +27,8 @@ What to do depends on what the answer is used for, not on the microservice that 
 - The patterns of an operation can change without affecting any other one.
 - A microservice that is down is discovered by each operation on its own.
 - While a circuit breaker is open, requests are rejected even if the microservice has already recovered.
-- The time limit stops the wait, not the request: it stays open until the HTTP client or the other microservice ends it.
+- A request that is not waited for any more still keeps a connection open, for 10 seconds at most.
+- An operation that needs to wait longer than 10 seconds has to raise the safety net too.
 - Resilience4j publishes the state of each instance as metrics, tagged with its name.
 - The annotations work through the Spring proxy, so a call from the same class skips them.
 
@@ -55,6 +57,15 @@ resilience4j:
         timeout-duration: 1s
 ```
 
+### Good: The safety net of the HTTP client
+
+```yaml
+spring:
+  http:
+    clients:
+      read-timeout: 10s   # ends the requests that nobody waits for
+```
+
 ### Bad: One circuit breaker for every request to a microservice
 
 ```java
@@ -72,7 +83,7 @@ class CatalogServiceClient {
 spring:
   http:
     clients:
-      read-timeout: 1s   # every request to every microservice
+      read-timeout: 1s   # what one use case needs, for every request to every microservice
 ```
 
 ## Real world examples

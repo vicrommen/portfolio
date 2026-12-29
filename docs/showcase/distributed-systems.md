@@ -381,7 +381,7 @@ The catalog is the source of truth of the names and prices of the products, so a
 - The request carries the access token of the user and the trace of the request being served.
 - What the client sent is validated before calling the catalog, and the transaction is opened after it, so the database is never waiting for another service.
 - Resilience patterns with the annotations of Resilience4j, in the adapter and not in the client shared by every request: how long to wait, when to stop calling and what to do instead depend on what the answer is used for. Each operation has its own configuration.
-- Time limit (`@TimeLimiter`): one second for the whole answer. The port is asynchronous (`CompletableFuture`), and Spring Boot passes the access token and the trace on to the thread that sends the request.
+- Time limit (`@TimeLimiter`): one second for the whole answer. The port is asynchronous (`CompletableFuture`), and Spring Boot passes the access token and the trace on to the thread that sends the request. The limit stops the wait but not the request, which the HTTP client ends after 10 seconds.
 - Circuit breaker (`@CircuitBreaker`): when half of the last 20 calls fail (from 10 on), no more are made for 10 seconds, so orders are rejected at once and the catalog is left to recover. Then 3 calls try it again. Only the temporary failures count.
 - Fallback: an order needs its current prices, so there is nothing to use instead of the answer, and the catalog is reported as unavailable.
 - A failure that may be gone later is a `503`. A `4xx`, or an answer that cannot be read, is a bug between both services: it is a `500`, and is not hidden as a temporary failure.

@@ -9,6 +9,11 @@ spring:
   task:
     execution:
       propagate-context: true
+  # Safety net: ends the requests to other microservices that nobody waits for any more, since the time limit of
+  # an operation (resilience4j.timelimiter) stops the wait but not the request. Always longer than those limits.
+  http:
+    clients:
+      read-timeout: 10s
   # The schema is changed only by Flyway migrations (ADR-0033); Hibernate only checks that the
   # entities match it.
   jpa:
