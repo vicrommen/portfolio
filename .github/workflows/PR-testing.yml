@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [inventory-service]   # every service that consumes messages of another one
+        project: [inventory-service, order-service]   # every service that consumes messages or answers of another one
     uses: ./.github/workflows/ms-testing.yml
     with:
       working-directory: ${{ matrix.project }}

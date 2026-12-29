@@ -20,6 +20,7 @@ Testing both services together would find it, but needs both of them and their i
   - It reads the example message into the payload record, and checks every member of it.
   - The description of the message is `a <event type> event` (for example, `a product.created.v1 event`): the producer finds the message by it.
 - The producer has one test per aggregate, `<Aggregate>EventsContractTest`, in the package of its mappers. It verifies every contract in which the service is the provider, with a `@PactVerifyProvider` method per message, which translates an event emitted by the aggregate with its real mapper. It never writes the payload by hand.
+- The answer that a service reads from the REST API of another one ([ADR-0121](../infrastructure/api/rest/0121-requests-to-other-microservices.md)) has a contract too, made in the same way: the consumer reads the example into its response record (`<Answer>ResponseContractTest`), and the producer builds it with its real assembler and the JSON types of its API, in the same test as its events. Only the answer is checked, without sending any request: the request is left to the end-to-end tests of each service.
 - The names of the consumer and the provider are those of the services (for example, `inventory-service`).
 - The usage statistics that Pact sends are disabled (`pact_do_not_track`).
 - Where the contracts are stored and how they are kept up to date is defined in [ADR-0120](0120-versioned-contracts.md).
@@ -30,6 +31,7 @@ Testing both services together would find it, but needs both of them and their i
 - The producer knows which members nobody reads, and can change them without a new version of the event ([ADR-0082](../infrastructure/messaging/0082-integration-event-types.md)).
 - A message that a consumer adds to a contract fails in the producer until it has a method that builds it.
 - The headers are built in the test of the producer as the outbox connector does ([ADR-0092](../infrastructure/messaging/debezium/0092-outbox-message-format.md)): a change in the configuration of the connector, or in the name of the topic, is not detected.
+- A change in the path, the parameters or the limits of an endpoint that breaks a consumer is not detected.
 - Contracts check the shape of a message, not what the consumer does with it, which is left to its end-to-end tests.
 
 ## Examples
@@ -72,6 +74,7 @@ return new MessageAndMetadata("{\"productId\": \"...\", \"name\": \"...\"}".getB
 
 - [inventory-service/src/contractTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedPayloadContractTest.java](../../../inventory-service/src/contractTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedPayloadContractTest.java): the consumer, which generates the contract.
 - [catalog-service/src/contractTest/java/com/vromero/portfolio/catalog_service/product/infrastructure/persistence/postgresql/ProductEventsContractTest.java](../../../catalog-service/src/contractTest/java/com/vromero/portfolio/catalog_service/product/infrastructure/persistence/postgresql/ProductEventsContractTest.java): the producer, which verifies it.
+- [order-service/src/contractTest/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/AvailableProductsResponseContractTest.java](../../../order-service/src/contractTest/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/AvailableProductsResponseContractTest.java): the consumer of an answer of a REST API.
 
 ## Related ADRs
 

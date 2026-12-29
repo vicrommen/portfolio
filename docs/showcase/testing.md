@@ -178,12 +178,14 @@ Contract tests close that gap without running both services together. The consum
 - [inventory-service/src/contractTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedPayloadContractTest.java](../../inventory-service/src/contractTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/productcreated/v1/ProductCreatedPayloadContractTest.java): the consumer, which generates the contract.
 - [contracts/inventory-service-catalog-service.json](../../contracts/inventory-service-catalog-service.json): the contract.
 - [catalog-service/src/contractTest/java/com/vromero/portfolio/catalog_service/product/infrastructure/persistence/postgresql/ProductEventsContractTest.java](../../catalog-service/src/contractTest/java/com/vromero/portfolio/catalog_service/product/infrastructure/persistence/postgresql/ProductEventsContractTest.java): the producer, which verifies it.
+- [order-service/src/contractTest/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/AvailableProductsResponseContractTest.java](../../order-service/src/contractTest/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/AvailableProductsResponseContractTest.java): the consumer of an answer of a REST API.
 - [inventory-service/build.gradle](../../inventory-service/build.gradle): the tasks that update and check the contracts.
 - [.githooks/pre-commit](../../.githooks/pre-commit): the hook that updates them in each commit.
 
 ### How it is used
 
 - The contract covers the `product.created.v1` event. It only has the headers and members that inventory-service reads, so catalog-service can change the others, such as the price, freely.
+- Another contract covers the page of available products that order-service reads from the API of catalog-service, with only the id, the name and the price.
 - Values are checked by their type or format, except the type of the event, which is exact.
 - The producer builds the message with a real event of the domain and its real outbox mapper, never by hand.
 - Contracts are committed, so the producer has them whatever the order of the builds, and a changed contract is seen in the pull request. `contractTest` fails in the consumer if the committed contract is not the one its tests generate.

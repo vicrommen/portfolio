@@ -1,0 +1,92 @@
+{
+  "consumer": {
+    "name": "order-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.vromero.portfolio.order_service.order.infrastructure.catalog.rest.AvailableProductsResponseContractTest.readsTheNameAndThePriceOfTheProducts(List)"
+      },
+      "contents": {
+        "content": {
+          "items": [
+            {
+              "id": "70892977-35f2-4769-8a45-0c7dc98ff618",
+              "name": "Running shoes",
+              "price": {
+                "amount": "89.90",
+                "currency": "EUR"
+              }
+            }
+          ]
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a page of available products",
+      "key": "",
+      "matchingRules": {
+        "body": {
+          "$.items": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.items[*].id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.items[*].name": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items[*].price.amount": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.items[*].price.currency": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "catalog-service"
+  }
+}

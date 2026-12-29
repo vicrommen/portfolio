@@ -1,6 +1,7 @@
 package com.vromero.portfolio.catalog_service.product.infrastructure.persistence.postgresql;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -10,10 +11,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import com.vromero.portfolio.catalog_service.product.domain.Product;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductCreated;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductEvent;
+import com.vromero.portfolio.catalog_service.product.infrastructure.api.rest.AvailableProductResponseAssembler;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.DescriptionMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.PriceMother;
+import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.ProductNameMother;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
+import com.vromero.portfolio.shared_kernel.domain.criteria.Page;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiJsonMapperBuilderCustomizer;
+import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.PageResponse;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
@@ -28,8 +34,8 @@ import au.com.dius.pact.provider.junitsupport.loader.PactFolder;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Verifies that the events of the product are published as their consumers expect, with the contracts that
- * they wrote. Each message of a contract is built by the method annotated with its description, from an
+ * Verifies that the events of the product, and the answers of its API, are what their consumers expect, with
+ * the contracts that they wrote. Each message of a contract is built by the method annotated with its description, from an
  * event of the domain and its real mapper.
  */
 @Provider("catalog-service")
@@ -55,6 +61,15 @@ class ProductEventsContractTest {
 				PriceMother.random(), InstantMother.fixedClock());
 		return message(new ProductCreatedOutboxEventMapper(jsonMapper)
 				.toOutboxEvent((ProductCreated) created.event().orElseThrow()));
+	}
+
+	/** The answer of {@code GET /api/v1/available-products}, with the JSON types of the API (ADR-0053). */
+	@PactVerifyProvider("a page of available products")
+	String availableProducts() {
+		JsonMapper.Builder apiMapper = JsonMapper.builder();
+		new ApiJsonMapperBuilderCustomizer().customize(apiMapper);
+		return apiMapper.build().writeValueAsString(PageResponse.of(
+				Page.of(List.of(ProductMother.random()), 0, 20, 1), AvailableProductResponseAssembler::toResponse));
 	}
 
 	/** The message that Debezium publishes for a row of the outbox: its payload, with its headers (ADR-0092). */

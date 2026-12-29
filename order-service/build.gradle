@@ -97,6 +97,31 @@ testing {
 			}
 		}
 
+		// Contract tests: src/contractTest, `./gradlew contractTest`. The answers of other services that this
+		// one reads, written as contracts that their providers verify (Pact). No Spring context, no containers.
+		contractTest(JvmTestSuite) {
+			useJUnitJupiter()
+			dependencies {
+				implementation project()
+				implementation libs.assertj.core
+				implementation libs.jackson.databind
+				implementation libs.pact.consumer.junit5
+			}
+			targets.configureEach {
+				testTask.configure {
+					shouldRunAfter(test)
+					// Pact sends anonymous usage statistics otherwise
+					systemProperty 'pact_do_not_track', 'true'
+					// Generated from scratch: Pact merges into an existing file, which would keep the answers no longer read
+					def generated = layout.buildDirectory.dir('pacts').get().asFile
+					systemProperty 'pact.rootDir', generated.path
+					outputs.dir(generated)
+					doFirst { generated.listFiles()?.each { it.delete() } }
+					finalizedBy 'checkContracts'
+				}
+			}
+		}
+
 		// Integration tests: src/integrationTest, `./gradlew integrationTest`. Spring context and Testcontainers (requires Docker).
 		integrationTest(JvmTestSuite) {
 			useJUnitJupiter()
@@ -192,16 +217,49 @@ testing {
 // test naming conventions (ADR-0024). They are not run by the architecture task.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
+	architectureTestRuntimeOnly sourceSets.contractTest.output
 	architectureTestRuntimeOnly sourceSets.integrationTest.output
 	architectureTestRuntimeOnly sourceSets.endToEndTest.output
 }
 
 tasks.named('check') {
-	dependsOn testing.suites.integrationTest, testing.suites.endToEndTest, testing.suites.architectureTest
+	dependsOn testing.suites.contractTest, testing.suites.integrationTest, testing.suites.endToEndTest, testing.suites.architectureTest
 }
 
 // Local development (ADR-0012): the Testcontainers launcher lives in the integration test suite.
 tasks.named('bootTestRun') {
 	classpath = sourceSets.integrationTest.runtimeClasspath
 	mainClass = 'com.vromero.portfolio.order_service.TestOrderServiceApplication'
+}
+
+// The contracts that this service writes as a consumer, committed in the root of the repository, where their
+// providers verify them.
+def ownContracts = "${project.name}-*.json"
+
+tasks.register('updateContracts', Sync) {
+	description = 'Copies the generated contracts to the folder that is committed.'
+	group = 'verification'
+	from tasks.named('contractTest')
+	include ownContracts
+	into layout.projectDirectory.dir('../contracts')
+	// The contracts of the other consumers
+	preserve {
+		include '**'
+		exclude ownContracts
+	}
+}
+
+tasks.register('checkContracts') {
+	description = 'Fails if the committed contracts are not the generated ones.'
+	group = 'verification'
+	mustRunAfter 'updateContracts'
+	def generated = files(tasks.named('contractTest')).asFileTree.matching { include ownContracts }
+	def committed = fileTree('../contracts') { include ownContracts }
+	inputs.files(generated, committed)
+	doLast {
+		def contents = { tree -> tree.files.collectEntries { [it.name, it.text] } }
+		if (contents(generated) != contents(committed)) {
+			throw new GradleException('The contracts are out of date: run ./gradlew updateContracts and commit them')
+		}
+	}
 }

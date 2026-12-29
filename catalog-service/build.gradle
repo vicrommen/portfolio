@@ -106,6 +106,13 @@ testing {
 				implementation libs.spring.data.commons
 				implementation libs.jackson.databind
 				implementation libs.pact.provider.junit5
+				// The JSON types of the answers of the API
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('spring')
+					}
+				}
+				implementation libs.spring.boot.starter.webmvc
 			}
 			targets.configureEach {
 				testTask.configure {
