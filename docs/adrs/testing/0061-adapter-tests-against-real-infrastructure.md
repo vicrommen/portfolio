@@ -10,8 +10,9 @@ Adapters translate between the domain and a technology: SQL, mappings, constrain
 
 ## Decision
 
-- Adapters are tested with integration tests against their real infrastructure (for example, the real database), started with Testcontainers ([ADR-0013](0013-shared-containers-for-integration-tests.md)).
+- Adapters of the infrastructure of the service (for example, its database) are tested with integration tests against the real one, started with Testcontainers ([ADR-0013](0013-shared-containers-for-integration-tests.md)).
 - In-memory substitutes (such as H2) and mocked databases are not used.
+- Adapters that call another microservice are not covered by this decision: it is not infrastructure of the service, and they are tested as [ADR-0123](0123-tests-of-the-requests-to-other-microservices.md) defines.
 
 ## Consequences
 
@@ -47,3 +48,4 @@ spring:
 - [ADR-0022: Separate test suites](0022-separate-test-suites.md)
 - [ADR-0035: Repositories](../architecture/0035-repositories.md)
 - [ADR-0038: Native queries](../infrastructure/database/0038-native-queries.md)
+- [ADR-0123: Tests of the requests to other microservices](0123-tests-of-the-requests-to-other-microservices.md)

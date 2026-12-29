@@ -124,11 +124,13 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0070 - Domain names in request paths](docs/adrs/infrastructure/api/rest/0070-domain-names-in-request-paths.md)
 - [0071 - Search query string syntax](docs/adrs/infrastructure/api/rest/0071-search-query-string-syntax.md)
 - [0107 - Idempotency keys](docs/adrs/infrastructure/api/rest/0107-idempotency-keys.md)
+- [0121 - Requests to other microservices](docs/adrs/infrastructure/api/rest/0121-requests-to-other-microservices.md)
 
 ##### infrastructure/security/oauth2
 
 - [0072 - Authentication with access tokens](docs/adrs/infrastructure/security/oauth2/0072-authentication-with-access-tokens.md)
 - [0073 - Access token contract](docs/adrs/infrastructure/security/oauth2/0073-access-token-contract.md)
+- [0122 - Access token forwarding](docs/adrs/infrastructure/security/oauth2/0122-access-token-forwarding.md)
 
 ##### infrastructure/security/keycloak
 
@@ -213,6 +215,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0118 - Consumed event tests](docs/adrs/testing/0118-consumed-event-tests.md)
 - [0119 - Contract tests](docs/adrs/testing/0119-contract-tests.md)
 - [0120 - Versioned contracts](docs/adrs/testing/0120-versioned-contracts.md)
+- [0123 - Tests of the requests to other microservices](docs/adrs/testing/0123-tests-of-the-requests-to-other-microservices.md)
 
 ### order-service
 
