@@ -14,7 +14,9 @@ A use case may need data that belongs to another microservice (for example, plac
 - Each microservice that is called has one client, a class named `<Microservice>Client` (for example, `CatalogServiceClient`), which holds everything common to every request to it:
   - Its address, the property `<microservice>.url` (for example, `catalog-service.url`). It has no default value, so a service without it does not start: each environment sets it.
   - What every request carries, such as the access token ([ADR-0122](../../security/oauth2/0122-access-token-forwarding.md)).
-  - What its failures mean. A failure that may be gone later (no connection, a connection cut, a `5xx`) is thrown as an exception of the application that says that the data is unavailable. Any other one (a `4xx`, an answer that cannot be read) is a bug between both services, and is let through as an unexpected error.
+  - What its failures mean. A failure that may be gone later (no connection, a connection cut, a `5xx`) is thrown as an exception of the application that says that the data is unavailable, a subclass of `TemporarilyUnavailableException` (shared kernel) with its own code (for example, `ProductCatalogUnavailableException`), which the API answers with a `503` ([ADR-0046](0046-api-error-responses.md)). Any other one (a `4xx`, an answer that cannot be read) is a bug between both services, and is let through as an unexpected error.
+- The use case validates what its caller sent before the request, and opens its transaction after it ([ADR-0044](../../../architecture/application/0044-transactional-application-services.md)).
+- The port leaves out the items that the other microservice does not have. What it returns checks that none is missing (for example, `CatalogProducts.toOrderLines(requested)`), and rejects all of them at once with an exception of the domain.
 - The client is built from the `RestClient.Builder` of Spring Boot, never from `RestClient.create()`, so that its requests are observed and continue the trace.
 - The adapter of the port is named `Rest<Port>` (for example, `RestProductCatalog`) and only knows its own request: the path, the parameters and the answer. It runs it through the client, and gives the path apart from the query, so that the metrics are tagged with the path and not with the values.
 - The answer is read into a `record` of this service, `<Answer>Response`, with only the members that it uses, as plain Java types. It is never shared with the other microservice. It converts itself into what the port returns.
@@ -76,6 +78,7 @@ ProductName.of(item.name());   // a blank name of the other service, answered to
 ## Related ADRs
 
 - [ADR-0014: Hexagonal architecture](../../../architecture/0014-hexagonal-architecture.md)
+- [ADR-0044: Transactional application services](../../../architecture/application/0044-transactional-application-services.md)
 - [ADR-0046: API error responses](0046-api-error-responses.md)
 - [ADR-0098: Telemetry export](../../observability/opentelemetry/0098-telemetry-export.md)
 - [ADR-0114: Consumed event payloads](../../messaging/0114-consumed-event-payloads.md)

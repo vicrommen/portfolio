@@ -16,7 +16,7 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   |-----------|--------------------------------------------|-----------------------------------------------------------------------------------------------|
   | `code`    | Always                                     | Stable, machine-readable type of the error. Clients react to it, never to `detail`.           |
   | `errorId` | Always                                     | Identifier of this occurrence, also written to the log ([ADR-0064](0064-error-ids-and-logging.md)).                        |
-  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | The JSON path of the request (`lines[0].unitPrice`), also for values rejected by the domain, whose public name (ADR-0027) is translated ([ADR-0070](0070-domain-names-in-request-paths.md)); the name of a parameter (`page`), or of the parameter of a filter of a search (`createdAt[lt]`, [ADR-0071](0071-search-query-string-syntax.md)); the name the domain gives it when it is not in the request; or the name of the header (`If-Match`, `Idempotency-Key`). |
+  | `field`   | Invalid values and values of the wrong type, and errors about one part of the request | The JSON path of the request (`lines[0].quantity`), also for values rejected by the domain, whose public name (ADR-0027) is translated ([ADR-0070](0070-domain-names-in-request-paths.md)); the name of a parameter (`page`), or of the parameter of a filter of a search (`createdAt[lt]`, [ADR-0071](0071-search-query-string-syntax.md)); the name the domain gives it when it is not in the request; or the name of the header (`If-Match`, `Idempotency-Key`). |
 
 - Controllers never build error responses: they let exceptions through, and the `@RestControllerAdvice` of the shared kernel translate them:
 
@@ -25,6 +25,7 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   | `InvalidValueException`                                                                                 | 400      | The code of the exception, with its `field` translated into the request (ADR-0070) |
   | `NotFoundException`                                                                                     | 404      | The code of the exception                                                          |
   | `BusinessRuleViolationException`                                                                        | 409      | The code of the exception                                                          |
+  | `TemporarilyUnavailableException` (something that the use case needs, such as another microservice, cannot answer now) | 503 | The code of the exception (`product-catalog.unavailable`) |
   | `ApiException` (errors in the use of HTTP, raised by controllers)                                       | Its own  | Its own, with its `field` if it has one                                            |
   | Body or parameter of the wrong type, or a query parameter that breaks the syntax of a search (ADR-0071) | 400      | `request.invalid-format`, with the `field`                                         |
   | Body that cannot be read                                                                                | 400      | `request.malformed-body`                                                           |
@@ -35,10 +36,11 @@ Every microservice rejects requests: invalid values, broken business rules, malf
   | An access token that is not valid ([ADR-0073](../../security/oauth2/0073-access-token-contract.md))     | 401      | `authentication.invalid-token`, with `WWW-Authenticate: Bearer error="invalid_token"` |
   | Any other exception, including integrity violations                                                     | 500      | `server.internal-error`                                                            |
 
-- `ApiExceptionHandler` translates domain, `ApiException` and Spring MVC exceptions. `PersistenceExceptionHandler` translates the conflicts that the write repositories let through ([ADR-0036](../../../architecture/0036-optimistic-locking.md)) and the transactions that exceed their time limit, and `AuthenticationExceptionHandler` the failures of authentication. Both have the highest precedence, so the catch-all handler of `ApiExceptionHandler` never answers them with a 500.
+- `ApiExceptionHandler` translates domain, `TemporarilyUnavailableException`, `ApiException` and Spring MVC exceptions. `PersistenceExceptionHandler` translates the conflicts that the write repositories let through ([ADR-0036](../../../architecture/0036-optimistic-locking.md)) and the transactions that exceed their time limit, and `AuthenticationExceptionHandler` the failures of authentication. Both have the highest precedence, so the catch-all handler of `ApiExceptionHandler` never answers them with a 500.
 - Authentication fails in the filters of Spring Security, outside Spring MVC. The `AuthenticationEntryPoint` of the shared kernel hands those failures to the exception handlers of Spring MVC, so they get the same format, error id and log as any other error.
 - A `401` never tells why a token was rejected (expired, another audience, a wrong signature): a client could use it to forge one. Its `detail` is always the same, and the reason is only logged with the error id ([ADR-0064](0064-error-ids-and-logging.md)).
 - A transaction that exceeds its time limit is answered with a `503`, not with a `500`: it was rolled back, so it changed nothing and the client can send the same request again. The limit can interrupt a query, such as one that waits for a locked row (`QueryTimeoutException`), or be found exceeded when the next one starts (`TransactionTimedOutException`): both are answered alike.
+- A dependency that cannot answer now ([ADR-0121](0121-requests-to-other-microservices.md)) is a `503` too: nothing was changed, and the client can send the same request again. Its `detail` never tells the technical cause, which is only logged. A dependency that answers something that is not understood is a bug, and a `500`.
 - Integrity violations, including a duplicated key, are bugs, never client errors. They are answered with a 500, and no handler inspects the database error that caused them, so the shared kernel knows nothing of the database underneath.
 - `detail` is the message of the domain exception, which only contains public names ([ADR-0027](../../../architecture/0027-public-names-in-error-messages.md)). A 500 never exposes its cause: its `detail` is always `An unexpected error occurred`.
 - The handlers live in the `spring` feature of the shared kernel ([ADR-0057](../../../architecture/0057-shared-spring-boot-configuration.md)) and are registered by `ApiRestAutoConfiguration` in every servlet microservice. Spring MVC, Spring's data access exceptions and Jackson are compile-only dependencies of the feature: each handler is registered only when its library is present.
@@ -107,6 +109,7 @@ ProblemDetail handle(Exception exception) {
 
 ## Related ADRs
 
+- [ADR-0121: Requests to other microservices](0121-requests-to-other-microservices.md)
 - [ADR-0026: Domain exceptions](../../../architecture/0026-domain-exceptions.md)
 - [ADR-0027: Public names in error messages](../../../architecture/0027-public-names-in-error-messages.md)
 - [ADR-0036: Optimistic locking](../../../architecture/0036-optimistic-locking.md)

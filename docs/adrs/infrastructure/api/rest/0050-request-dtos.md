@@ -32,7 +32,7 @@ Application services receive scalars and standard Java types, and the domain is 
 ### Good: Nullable fields and a conversion that keeps missing items
 
 ```java
-public record PlaceOrderLineRequest(UUID productId, String productName, MoneyRequest unitPrice, Integer quantity) {
+public record PlaceOrderLineRequest(UUID productId, Integer quantity) {
 
     static List<Line> toLines(List<PlaceOrderLineRequest> lines) {
         return ValueUtils.ofNullable(lines,

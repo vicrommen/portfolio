@@ -16,8 +16,9 @@ Application services are called by infrastructure adapters, such as REST control
 - They return the aggregate they create or change, as stored (for example, `PlaceOrder` returns the new `Order`, with its version), or scalars and standard Java value types when there is no aggregate to return. Returning the aggregate spares the caller a second read to build its response: with read replicas, that read could return a copy that does not have the change yet. Adapters convert the aggregate into their own format (for example, a REST response); they never change it.
 - Converting the format of the input (for example, the text of a JSON field into a `UUID` or a `Currency`) is the job of the infrastructure adapter, which rejects malformed input before it reaches the application.
 - The application service converts its input into value objects and lets the domain validate them. It does not validate on its own. Optional input needs no null checks: single-value factories return `null` for `null` ([ADR-0054](../0054-missing-values.md)), and the holder decides what is mandatory.
-- Input that is not a single value (for example, the lines of an order) is a `record` of scalars in the folder of the use case ([ADR-0042](0042-application-services.md)). The record converts itself into value objects through package-private methods (for example, `Line.toOrderLines(lines)`), so the service only orchestrates and adapters only see its data.
+- Input that is not a single value (for example, the lines of an order) is a `record` of scalars in the folder of the use case ([ADR-0042](0042-application-services.md)). The record converts itself into value objects through package-private methods (for example, `Line.toRequestedLines(lines)`), so the service only orchestrates and adapters only see its data.
 - Conversions keep missing items as `null`, through `ValueUtils.ofNullable`, so that the domain rejects them with its own error (for example, `lines[1] must not be null`).
+- Data that the caller does not own is not received, but obtained by the use case (for example, the price of a product comes from the catalog, not from who places the order).
 - Lists are converted with `Lists.convert(name, elements, converter)`, which also keeps missing elements as `null` and names a value rejected in an element after its position (for example, `lines[1].quantity must not be null`, [ADR-0027](../0027-public-names-in-error-messages.md)).
 
 ## Consequences
@@ -35,15 +36,17 @@ Application services are called by infrastructure adapters, such as REST control
 ```java
 public Order place(UUID customerId, List<Line> lines, String line1, String line2, String city,
         String region, String postalCode, String country) {
-    Order order = Order.place(CustomerId.of(customerId), Line.toOrderLines(lines),
+    RequestedLines requested = Line.toRequestedLines(lines);
+    OrderLines orderLines = productCatalog.findAvailable(requested.productIds()).toOrderLines(requested);
+    Order order = Order.place(CustomerId.of(customerId), orderLines,
             toShippingAddress(line1, line2, city, region, postalCode, country), clock).value();
     return orderRepository.save(order);
 }
 
-public record Line(UUID productId, String productName, BigDecimal unitPrice, Currency currency, int quantity) {
+public record Line(UUID productId, Integer quantity) {
 
-    static OrderLines toOrderLines(List<Line> lines) {
-        return OrderLines.of(Lists.convert(OrderLines.NAME, lines, Line::toOrderLine));
+    static RequestedLines toRequestedLines(List<Line> lines) {
+        return RequestedLines.of(Lists.convert(OrderLines.NAME, lines, Line::toRequestedLine));
     }
 }
 ```

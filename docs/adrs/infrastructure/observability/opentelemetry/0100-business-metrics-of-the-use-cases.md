@@ -44,7 +44,7 @@ class PlaceOrderMetrics {
 ```
 
 ```java
-public PlaceOrder(OrderRepository orderRepository, OutboxPublisher outboxPublisher, Metrics metrics, Clock clock) {
+public PlaceOrder(..., Metrics metrics, ...) {
     this.metrics = new PlaceOrderMetrics(metrics);
 }
 ```

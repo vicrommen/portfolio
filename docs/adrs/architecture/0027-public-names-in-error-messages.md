@@ -49,7 +49,7 @@ lines must not be empty                             the list is wrong: no positi
 ### Bad: An error of the whole list blamed on one element
 
 ```text
-lines[3].unitPrice.currency must be in USD, but was in EUR   the first line may be the wrong one
+lines[3] must be in USD, but was in EUR   the first line may be the wrong one
 ```
 
 ### Bad: Class name in the message

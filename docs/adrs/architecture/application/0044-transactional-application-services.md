@@ -12,11 +12,13 @@ The application layer defines the transactional boundaries ([ADR-0014](../0014-h
 
 - Each application service is a Spring `@Service`.
 - Its public method is `@Transactional` (`org.springframework.transaction.annotation.Transactional`), so that everything the use case reads and writes is one transaction.
+- Exception: a use case that calls another microservice ([ADR-0121](../../infrastructure/api/rest/0121-requests-to-other-microservices.md)) is not `@Transactional`. It first obtains everything it needs, with no transaction open, and then opens one only to store, with `TransactionOperations` (`transaction.execute(...)`), received in the constructor. The aggregate and its event are still stored in one transaction. The call never happens inside it: a slow service would keep connections to the database busy, and could exhaust them.
 - A use case that only reads, and never stores anything (for example, `GetOrder`), declares `@Transactional(readOnly = true)`. It states that the use case writes nothing, lets the transaction be routed to a read replica, and spares Hibernate from checking the loaded entities for changes when the transaction ends.
-- Dependencies are received through the constructor and kept in `final` fields: the domain ports it uses (for example, `OrderRepository`) and the `Clock` it passes to the domain ([ADR-0032](../0032-time-in-the-domain.md)). It never uses framework repositories directly ([ADR-0041](../../infrastructure/database/0041-spring-data-repositories.md)).
+- Dependencies are received through the constructor and kept in `final` fields: the ports it uses (for example, `OrderRepository`) and the `Clock` it passes to the domain ([ADR-0032](../0032-time-in-the-domain.md)). It never uses framework repositories directly ([ADR-0041](../../infrastructure/database/0041-spring-data-repositories.md)).
 
 ## Consequences
 
+- A use case that calls another microservice has to say where its transaction starts, and what it read before may have changed when it stores.
 - A use case is a single class: no extra configuration is needed to create it or to make it transactional.
 - The application layer depends on Spring, which the architecture tests allow: they only keep the domain framework-free.
 - A use case cannot be reused outside a Spring context without its annotations, which is not needed in this codebase.
@@ -28,15 +30,38 @@ The application layer defines the transactional boundaries ([ADR-0014](../0014-h
 
 ```java
 @Service
-public class PlaceOrder {
+public class RequestOrderCancellation {
 
+    private final OrderQueryRepository orderQueryRepository;
     private final OrderRepository orderRepository;
     private final Clock clock;
 
-    public PlaceOrder(OrderRepository orderRepository, Clock clock) { ... }
+    public RequestOrderCancellation(OrderQueryRepository orderQueryRepository, OrderRepository orderRepository,
+            Clock clock) { ... }
 
     @Transactional
-    public Order place(...) { ... }
+    public Order request(...) { ... }
+}
+```
+
+### Good: The transaction opened once another microservice has answered
+
+```java
+public Order place(...) {
+    OrderLines orderLines = productCatalog.findAvailable(requested.productIds()).toOrderLines(requested);
+    Result<Order, OrderEvent> result = Order.place(customer, orderLines, shippingAddress, clock);
+
+    return transaction.execute(status -> store(result));   // the order and its event
+}
+```
+
+### Bad: Another microservice called inside the transaction
+
+```java
+@Transactional
+public Order place(...) {
+    productCatalog.findAvailable(ids);   // a connection to the database waits for the catalog
+    ...
 }
 ```
 
@@ -79,7 +104,8 @@ public Order get(UUID orderId) {
 
 ## Real world examples
 
-- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): a use case that writes.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): a use case that calls another microservice, and opens its transaction afterwards.
+- [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/requestcancellation/RequestOrderCancellation.java): a use case that writes.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/get/GetOrder.java](../../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/get/GetOrder.java): a use case that only reads, in a read-only transaction.
 
 ## Related ADRs
@@ -89,3 +115,4 @@ public Order get(UUID orderId) {
 - [ADR-0035: Repositories](../0035-repositories.md)
 - [ADR-0042: Application services](0042-application-services.md)
 - [ADR-0041: Spring Data repositories](../../infrastructure/database/0041-spring-data-repositories.md)
+- [ADR-0121: Requests to other microservices](../../infrastructure/api/rest/0121-requests-to-other-microservices.md)

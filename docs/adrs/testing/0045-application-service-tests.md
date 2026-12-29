@@ -28,13 +28,13 @@ Application services only orchestrate: they convert their input, call the aggreg
 
 ```java
 @Test
-void convertsEveryLineIntoTheSameOrderLine() {
-    // Given order lines, sent as scalars
-    OrderLines expected = OrderLinesMother.random();
+void convertsEveryLineIntoTheSameRequestedLine() {
+    // Given requested lines, sent as scalars
+    RequestedLines expected = RequestedLinesMother.random();
     List<Line> lines = expected.value().stream().map(LineMother::from).toList();
 
     // When they are converted into value objects
-    OrderLines converted = Line.toOrderLines(lines);
+    RequestedLines converted = Line.toRequestedLines(lines);
 
     // Then every part of every line is kept
     assertEquals(expected, converted);

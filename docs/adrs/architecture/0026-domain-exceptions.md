@@ -14,6 +14,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
 - Rejected values throw a subclass of `InvalidValueException`, which extends `DomainException`. It also carries the public name of the rejected value (`field()`, [ADR-0027](0027-public-names-in-error-messages.md)), passed by each subclass, so that callers can tell which value was rejected without parsing the message (for example, the `field` of the API error responses, [ADR-0046](../infrastructure/api/rest/0046-api-error-responses.md)). Each subclass passes the name and the reason apart: the reason is read after the name and never contains it (`must not be blank`). The message is composed from both (`city must not be blank`), so the value can be named in another way without parsing the message: `messageNaming(name)` composes it with another name (for example, the JSON path of a request), and `nestIn(name)` places the rejected value inside the one that contains it, keeping the type and the code of the exception (`quantity must not be null` becomes `lines[1].quantity must not be null`).
 - Operations on an aggregate that does not exist throw a subclass of `NotFoundException`, which extends `DomainException`, named `<Aggregate>NotFoundException` (for example, `OrderNotFoundException`). They are thrown by the use cases that load the aggregate.
 - Operations that break a business rule, although their values are valid (for example, an operation that the current status of an aggregate does not allow), throw a subclass of `BusinessRuleViolationException`, which extends `DomainException`.
+- Something that a use case needs from outside and cannot answer now (for example, another microservice) is not an error of the domain: it is thrown as a subclass of `TemporarilyUnavailableException`, of the application layer of the shared kernel, which carries a code too ([ADR-0121](../infrastructure/api/rest/0121-requests-to-other-microservices.md)).
 - There is one subclass per kind of error. Each one defines its code in a `CODE` constant and builds its own message, so no `throw` repeats them:
 
   | Exception                            | Module        | Code                                            |
@@ -49,6 +50,8 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `UpdatedBeforeCreatedException`      | order-service, inventory-service, catalog-service | `value.updated-before-created`                  |
   | `ConflictingOrderLinesException`     | order-service | `value.conflicting-lines`                       |
   | `OrderTotalMismatchException`        | order-service | `value.total-mismatch`                          |
+  | `TooManyProductsException`           | order-service | `value.too-many-products`                       |
+  | `ProductsNotAvailableException`      | order-service | `order.products-not-available`                  |
   | `OrderStatusNotAllowedException`     | order-service | `order.status-not-allowed`                      |
   | `OrderNotFoundException`             | order-service | `order.not-found`                               |
   | `InsufficientStockException`         | inventory-service | `stock.insufficient`                        |
@@ -108,6 +111,7 @@ throw new IllegalArgumentException(name + " must not be blank");
 
 ## Related ADRs
 
+- [ADR-0121: Requests to other microservices](../infrastructure/api/rest/0121-requests-to-other-microservices.md)
 - [ADR-0046: API error responses](../infrastructure/api/rest/0046-api-error-responses.md)
 - [ADR-0016: Value objects](0016-value-objects.md)
 - [ADR-0027: Public names in error messages](0027-public-names-in-error-messages.md)
