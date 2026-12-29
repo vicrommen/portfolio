@@ -125,6 +125,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0071 - Search query string syntax](docs/adrs/infrastructure/api/rest/0071-search-query-string-syntax.md)
 - [0107 - Idempotency keys](docs/adrs/infrastructure/api/rest/0107-idempotency-keys.md)
 - [0121 - Requests to other microservices](docs/adrs/infrastructure/api/rest/0121-requests-to-other-microservices.md)
+- [0124 - Resilience patterns](docs/adrs/infrastructure/api/rest/0124-resilience-patterns.md)
 
 ##### infrastructure/security/oauth2
 

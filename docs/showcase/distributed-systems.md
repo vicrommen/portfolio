@@ -443,6 +443,7 @@ The catalog is the source of truth of the names and prices of the products, so a
 - [ADR-0121: Requests to other microservices](../adrs/infrastructure/api/rest/0121-requests-to-other-microservices.md)
 - [ADR-0122: Access token forwarding](../adrs/infrastructure/security/oauth2/0122-access-token-forwarding.md)
 - [ADR-0123: Tests of the requests to other microservices](../adrs/testing/0123-tests-of-the-requests-to-other-microservices.md)
+- [ADR-0124: Resilience patterns](../adrs/infrastructure/api/rest/0124-resilience-patterns.md)
 - [ADR-0030: Domain events](../adrs/architecture/0030-domain-events.md)
 - [ADR-0060: Integration events](../adrs/architecture/0060-integration-events.md)
 - [ADR-0078: Transactional outbox](../adrs/architecture/0078-transactional-outbox.md)

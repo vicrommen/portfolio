@@ -37,7 +37,7 @@ Application services are called by infrastructure adapters, such as REST control
 public Order place(UUID customerId, List<Line> lines, String line1, String line2, String city,
         String region, String postalCode, String country) {
     RequestedLines requested = Line.toRequestedLines(lines);
-    OrderLines orderLines = productCatalog.findAvailable(requested.productIds()).toOrderLines(requested);
+    OrderLines orderLines = await(productCatalog.findAvailable(requested.productIds())).toOrderLines(requested);
     Order order = Order.place(CustomerId.of(customerId), orderLines,
             toShippingAddress(line1, line2, city, region, postalCode, country), clock).value();
     return orderRepository.save(order);

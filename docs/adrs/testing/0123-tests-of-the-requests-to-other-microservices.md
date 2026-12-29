@@ -23,7 +23,8 @@ Each part is tested where the test proves something:
 - WireMock is used through a class of the test fixtures named `<What it gives>Server` (for example, `CatalogServer`), which says what the other service answers in the words of the tests (`answerProducts(...)`, `failWith(503)`). It does not reproduce the logic of the other service, such as its filters: the test sets the answer, and checks the request that was received.
 - The dependency is `wiremock-standalone`, which carries its own copies of its libraries, so they do not mix with those of Spring Boot.
 - Keycloak is still mocked by `JwksServer` ([ADR-0075](0075-access-tokens-in-end-to-end-tests.md)): it only publishes one fixed document, which needs no tool.
-- The server keeps the requests it receives, so that a test can check them, and can be told to fail. A test that uses it resets it first.
+- The server keeps the requests it receives, so that a test can check them, and can be told to fail. `AbstractEndToEndTest` resets it before each test.
+- `AbstractEndToEndTest` also closes the circuit breakers ([ADR-0124](../infrastructure/api/rest/0124-resilience-patterns.md)) before each test, so the failures of a test do not reject the requests of the next one. A test that needs one open causes the failures itself, and does not wait for it to let calls through again: it changes its state (`transitionToHalfOpenState()`).
 - The other suites that start the application set an address that does not exist, so a call made by mistake fails.
 
 ## Consequences
@@ -73,7 +74,7 @@ class RestProductCatalogIntegrationTest extends AbstractIntegrationTest {
     void findsTheAvailableProducts() {
         CATALOG.answerProducts(product);   // our own server, which answers what the adapter expects
 
-        assertThat(productCatalog.findAvailable(Set.of(product.id()))).containsExactly(product);
+        assertThat(productCatalog.findAvailable(Set.of(product.id())).join().value()).containsExactly(product);
     }
 }
 ```
@@ -105,4 +106,5 @@ ProductCatalog productCatalog;   // the client, the token and the failures are n
 - [ADR-0061: Adapter tests against real infrastructure](0061-adapter-tests-against-real-infrastructure.md)
 - [ADR-0075: Access tokens in end-to-end tests](0075-access-tokens-in-end-to-end-tests.md)
 - [ADR-0119: Contract tests](0119-contract-tests.md)
+- [ADR-0124: Resilience patterns](../infrastructure/api/rest/0124-resilience-patterns.md)
 - [ADR-0121: Requests to other microservices](../infrastructure/api/rest/0121-requests-to-other-microservices.md)
