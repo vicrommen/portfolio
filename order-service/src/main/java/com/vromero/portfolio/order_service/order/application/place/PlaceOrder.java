@@ -5,6 +5,8 @@ import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonN
 import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,13 +81,26 @@ public class PlaceOrder {
 		Address shippingAddress = Address.of(line1, line2, city, region, postalCode, country);
 		requireNonNull(ValueUtils.of(OrderLines.NAME, requested));
 
-		OrderLines orderLines = productCatalog.findAvailable(requested.productIds()).toOrderLines(requested);
+		OrderLines orderLines = await(productCatalog.findAvailable(requested.productIds())).toOrderLines(requested);
 		Result<Order, OrderEvent> result = Order.place(customer, orderLines, shippingAddress, clock);
 
 		Order saved = transaction.execute(status -> store(result));
 		log.info("Order {} placed by customer {} with {} lines", saved.id(), saved.customerId(),
 				saved.lines().value().size());
 		return saved;
+	}
+
+	/** Waits for the answer, and throws its failure as it is, not wrapped by the future. */
+	private static CatalogProducts await(CompletableFuture<CatalogProducts> products) {
+		try {
+			return products.join();
+		}
+		catch (CompletionException exception) {
+			if (exception.getCause() instanceof RuntimeException failure) {
+				throw failure;
+			}
+			throw exception;
+		}
 	}
 
 	/** Stores the order and its event, in the current transaction. */

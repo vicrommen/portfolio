@@ -14,7 +14,7 @@ import org.springframework.security.oauth2.server.resource.authentication.Abstra
  * knows the same user. The token must be meant for it too (its {@code aud} claim, ADR-0073).
  * <p>
  * The token is read from the security context of the thread: the client must be called in the thread that
- * serves the request.
+ * serves the request, or in a task that keeps its context ({@code spring.task.execution.propagate-context}).
  */
 class AccessTokenForwardingInterceptor implements ClientHttpRequestInterceptor {
 

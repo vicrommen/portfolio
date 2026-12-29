@@ -43,6 +43,8 @@ dependencies {
 	implementation libs.spring.boot.starter.aspectj
 	// Requests to the REST APIs of other microservices, observed: their trace goes on in them
 	implementation libs.spring.boot.starter.restclient
+	// Resilience patterns of those requests, as annotations of the adapters, with their metrics
+	implementation libs.resilience4j.spring.boot4
 	implementation libs.spring.boot.starter.security
 	implementation libs.spring.boot.starter.security.oauth2.resource.server
 	implementation libs.spring.boot.starter.webmvc
@@ -141,6 +143,8 @@ testing {
 						requireFeature('spring')
 					}
 				}
+				// The circuit breakers, which each test starts closed
+				implementation libs.resilience4j.circuitbreaker
 				// The metrics recorded by the use cases (MeterRegistry)
 				implementation libs.spring.boot.starter.actuator.test
 				implementation libs.spring.boot.starter.data.jpa.test

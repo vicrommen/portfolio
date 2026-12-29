@@ -15,6 +15,9 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+
 import com.vromero.portfolio.order_service.utils.catalog.CatalogServer;
 import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventReader;
@@ -96,9 +99,15 @@ public abstract class AbstractEndToEndTest {
 	 */
 	protected RestTestClient client;
 
+	/** The circuit breakers of the requests to other services. */
+	@Autowired
+	protected CircuitBreakerRegistry circuitBreakers;
+
+	/** No answer, and a closed circuit breaker without the failures of other tests. */
 	@BeforeEach
 	void resetTheCatalog() {
 		CATALOG.reset();
+		circuitBreakers.getAllCircuitBreakers().forEach(CircuitBreaker::reset);
 	}
 
 	@BeforeEach

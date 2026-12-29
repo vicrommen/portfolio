@@ -10,6 +10,7 @@ import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Stream;
@@ -56,17 +57,12 @@ public final class CatalogServer {
 
 	/** It answers the given products, with the members that this service does not read too. */
 	public void answerProducts(CatalogProduct... products) {
-		answer(okForJson(Map.of(
-				"items", Stream.of(products).map(CatalogServer::json).toList(),
-				"page", 0,
-				"size", Math.max(products.length, 1),
-				"totalItems", products.length,
-				"totalPages", 1)));
+		answer(products(products));
 	}
 
 	/** It answers the products of the lines, with the names and prices they have in them. */
 	public void answerProductsOf(OrderLines lines) {
-		answerProducts(lines.value().stream().map(CatalogProductMother::from).toArray(CatalogProduct[]::new));
+		answer(products(lines));
 	}
 
 	/** It answers {@code 200} with the given body. */
@@ -84,6 +80,16 @@ public final class CatalogServer {
 		answer(aResponse().withFault(fault));
 	}
 
+	/** It answers the products of the lines, but only starts to after the given time. */
+	public void answerLate(OrderLines lines, Duration delay) {
+		answer(products(lines).withFixedDelay((int) delay.toMillis()));
+	}
+
+	/** It answers the products of the lines, starting at once, but in pieces that take the given time. */
+	public void answerSlowly(OrderLines lines, Duration duration) {
+		answer(products(lines).withChunkedDribbleDelay(10, (int) duration.toMillis()));
+	}
+
 	/** Forgets the answer and the requests. */
 	public void reset() {
 		server.resetAll();
@@ -92,6 +98,19 @@ public final class CatalogServer {
 	/** The requests received since the last {@link #reset}. */
 	public List<LoggedRequest> requests() {
 		return server.findAll(anyRequestedFor(anyUrl()));
+	}
+
+	private static ResponseDefinitionBuilder products(OrderLines lines) {
+		return products(lines.value().stream().map(CatalogProductMother::from).toArray(CatalogProduct[]::new));
+	}
+
+	private static ResponseDefinitionBuilder products(CatalogProduct... products) {
+		return okForJson(Map.of(
+				"items", Stream.of(products).map(CatalogServer::json).toList(),
+				"page", 0,
+				"size", Math.max(products.length, 1),
+				"totalItems", products.length,
+				"totalPages", 1));
 	}
 
 	private void answer(ResponseDefinitionBuilder response) {

@@ -364,7 +364,8 @@ The catalog is the source of truth of the names and prices of the products, so a
 | Every product is available | `201`, with the names and prices of the catalog |
 | Some products are not available, or do not exist | `409`, `order.products-not-available`, naming all of them |
 | More than 100 different products | `400`, `value.too-many-products`, telling how to go on |
-| The catalog cannot answer (no connection, or a `5xx`) | `503`, `product-catalog.unavailable`: the same order can be retried |
+| The catalog cannot answer (no connection, no answer in one second, or a `5xx`) | `503`, `product-catalog.unavailable`: the same order can be retried |
+| The catalog keeps failing | The same `503`, at once and without calling it: the circuit breaker is open |
 
 ### Where it is used
 
@@ -372,12 +373,17 @@ The catalog is the source of truth of the names and prices of the products, so a
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): the use case, which opens its transaction once it has the prices.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/CatalogServiceClient.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/CatalogServiceClient.java): everything common to the requests to `catalog-service`: its address, the access token and what its failures mean.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/RestProductCatalog.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/RestProductCatalog.java): the adapter, which only knows its request.
-- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): the behaviour with a catalog that answers, fails or cuts the connection, mocked with WireMock.
+- [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): the time limit and the circuit breaker of each operation.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): the behaviour with a catalog that answers, fails, is slow or cuts the connection, and with the circuit breaker open, mocked with WireMock.
 
 ### How it is used
 
 - The request carries the access token of the user and the trace of the request being served.
 - What the client sent is validated before calling the catalog, and the transaction is opened after it, so the database is never waiting for another service.
+- Resilience patterns with the annotations of Resilience4j, in the adapter and not in the client shared by every request: how long to wait, when to stop calling and what to do instead depend on what the answer is used for. Each operation has its own configuration.
+- Time limit (`@TimeLimiter`): one second for the whole answer. The port is asynchronous (`CompletableFuture`), and Spring Boot passes the access token and the trace on to the thread that sends the request.
+- Circuit breaker (`@CircuitBreaker`): when half of the last 20 calls fail (from 10 on), no more are made for 10 seconds, so orders are rejected at once and the catalog is left to recover. Then 3 calls try it again. Only the temporary failures count.
+- Fallback: an order needs its current prices, so there is nothing to use instead of the answer, and the catalog is reported as unavailable.
 - A failure that may be gone later is a `503`. A `4xx`, or an answer that cannot be read, is a bug between both services: it is a `500`, and is not hidden as a temporary failure.
 - The answer is read into a record of `order-service` with only the members it uses, so both services change on their own.
 
@@ -391,7 +397,7 @@ The catalog is the source of truth of the names and prices of the products, so a
    cd ..
    ```
 
-   Expected: `BUILD SUCCESSFUL`, with cases such as `more than 100 different products` and `the connection is cut halfway the answer`.
+   Expected: `BUILD SUCCESSFUL`, with cases such as `more than 100 different products`, `it does not finish its answer in time` and `stopsCallingACatalogThatKeepsFailingUntilItIsTriedAgain`.
 
 2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), and place an order, as in steps 1 and 2 of [REST API](rest-api.md#how-to-verify). Expected: `201`, with `"productName":"Mechanical keyboard"` and its price, which the request did not have.
 
@@ -407,15 +413,30 @@ The catalog is the source of truth of the names and prices of the products, so a
 
    Expected: `{"status":409,"code":"order.products-not-available","detail":"order cannot be placed with products that are not available: 3f6c2b9e-5a41-4d7e-9b0a-1c2d3e4f5a6b"}`.
 
-4. Stop the catalog, and order the keyboard:
+4. Freeze the catalog, so that it accepts connections but does not answer, and order the keyboard 12 times:
 
    ```bash
-   docker compose stop catalog-service
-   order $KEYBOARD
-   docker compose start catalog-service
+   docker compose pause catalog-service
+   for i in $(seq 12); do curl -s -o /dev/null -w '%{http_code} %{time_total}s\n' -X POST http://localhost:8080/api/v1/orders \
+     -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{
+     "lines": [{"productId": "'$KEYBOARD'", "quantity": 1}],
+     "shippingAddress": {"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}
+   }'; done
+   docker compose unpause catalog-service
    ```
 
-   Expected: `{"status":503,"code":"product-catalog.unavailable","detail":"The product catalog is not available now, so the order was not placed: retry it later"}`. It takes more than a minute: the request to the catalog has no timeout of its own yet.
+   Expected: `503` every time. The first ones take about one second, the time limit, and the last ones a few milliseconds: the circuit breaker is open and the catalog is not called.
+
+5. Order it again at once, and after 10 seconds: `order $KEYBOARD; sleep 11; order $KEYBOARD`. Expected: first `{"status":503,"code":"product-catalog.unavailable","detail":"The product catalog is not available now, so the order was not placed: retry it later"}`, although the catalog has recovered, and then `{"status":"PENDING","code":null,"detail":null}`: the order is placed.
+
+6. Wait for the next export of metrics, up to a minute, and read the state of the circuit breaker:
+
+   ```bash
+   sleep 60
+   docker compose logs otel-collector --no-log-prefix --since 70s | grep -E '^resilience4j\.circuitbreaker\.state\{' | sort -u
+   ```
+
+   Expected: one line per state, with `1` in the current one, such as `resilience4j.circuitbreaker.state{name=find-available-products,state=closed} 1`.
 
 ## Related ADRs
 

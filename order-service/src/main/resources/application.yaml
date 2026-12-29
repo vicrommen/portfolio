@@ -4,6 +4,11 @@ spring:
   threads:
     virtual:
       enabled: true
+  # Asynchronous tasks, such as the calls to other microservices, keep the security context (the access token
+  # that they forward) and the trace of the request that starts them.
+  task:
+    execution:
+      propagate-context: true
   # The schema is changed only by Flyway migrations (ADR-0033); Hibernate only checks that the
   # entities match it.
   jpa:
@@ -26,6 +31,31 @@ spring:
           # Only signatures with the private key of the issuer. Spring Boot's default, made explicit: a
           # token without a signature (none) or signed with a symmetric algorithm (HS256) is rejected.
           jws-algorithms: RS256
+
+# Resilience patterns of the calls to other microservices. Each operation of an adapter has its own instance,
+# with the values that its use case needs, and chooses its patterns with annotations.
+resilience4j:
+  timelimiter:
+    instances:
+      # A customer waits for it to place an order (RestProductCatalog).
+      find-available-products:
+        timeout-duration: 1s
+  circuitbreaker:
+    instances:
+      # When half of the last 20 calls fail (from 10 on), no more are made for 10 seconds: orders are rejected
+      # at once, and the catalog is left to recover. Then 3 calls try it again.
+      find-available-products:
+        sliding-window-type: count_based
+        sliding-window-size: 20
+        minimum-number-of-calls: 10
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 3
+        # Only the temporary failures: a request that the catalog rejects is a bug, and stopping the
+        # requests does not solve it.
+        record-exceptions:
+          - com.vromero.portfolio.order_service.order.application.place.ProductCatalogUnavailableException
+          - java.util.concurrent.TimeoutException
 
 # Telemetry (OpenTelemetry): each environment sets where it is exported to, like the issuer of the access
 # tokens. Traces and logs are exported only once an OTLP endpoint is set

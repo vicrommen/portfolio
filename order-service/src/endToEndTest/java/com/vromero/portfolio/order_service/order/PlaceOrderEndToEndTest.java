@@ -24,6 +24,8 @@ import static org.assertj.core.api.Assertions.within;
 import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -268,7 +270,62 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 				failure("the connection is cut without an answer",
 						() -> CATALOG.failWith(Fault.CONNECTION_RESET_BY_PEER)),
 				failure("the connection is cut halfway the answer",
-						() -> CATALOG.failWith(Fault.MALFORMED_RESPONSE_CHUNK)));
+						() -> CATALOG.failWith(Fault.MALFORMED_RESPONSE_CHUNK)),
+				failure("it does not answer in time",
+						() -> CATALOG.answerLate(OrderLinesMother.random(), Duration.ofSeconds(8))),
+				failure("it does not finish its answer in time",
+						() -> CATALOG.answerSlowly(OrderLinesMother.random(), Duration.ofSeconds(8))));
+	}
+
+	@Test
+	void doesNotKeepTheCustomerWaitingForASlowCatalog() {
+		// Given a catalog that takes 8 seconds to answer
+		CATALOG.answerLate(OrderLinesMother.random(), Duration.ofSeconds(8));
+
+		// When an order is placed
+		Instant start = Instant.now();
+		rejected(place(validRequest()), HttpStatus.SERVICE_UNAVAILABLE);
+
+		// Then it is answered long before the catalog does
+		assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(4));
+	}
+
+	@Test
+	void stopsCallingACatalogThatKeepsFailingUntilItIsTriedAgain() {
+		// Given a catalog that has failed ten times in a row
+		CATALOG.failWith(503);
+		placeRepeatedly(10, HttpStatus.SERVICE_UNAVAILABLE);
+		assertThat(CATALOG.requests()).hasSize(10);
+
+		// When an order is placed, although the catalog has already recovered
+		OrderLines lines = OrderLinesMother.random();
+		CATALOG.reset();
+		CATALOG.answerProductsOf(lines);
+		PlaceOrderRequest request = PlaceOrderRequestMother.from(lines, AddressMother.inSpain());
+		ProblemDetail problem = rejected(place(request), HttpStatus.SERVICE_UNAVAILABLE);
+
+		// Then it is answered that it can be retried, without calling the catalog
+		assertProblem(OrderProblemDetailMother.catalogUnavailable(), problem);
+		assertThat(CATALOG.requests()).isEmpty();
+
+		// And once the wait is over, the catalog is called again and orders are placed
+		circuitBreakers.circuitBreaker("find-available-products").transitionToHalfOpenState();
+		placed(request);
+		assertThat(CATALOG.requests()).hasSize(1);
+	}
+
+	@Test
+	void keepsCallingACatalogThatRejectsTheRequests() {
+		// Given a catalog that has rejected ten requests in a row, which is a bug, not a temporary failure
+		CATALOG.failWith(400);
+		placeRepeatedly(10, HttpStatus.INTERNAL_SERVER_ERROR);
+
+		// When an order is placed with a request that it accepts
+		OrderLines lines = OrderLinesMother.random();
+		CATALOG.answerProductsOf(lines);
+
+		// Then the catalog is called and the order is placed
+		placed(PlaceOrderRequestMother.from(lines, AddressMother.inSpain()));
 	}
 
 	@ParameterizedTest
@@ -393,6 +450,12 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 				.expectBody(ProblemDetail.class)
 				.returnResult()
 				.getResponseBody();
+	}
+
+	private void placeRepeatedly(int times, HttpStatus expected) {
+		for (int i = 0; i < times; i++) {
+			rejected(place(validRequest()), expected);
+		}
 	}
 
 	private static Arguments failure(String scenario, Runnable failure) {

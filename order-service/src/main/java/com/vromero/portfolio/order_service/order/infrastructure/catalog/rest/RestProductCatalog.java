@@ -2,36 +2,69 @@ package com.vromero.portfolio.order_service.order.infrastructure.catalog.rest;
 
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeoutException;
 
+import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.stereotype.Component;
+
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 
 import com.vromero.portfolio.order_service.order.application.place.CatalogProducts;
 import com.vromero.portfolio.order_service.order.application.place.ProductCatalog;
+import com.vromero.portfolio.order_service.order.application.place.ProductCatalogUnavailableException;
 import com.vromero.portfolio.order_service.order.domain.line.ProductId;
 
 /**
  * Adapter of the {@link ProductCatalog} port over the REST API of catalog-service: the search of the
  * products that can be bought, {@code GET /api/v1/available-products}, filtered by their ids. How the
  * communication is done, and what its failures mean, belongs to {@link CatalogServiceClient}.
+ * <p>
+ * How long to wait, when to stop calling and what to do instead depend on what the answer is used for, so
+ * each operation declares its own resilience patterns, configured in {@code application.yaml} under its name.
+ * <p>
+ * The request is sent in a task of Spring Boot, which keeps the access token and the trace of the caller.
  */
 @Component
 class RestProductCatalog implements ProductCatalog {
 
 	private static final String AVAILABLE_PRODUCTS = "/api/v1/available-products";
 
-	private final CatalogServiceClient catalogService;
+	/** The name of the operation in the configuration and the metrics of its resilience patterns. */
+	private static final String FIND_AVAILABLE = "find-available-products";
 
-	RestProductCatalog(CatalogServiceClient catalogService) {
+	private final CatalogServiceClient catalogService;
+	private final AsyncTaskExecutor executor;
+
+	RestProductCatalog(CatalogServiceClient catalogService, AsyncTaskExecutor applicationTaskExecutor) {
 		this.catalogService = catalogService;
+		this.executor = applicationTaskExecutor;
 	}
 
+	/**
+	 * The circuit breaker is the outer pattern, so an answer that does not arrive in time counts as a failure.
+	 */
 	@Override
-	public CatalogProducts findAvailable(Set<ProductId> ids) {
+	@CircuitBreaker(name = FIND_AVAILABLE, fallbackMethod = "unavailable")
+	@TimeLimiter(name = FIND_AVAILABLE)
+	public CompletableFuture<CatalogProducts> findAvailable(Set<ProductId> ids) {
 		// Without a filter by id, the catalog would answer any product.
 		if (ids.isEmpty()) {
-			return new CatalogProducts(List.of());
+			return CompletableFuture.completedFuture(new CatalogProducts(List.of()));
 		}
-		return request(ids).toCatalogProducts();
+		return executor.submitCompletable(() -> request(ids).toCatalogProducts());
+	}
+
+	/** The catalog did not answer in time. An order needs its current prices, so there is nothing to use instead. */
+	private CompletableFuture<CatalogProducts> unavailable(Set<ProductId> ids, TimeoutException timeout) {
+		return CompletableFuture.failedFuture(new ProductCatalogUnavailableException(timeout));
+	}
+
+	/** The catalog is not called, because it has been failing. */
+	private CompletableFuture<CatalogProducts> unavailable(Set<ProductId> ids, CallNotPermittedException circuitOpen) {
+		return CompletableFuture.failedFuture(new ProductCatalogUnavailableException(circuitOpen));
 	}
 
 	private AvailableProductsResponse request(Set<ProductId> ids) {
