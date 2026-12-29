@@ -15,8 +15,8 @@ import com.vromero.portfolio.shared_kernel.domain.Value;
  * that every adapter runs the same search.
  * <p>
  * A filter of a client can only be obtained through {@link Criteria#validate}, inside a
- * {@link ValidatedCriteria}. A filter set by the application itself is created with {@link #of},
- * from a value object, so its value is valid too.
+ * {@link ValidatedCriteria}. A filter set by the application itself is created with {@code of}, from a
+ * value object or a constant of an enum, so its value is valid too.
  */
 public final class ValidatedFilter {
 
@@ -29,7 +29,7 @@ public final class ValidatedFilter {
 
 	/**
 	 * Built by {@link Criteria#validate}, from a filter that is already valid and values the white list
-	 * has converted, and by {@link #of}, from a value object, so nothing is validated again.
+	 * has converted, and by {@code of}, from a value that is already valid, so nothing is validated again.
 	 */
 	ValidatedFilter(String field, FilterOperator operator, List<Object> values, boolean ignoringCase) {
 		this.field = Objects.requireNonNull(field);
@@ -48,7 +48,24 @@ public final class ValidatedFilter {
 	 */
 	public static ValidatedFilter of(String field, FilterOperator operator, Value<?> value) {
 		Objects.requireNonNull(value, "value must not be null");
-		List<Object> values = List.of(value.value());
+		return ofSingleValue(field, operator, value.value());
+	}
+
+	/**
+	 * A filter set by the application, as {@link #of(String, FilterOperator, Value)}, that compares the
+	 * field with a constant of an enum (for example, the status that every result must have). An enum is a
+	 * closed set, so its constants are always valid.
+	 *
+	 * @throws InvalidFilterException wrapping a {@link WrongNumberOfFilterValuesException} if the
+	 *         operator does not take a single value
+	 */
+	public static ValidatedFilter of(String field, FilterOperator operator, Enum<?> constant) {
+		Objects.requireNonNull(constant, "constant must not be null");
+		return ofSingleValue(field, operator, constant);
+	}
+
+	private static ValidatedFilter ofSingleValue(String field, FilterOperator operator, Object value) {
+		List<Object> values = List.of(value);
 		operator.requireAccepts(field, VALUES, values);
 		return new ValidatedFilter(field, operator, values, false);
 	}

@@ -32,11 +32,47 @@ class ValidatedFilterTest {
 	}
 
 	@Test
-	void rejectsAMissingValueObject() {
-		// When a filter is created without a value object
+	void createsFromAConstantOfAnEnum() {
+		// Given a constant of an enum
+		SortDirection constant = SortDirection.DESC;
+
+		// When a filter that compares a field with it is created
+		ValidatedFilter filter = ValidatedFilter.of(FilterMother.directionEqualTo().field(), FilterOperator.EQ,
+				constant);
+
+		// Then it holds the constant itself, compared with case
+		assertValidatedFrom(FilterMother.directionEqualTo(), List.of(constant), false, filter);
+	}
+
+	@Test
+	void rejectsAMissingConstant() {
+		// Given no constant of an enum
+		SortDirection missing = null;
+
+		// When a filter is created with it
 		// Then it is rejected
 		assertThatNullPointerException()
-				.isThrownBy(() -> ValidatedFilter.of(FilterMother.field(), FilterOperator.EQ, null))
+				.isThrownBy(() -> ValidatedFilter.of(FilterMother.field(), FilterOperator.EQ, missing))
+				.withMessage("constant must not be null");
+	}
+
+	@Test
+	void rejectsAnOperatorThatDoesNotTakeASingleConstant() {
+		// When a filter between values is created with a constant of an enum
+		// Then it is rejected in that filter, because between takes two
+		assertRejectedAsWrongNumberOfValues(FilterMother.field(), FilterOperator.BETWEEN, "2", 1,
+				() -> ValidatedFilter.of(FilterMother.field(), FilterOperator.BETWEEN, SortDirection.DESC));
+	}
+
+	@Test
+	void rejectsAMissingValueObject() {
+		// Given no value object
+		Version missing = null;
+
+		// When a filter is created with it
+		// Then it is rejected
+		assertThatNullPointerException()
+				.isThrownBy(() -> ValidatedFilter.of(FilterMother.field(), FilterOperator.EQ, missing))
 				.withMessage("value must not be null");
 	}
 

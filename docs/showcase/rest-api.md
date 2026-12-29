@@ -21,6 +21,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
 | Create a product | `POST /api/v1/products` | `201` with `Location` and `ETag` |
 | Get a product | `GET /api/v1/products/{id}` | `200` with `ETag`, or `304` with `If-None-Match` |
 | Search products | `GET /api/v1/products?name[contains]=shoes&priceCurrency[eq]=EUR&sort=priceAmount` | `200` with a page of products, without `ETag` |
+| Search the products that can be bought, for buyers | `GET /api/v1/available-products?id[in]=<id>&id[in]=<id>` | `200` with a page of available products, without their status or dates, and without `ETag` |
 | Update a product, only the members that are sent | `PATCH /api/v1/products/{id}` with `If-Match` | `200` with the new `ETag` |
 | Discontinue a product | `POST /api/v1/products/{id}/discontinue` with `If-Match` | `200` with the new `ETag` |
 | Make a discontinued product available again | `POST /api/v1/products/{id}/enable` with `If-Match` | `200` with the new `ETag` |
@@ -277,6 +278,7 @@ A search receives its filters, sorts and page in the query string, with one synt
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/SearchOrdersEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/SearchOrdersEndToEndTest.java): every part of the syntax over a fixed set of orders, and every rejection.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/search/SearchStocksController.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/search/SearchStocksController.java): the same syntax in another microservice, with text and integer filters, tested by [SearchStocksEndToEndTest](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/SearchStocksEndToEndTest.java).
 - [catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/infrastructure/api/rest/search/SearchProductsController.java](../../catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/infrastructure/api/rest/search/SearchProductsController.java): the same syntax in another microservice, with a price searched by its amount and its currency.
+- [catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/infrastructure/api/rest/searchavailable/SearchAvailableProductsController.java](../../catalog-service/src/main/java/com/vromero/portfolio/catalog_service/product/infrastructure/api/rest/searchavailable/SearchAvailableProductsController.java): another search of the same aggregate, for buyers, with fewer searchable fields and only the available products.
 
 ### How it is used
 
