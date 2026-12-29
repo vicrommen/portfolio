@@ -231,4 +231,6 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 
 ### catalog-service
 
-- None yet.
+#### architecture
+
+- [0001 - Separate product search for buyers](catalog-service/docs/adrs/architecture/0001-separate-product-search-for-buyers.md)
