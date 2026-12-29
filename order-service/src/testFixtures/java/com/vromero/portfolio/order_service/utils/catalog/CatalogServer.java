@@ -16,8 +16,10 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.MappingBuilder;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
 import com.github.tomakehurst.wiremock.http.Fault;
+import com.github.tomakehurst.wiremock.stubbing.Scenario;
 import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 
 import com.vromero.portfolio.order_service.order.application.place.CatalogProduct;
@@ -90,6 +92,16 @@ public final class CatalogServer {
 		answer(products(lines).withChunkedDribbleDelay(10, (int) duration.toMillis()));
 	}
 
+	/** It answers the given status to the first request, and the products of the lines to the next ones. */
+	public void failOnceWith(int status, OrderLines lines) {
+		answerOnce(aResponse().withStatus(status), products(lines));
+	}
+
+	/** It answers the products of the lines: late to the first request, and at once to the next ones. */
+	public void answerLateOnce(OrderLines lines, Duration delay) {
+		answerOnce(products(lines).withFixedDelay((int) delay.toMillis()), products(lines));
+	}
+
 	/** Forgets the answer and the requests. */
 	public void reset() {
 		server.resetAll();
@@ -114,9 +126,20 @@ public final class CatalogServer {
 	}
 
 	private void answer(ResponseDefinitionBuilder response) {
-		server.stubFor(get(urlPathEqualTo(AVAILABLE_PRODUCTS))
-				.withHeader("Authorization", matching("Bearer .+"))
-				.willReturn(response));
+		server.stubFor(availableProducts().willReturn(response));
+	}
+
+	private void answerOnce(ResponseDefinitionBuilder first, ResponseDefinitionBuilder next) {
+		answer(next);
+		// The last stub wins, but only in the initial state of the scenario, which its answer leaves.
+		server.stubFor(availableProducts().inScenario("once")
+				.whenScenarioStateIs(Scenario.STARTED)
+				.willSetStateTo("answered")
+				.willReturn(first));
+	}
+
+	private static MappingBuilder availableProducts() {
+		return get(urlPathEqualTo(AVAILABLE_PRODUCTS)).withHeader("Authorization", matching("Bearer .+"));
 	}
 
 	private static Map<String, Object> json(CatalogProduct product) {

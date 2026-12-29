@@ -28,6 +28,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -277,6 +278,38 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 						() -> CATALOG.answerSlowly(OrderLinesMother.random(), Duration.ofSeconds(8))));
 	}
 
+	@ParameterizedTest
+	@MethodSource("failuresGoneAtOnce")
+	void placesTheOrderWhenTheCatalogAnswersTheSecondTry(Consumer<OrderLines> failure) {
+		// Given a catalog that only fails the first time, and the request of an order inside a trace
+		OrderLines lines = OrderLinesMother.random();
+		failure.accept(lines);
+		String accessToken = AccessTokenMother.random(AUDIENCE);
+		String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
+
+		// When it is placed
+		client.post()
+				.uri(ORDERS)
+				.headers(headers -> headers.setBearerAuth(accessToken))
+				.header("traceparent", "00-" + traceId + "-00f067aa0ba902b7-01")
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(PlaceOrderRequestMother.from(lines, AddressMother.inSpain()))
+				.exchange()
+				.expectStatus().isCreated();
+
+		// Then the catalog was called twice, both with the token of the customer and the trace of the request
+		assertThat(CATALOG.requests()).hasSize(2).allSatisfy(request -> {
+			assertThat(request.getHeader("Authorization")).isEqualTo("Bearer " + accessToken);
+			assertThat(request.getHeader("traceparent")).startsWith("00-" + traceId + "-");
+		});
+	}
+
+	static Stream<Arguments> failuresGoneAtOnce() {
+		Consumer<OrderLines> fails = lines -> CATALOG.failOnceWith(503, lines);
+		Consumer<OrderLines> isLate = lines -> CATALOG.answerLateOnce(lines, Duration.ofSeconds(8));
+		return Stream.of(arguments(named("it fails", fails)), arguments(named("it does not answer in time", isLate)));
+	}
+
 	@Test
 	void doesNotKeepTheCustomerWaitingForASlowCatalog() {
 		// Given a catalog that takes 8 seconds to answer
@@ -292,9 +325,9 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void stopsCallingACatalogThatKeepsFailingUntilItIsTriedAgain() {
-		// Given a catalog that has failed ten times in a row
+		// Given a catalog that has failed ten times in a row: five orders, with two tries each
 		CATALOG.failWith(503);
-		placeRepeatedly(10, HttpStatus.SERVICE_UNAVAILABLE);
+		placeRepeatedly(5, HttpStatus.SERVICE_UNAVAILABLE);
 		assertThat(CATALOG.requests()).hasSize(10);
 
 		// When an order is placed, although the catalog has already recovered
@@ -319,6 +352,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		// Given a catalog that has rejected ten requests in a row, which is a bug, not a temporary failure
 		CATALOG.failWith(400);
 		placeRepeatedly(10, HttpStatus.INTERNAL_SERVER_ERROR);
+		assertThat(CATALOG.requests()).hasSize(10);
 
 		// When an order is placed with a request that it accepts
 		OrderLines lines = OrderLinesMother.random();

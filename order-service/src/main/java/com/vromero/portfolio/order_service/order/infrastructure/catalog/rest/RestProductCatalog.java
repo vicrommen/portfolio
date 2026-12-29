@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import io.github.resilience4j.timelimiter.annotation.TimeLimiter;
 
 import com.vromero.portfolio.order_service.order.application.place.CatalogProducts;
@@ -44,10 +45,12 @@ class RestProductCatalog implements ProductCatalog {
 	}
 
 	/**
-	 * The circuit breaker is the outer pattern, so an answer that does not arrive in time counts as a failure.
+	 * From the outer pattern to the inner one: each try has its own time limit and counts in the circuit
+	 * breaker, and the fallback applies once there are no more tries.
 	 */
 	@Override
-	@CircuitBreaker(name = FIND_AVAILABLE, fallbackMethod = "unavailable")
+	@Retry(name = FIND_AVAILABLE, fallbackMethod = "unavailable")
+	@CircuitBreaker(name = FIND_AVAILABLE)
 	@TimeLimiter(name = FIND_AVAILABLE)
 	public CompletableFuture<CatalogProducts> findAvailable(Set<ProductId> ids) {
 		// Without a filter by id, the catalog would answer any product.

@@ -40,9 +40,26 @@ spring:
 # Resilience patterns of the calls to other microservices. Each operation of an adapter has its own instance,
 # with the values that its use case needs, and chooses its patterns with annotations.
 resilience4j:
+  # The threads that end a call that takes too long and make it again. They keep the security context (the
+  # access token) and the trace of the caller.
+  scheduled:
+    executor:
+      core-pool-size: 2
+      context-propagators:
+        - com.vromero.portfolio.order_service.order.infrastructure.resilience.CallerContextPropagator
+  retry:
+    instances:
+      # One more try, for a failure that is gone at once, such as a connection cut or a catalog that has just
+      # started. Only the temporary failures, and never while the circuit breaker is open.
+      find-available-products:
+        max-attempts: 2
+        wait-duration: 100ms
+        retry-exceptions:
+          - com.vromero.portfolio.order_service.order.application.place.ProductCatalogUnavailableException
+          - java.util.concurrent.TimeoutException
   timelimiter:
     instances:
-      # A customer waits for it to place an order (RestProductCatalog).
+      # Of each try. A customer waits for it to place an order (RestProductCatalog).
       find-available-products:
         timeout-duration: 1s
   circuitbreaker:

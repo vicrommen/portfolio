@@ -45,6 +45,8 @@ dependencies {
 	implementation libs.spring.boot.starter.restclient
 	// Resilience patterns of those requests, as annotations of the adapters, with their metrics
 	implementation libs.resilience4j.spring.boot4
+	// The security context and the trace, kept in the threads of Resilience4j
+	implementation libs.context.propagation
 	implementation libs.spring.boot.starter.security
 	implementation libs.spring.boot.starter.security.oauth2.resource.server
 	implementation libs.spring.boot.starter.webmvc
