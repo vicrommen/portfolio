@@ -372,7 +372,7 @@ The catalog is the source of truth of the names and prices of the products, so a
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): the use case, which opens its transaction once it has the prices.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/CatalogServiceClient.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/CatalogServiceClient.java): everything common to the requests to `catalog-service`: its address, the access token and what its failures mean.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/RestProductCatalog.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/RestProductCatalog.java): the adapter, which only knows its request.
-- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): the behaviour with a catalog that answers, fails or cuts the connection, mocked by an HTTP server.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): the behaviour with a catalog that answers, fails or cuts the connection, mocked with WireMock.
 
 ### How it is used
 

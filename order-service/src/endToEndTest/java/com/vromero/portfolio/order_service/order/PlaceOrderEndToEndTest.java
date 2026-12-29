@@ -40,6 +40,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.test.web.servlet.client.EntityExchangeResult;
 import org.springframework.test.web.servlet.client.RestTestClient.ResponseSpec;
 
+import com.github.tomakehurst.wiremock.http.Fault;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -51,6 +52,7 @@ import com.vromero.portfolio.order_service.utils.mothers.order.QuantityMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.ProductIdMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.PriceMother;
 import com.vromero.portfolio.order_service.utils.mothers.order.OrderLineMother;
+import com.vromero.portfolio.order_service.utils.mothers.order.place.CatalogProductMother;
 import com.vromero.portfolio.order_service.AbstractEndToEndTest;
 import com.vromero.portfolio.order_service.order.domain.CustomerId;
 import com.vromero.portfolio.order_service.order.domain.address.Address;
@@ -98,7 +100,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		// And the request of an order with two lines, of products that the catalog has available with their
 		// names and prices, shipped to an address with every part
 		OrderLines lines = OrderLinesMother.random();
-		CATALOG.add(lines);
+		CATALOG.answerProductsOf(lines);
 		Address shippingAddress = AddressMother.inSpain();
 
 		// When it is placed
@@ -130,7 +132,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		long orders = ordersInEuros();
 		double amount = amountInEuros();
 		OrderLines lines = OrderLinesMother.random();
-		CATALOG.add(lines);
+		CATALOG.answerProductsOf(lines);
 
 		// When it is placed
 		OrderResponse response = placed(PlaceOrderRequestMother.from(lines, AddressMother.inSpain()));
@@ -153,7 +155,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	void placesANewOrderOnEveryRequest() {
 		// Given a request that has already placed an order
 		OrderLines lines = OrderLinesMother.random();
-		CATALOG.add(lines);
+		CATALOG.answerProductsOf(lines);
 		PlaceOrderRequest request = PlaceOrderRequestMother.from(lines, AddressMother.inSpain());
 		OrderResponse first = placed(request);
 
@@ -168,7 +170,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	void mergesTheLinesThatRepeatAProduct() {
 		// Given the request of an order that repeats its only product, with 3 and 2 units
 		OrderLine line = OrderLineMother.withQuantity(OrderLineMother.random(), QuantityMother.of(3));
-		CATALOG.add(OrderLinesMother.of(line));
+		CATALOG.answerProductsOf(OrderLinesMother.of(line));
 		PlaceOrderRequest request = withLines(validRequest(), List.of(PlaceOrderLineRequestMother.from(line),
 				withQuantity(PlaceOrderLineRequestMother.from(line), 2)));
 
@@ -186,7 +188,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		String accessToken = AccessTokenMother.random(AUDIENCE);
 		String traceId = "4bf92f3577b34da6a3ce929d0e0e4736";
 		OrderLines lines = OrderLinesMother.ofProducts(100);
-		CATALOG.add(lines);
+		CATALOG.answerProductsOf(lines);
 
 		// When it is placed
 		client.post()
@@ -201,11 +203,11 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		// Then the catalog received a single request, for every product, with the token of the customer and
 		// the trace of the request
 		assertThat(CATALOG.requests()).singleElement().satisfies(request -> {
-			assertThat(request.parameters().get("id[in]")).containsExactlyInAnyOrderElementsOf(
+			assertThat(request.queryParameter("id[in]").values()).containsExactlyInAnyOrderElementsOf(
 					lines.value().stream().map(line -> line.productId().toString()).toList());
-			assertThat(request.parameters().get("size")).containsExactly("100");
-			assertThat(request.authorization()).isEqualTo("Bearer " + accessToken);
-			assertThat(request.traceParent()).startsWith("00-" + traceId + "-");
+			assertThat(request.queryParameter("size").values()).containsExactly("100");
+			assertThat(request.getHeader("Authorization")).isEqualTo("Bearer " + accessToken);
+			assertThat(request.getHeader("traceparent")).startsWith("00-" + traceId + "-");
 		});
 	}
 
@@ -213,7 +215,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAnOrderWithProductsThatAreNotAvailableNamingAllOfThem() {
 		// Given the request of an order with three products, of which the catalog only has the second one
 		OrderLines lines = OrderLinesMother.ofProducts(3);
-		CATALOG.add(OrderLinesMother.of(lines.value().get(1)));
+		CATALOG.answerProductsOf(OrderLinesMother.of(lines.value().get(1)));
 		CustomerId customerId = CustomerIdMother.random();
 
 		// When it is placed
@@ -231,8 +233,7 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		// Given the request of an order of two products, whose prices the catalog has in euros and in yen
 		OrderLine inEuros = OrderLineMother.random();
 		OrderLine inYen = OrderLineMother.withUnitPrice(OrderLineMother.random(), PriceMother.inYen("5000"));
-		CATALOG.add(OrderLinesMother.of(inEuros));
-		CATALOG.add(OrderLinesMother.of(inYen));
+		CATALOG.answerProducts(CatalogProductMother.from(inEuros), CatalogProductMother.from(inYen));
 		PlaceOrderRequest request = withLines(validRequest(), List.of(PlaceOrderLineRequestMother.from(inEuros),
 				PlaceOrderLineRequestMother.from(inYen)));
 
@@ -264,7 +265,10 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		return Stream.of(
 				failure("it fails", () -> CATALOG.failWith(500)),
 				failure("it is unavailable", () -> CATALOG.failWith(503)),
-				failure("the connection is cut halfway the answer", CATALOG::cutTheAnswers));
+				failure("the connection is cut without an answer",
+						() -> CATALOG.failWith(Fault.CONNECTION_RESET_BY_PEER)),
+				failure("the connection is cut halfway the answer",
+						() -> CATALOG.failWith(Fault.MALFORMED_RESPONSE_CHUNK)));
 	}
 
 	@ParameterizedTest
@@ -289,8 +293,8 @@ class PlaceOrderEndToEndTest extends AbstractEndToEndTest {
 		return Stream.of(
 				failure("it rejects the request", () -> CATALOG.failWith(400)),
 				failure("it rejects the access token", () -> CATALOG.failWith(401)),
-				failure("its answer is not JSON", () -> CATALOG.answerWith("not JSON")),
-				failure("a product has no name", () -> CATALOG.answerWith("""
+				failure("its answer is not JSON", () -> CATALOG.answerBody("not JSON")),
+				failure("a product has no name", () -> CATALOG.answerBody("""
 						{"items": [{"id": "%s", "price": {"amount": "1.00", "currency": "EUR"}}]}
 						""".formatted(ProductIdMother.random()))));
 	}

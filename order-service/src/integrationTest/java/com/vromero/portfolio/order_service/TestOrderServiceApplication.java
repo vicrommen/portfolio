@@ -42,11 +42,10 @@ public class TestOrderServiceApplication {
 
 	private static CatalogServer catalog() {
 		CatalogServer catalog = CatalogServer.start();
-		for (CatalogProduct product : List.of(CatalogProductMother.random(), CatalogProductMother.random(),
-				CatalogProductMother.inYen())) {
-			catalog.add(product);
-			LOGGER.info("Product available in the mocked catalog: {}", product);
-		}
+		CatalogProduct[] products = { CatalogProductMother.random(), CatalogProductMother.random(),
+				CatalogProductMother.inYen() };
+		catalog.answerProducts(products);
+		LOGGER.info("Products available in the mocked catalog: {}", List.of(products));
 		return catalog;
 	}
 

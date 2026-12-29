@@ -19,7 +19,10 @@ Each part is tested where the test proves something:
 | What the use case does with the answer and with each failure, and what the request carries (the access token, the trace) | End-to-end test of the use case ([ADR-0051](0051-end-to-end-tests.md)), with the other service mocked |
 
 - There is no integration test of the adapter or of the client.
-- In the end-to-end tests, the other service is mocked with an HTTP server on a local port, in the test fixtures (for example, `CatalogServer`), as `JwksServer` does with Keycloak ([ADR-0075](0075-access-tokens-in-end-to-end-tests.md)). `AbstractEndToEndTest` points the service at it, so the real client is used: no class of the service is mocked.
+- In the end-to-end tests, the other service is mocked with [WireMock](https://wiremock.org), on a local port. `AbstractEndToEndTest` points the service at it, so the real client is used: no class of the service is mocked.
+- WireMock is used through a class of the test fixtures named `<What it gives>Server` (for example, `CatalogServer`), which says what the other service answers in the words of the tests (`answerProducts(...)`, `failWith(503)`). It does not reproduce the logic of the other service, such as its filters: the test sets the answer, and checks the request that was received.
+- The dependency is `wiremock-standalone`, which carries its own copies of its libraries, so they do not mix with those of Spring Boot.
+- Keycloak is still mocked by `JwksServer` ([ADR-0075](0075-access-tokens-in-end-to-end-tests.md)): it only publishes one fixed document, which needs no tool.
 - The server keeps the requests it receives, so that a test can check them, and can be told to fail. A test that uses it resets it first.
 - The other suites that start the application set an address that does not exist, so a call made by mistake fails.
 
@@ -28,6 +31,7 @@ Each part is tested where the test proves something:
 - No test passes only because the imitation agrees with the adapter: the compatibility is proven by the contract.
 - The failures of the other service are tested by what the client of the API sees.
 - An adapter is not completely tested until the use case that calls it has its end-to-end tests and its contract exists.
+- Failures that are hard to cause in a real server (a connection cut, a slow answer) take one line.
 - The mocked server must answer as the contract says: nothing checks it.
 
 ## Examples
@@ -43,6 +47,23 @@ void convertsEveryProductInItsOrder() {
 }
 ```
 
+### Good: The answer of the other service set by the test, and the request checked
+
+```java
+CATALOG.answerProductsOf(lines);
+
+client.post().uri("/api/v1/orders").body(request).exchange().expectStatus().isCreated();
+
+assertThat(CATALOG.requests()).singleElement()
+        .satisfies(sent -> assertThat(sent.getHeader("Authorization")).isEqualTo("Bearer " + accessToken));
+```
+
+### Good: A failure of the connection
+
+```java
+CATALOG.failWith(Fault.CONNECTION_RESET_BY_PEER);
+```
+
 ### Bad: An integration test of the adapter against an imitation
 
 ```java
@@ -50,11 +71,18 @@ class RestProductCatalogIntegrationTest extends AbstractIntegrationTest {
 
     @Test
     void findsTheAvailableProducts() {
-        CATALOG.add(product);   // our own server, which answers what the adapter expects
+        CATALOG.answerProducts(product);   // our own server, which answers what the adapter expects
 
         assertThat(productCatalog.findAvailable(Set.of(product.id()))).containsExactly(product);
     }
 }
+```
+
+### Bad: A server written by hand that reproduces the other service
+
+```java
+List<Product> found = parameters.get("id[in]").stream().map(products::get).toList();   // the filter of the catalog, again
+exchange.getResponseBody().write(json(found).getBytes());
 ```
 
 ### Bad: The port mocked in an end-to-end test
@@ -67,8 +95,9 @@ ProductCatalog productCatalog;   // the client, the token and the failures are n
 ## Real world examples
 
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/AvailableProductsResponseTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/infrastructure/catalog/rest/AvailableProductsResponseTest.java): the conversion of an answer.
-- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/catalog/CatalogServer.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/catalog/CatalogServer.java): the server that takes the place of another microservice.
+- [order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/catalog/CatalogServer.java](../../../order-service/src/testFixtures/java/com/vromero/portfolio/order_service/utils/catalog/CatalogServer.java): what another microservice answers, with WireMock.
 - [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/AbstractEndToEndTest.java): points the service at it.
+- [order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java](../../../order-service/src/endToEndTest/java/com/vromero/portfolio/order_service/order/PlaceOrderEndToEndTest.java): the answers, the failures and the request, from the use case.
 
 ## Related ADRs
 

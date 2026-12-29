@@ -77,6 +77,8 @@ dependencies {
 	// The events of the outbox are Spring Data entities (Persistable). Compile only: the suites that use
 	// them already have Spring Data JPA.
 	testFixturesCompileOnly libs.spring.data.commons
+	// Other microservices, mocked over HTTP (ADR-0123). In the API: the tests check the requests received
+	testFixturesApi libs.wiremock.standalone
 }
 
 // Test suites (ADR-0022): each one has its own source folder and Gradle task.
