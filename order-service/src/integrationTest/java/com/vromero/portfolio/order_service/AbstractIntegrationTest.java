@@ -45,6 +45,12 @@ public abstract class AbstractIntegrationTest {
 				() -> UNUSED_ISSUER + "/protocol/openid-connect/certs");
 	}
 
+	/** A catalog that does not exist either, only for the application to start: these tests never call it. */
+	@DynamicPropertySource
+	static void catalog(DynamicPropertyRegistry registry) {
+		registry.add("catalog-service.url", () -> "http://catalog-service.unused");
+	}
+
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
 

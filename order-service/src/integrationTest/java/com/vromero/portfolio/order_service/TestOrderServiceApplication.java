@@ -22,6 +22,9 @@ public class TestOrderServiceApplication {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(TestOrderServiceApplication.class);
 
+	/** catalog-service in the Compose environment. Nothing is started here for it. */
+	private static final String CATALOG_URL = "http://localhost:8082";
+
 	public static void main(String[] args) {
 		PortfolioRealmContainer keycloak = new PortfolioRealmContainer(ContainerImages.KEYCLOAK);
 		keycloak.start();
@@ -29,13 +32,14 @@ public class TestOrderServiceApplication {
 				+ "portfolio-service: all {})", keycloak.issuerUri(), PortfolioRealmContainer.PASSWORD);
 		SpringApplication.from(OrderServiceApplication::main)
 				.with(TestcontainersConfiguration.class)
-				.run(withIdentityProvider(args, keycloak));
+				.run(withOtherServices(args, keycloak));
 	}
 
-	private static String[] withIdentityProvider(String[] args, PortfolioRealmContainer keycloak) {
+	private static String[] withOtherServices(String[] args, PortfolioRealmContainer keycloak) {
 		return Stream.concat(Stream.of(args), Stream.of(
 				"--spring.security.oauth2.resourceserver.jwt.issuer-uri=" + keycloak.issuerUri(),
-				"--spring.security.oauth2.resourceserver.jwt.jwk-set-uri=" + keycloak.jwkSetUri()))
+				"--spring.security.oauth2.resourceserver.jwt.jwk-set-uri=" + keycloak.jwkSetUri(),
+				"--catalog-service.url=" + CATALOG_URL))
 				.toArray(String[]::new);
 	}
 

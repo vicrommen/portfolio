@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.client.RestTestClient;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import com.vromero.portfolio.order_service.utils.catalog.CatalogServer;
 import com.vromero.portfolio.order_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventReader;
 import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMother;
@@ -53,6 +54,14 @@ public abstract class AbstractEndToEndTest {
 	static void identityProvider(DynamicPropertyRegistry registry) {
 		registry.add("spring.security.oauth2.resourceserver.jwt.issuer-uri", () -> AccessTokenMother.ISSUER);
 		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", JWKS::jwkSetUri);
+	}
+
+	/** The catalog, another external service, mocked too. */
+	protected static final CatalogServer CATALOG = CatalogServer.start();
+
+	@DynamicPropertySource
+	static void catalog(DynamicPropertyRegistry registry) {
+		registry.add("catalog-service.url", CATALOG::url);
 	}
 
 	@Autowired

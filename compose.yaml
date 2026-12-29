@@ -64,6 +64,8 @@ services:
       # Tokens issued by Keycloak at its public URL (iss), whose keys are downloaded inside the network.
       - 'SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI=http://localhost:8180/realms/portfolio'
       - 'SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI=http://keycloak:8080/realms/portfolio/protocol/openid-connect/certs'
+      # Names and prices of the products, asked for inside the network.
+      - 'CATALOG_SERVICE_URL=http://catalog-service:8080'
       # Telemetry exported to the OpenTelemetry Collector through OTLP over HTTP: traces and logs from the
       # common endpoint (Spring Boot appends /v1/traces and /v1/logs), metrics from their own URL. Every
       # trace is sampled.
@@ -91,6 +93,8 @@ services:
       order-service-db:
         condition: service_healthy
       keycloak:
+        condition: service_healthy
+      catalog-service:
         condition: service_healthy
       # The image has no healthcheck (see otel-collector): its exporters retry until it listens.
       otel-collector:

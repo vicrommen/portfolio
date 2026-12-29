@@ -41,6 +41,8 @@ dependencies {
 	runtimeOnly libs.opentelemetry.logback.appender
 	// A timer and a span per use case, observed by the spring feature of the shared kernel with an aspect
 	implementation libs.spring.boot.starter.aspectj
+	// Requests to the REST APIs of other microservices, observed: their trace goes on in them
+	implementation libs.spring.boot.starter.restclient
 	implementation libs.spring.boot.starter.security
 	implementation libs.spring.boot.starter.security.oauth2.resource.server
 	implementation libs.spring.boot.starter.webmvc
