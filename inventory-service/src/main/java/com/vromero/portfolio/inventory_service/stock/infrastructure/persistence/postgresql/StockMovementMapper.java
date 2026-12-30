@@ -3,6 +3,7 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementId;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 
@@ -20,13 +21,14 @@ final class StockMovementMapper {
 
 	static StockMovementEntity toEntity(StockMovement movement) {
 		StockMovementEntityId id = new StockMovementEntityId(movement.productId().value(), movement.id().value());
-		return new StockMovementEntity(id, movement.change().value(), movement.createdAt().value());
+		return new StockMovementEntity(id, movement.change().value(), movement.status().name(),
+				movement.createdAt().value());
 	}
 
 	static StockMovement toDomain(StockMovementEntity entity) {
 		return new StockMovement(StockMovementId.of(entity.getId().movementId()),
 				ProductId.of(entity.getId().productId()), QuantityChange.of(entity.getChange()),
-				CreatedAt.restore(entity.getCreatedAt()));
+				StockMovementStatus.valueOf(entity.getStatus()), CreatedAt.restore(entity.getCreatedAt()));
 	}
 
 }

@@ -26,11 +26,13 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
  * makes one movement per product, all of them with the same id. Two movements of the same units are
  * different facts.
  */
-public record StockMovement(StockMovementId id, ProductId productId, QuantityChange change, CreatedAt createdAt) {
+public record StockMovement(StockMovementId id, ProductId productId, QuantityChange change,
+		StockMovementStatus status, CreatedAt createdAt) {
 
 	private static final String MOVEMENT_ID = "movementId";
 	private static final String PRODUCT_ID = "productId";
 	private static final String CHANGE = "change";
+	private static final String STATUS = "status";
 	private static final String CREATED_AT = "createdAt";
 
 	/** Rebuilds an existing movement (for example, from persistence). */
@@ -38,13 +40,18 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 		requireNonNull(ValueUtils.of(MOVEMENT_ID, id));
 		requireNonNull(ValueUtils.of(PRODUCT_ID, productId));
 		requireNonNull(ValueUtils.of(CHANGE, change));
+		requireNonNull(ValueUtils.of(STATUS, status));
 		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
 	}
 
-	/** A new movement of the units of a product, created at the current moment of the clock. */
-	public static StockMovement of(StockMovementId id, ProductId productId, QuantityChange change, Clock clock) {
+	/**
+	 * A new movement of units that enter or leave the stock now, without waiting for a confirmation: it is
+	 * created already confirmed, at the current moment of the clock.
+	 */
+	public static StockMovement confirmed(StockMovementId id, ProductId productId, QuantityChange change,
+			Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
-		return new StockMovement(id, productId, change, CreatedAt.now(clock));
+		return new StockMovement(id, productId, change, StockMovementStatus.CONFIRMED, CreatedAt.now(clock));
 	}
 
 	@Override

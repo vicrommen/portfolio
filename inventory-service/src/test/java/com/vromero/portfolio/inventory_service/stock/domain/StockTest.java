@@ -14,6 +14,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsLimitExceeded;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsMovementOfAnotherProduct;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsNotConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamedEvent;
@@ -23,9 +24,12 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import java.time.Clock;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
@@ -372,6 +376,32 @@ class StockTest {
 		// When the stock is adjusted by the movement
 		// Then it is rejected
 		assertRejectedAsMovementOfAnotherProduct(stock, movement, () -> stock.adjust(movement));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = StockMovementStatus.class, names = "CONFIRMED", mode = EnumSource.Mode.EXCLUDE)
+	void adjustRejectsAMovementThatIsNotConfirmed(StockMovementStatus status) {
+		// Given a stock and a movement of its product that is not confirmed
+		Stock stock = StockMother.random();
+		StockMovement movement = StockMovementMother
+				.withStatus(StockMovementMother.of(stock, QuantityChangeMother.exitOf(1)), status);
+
+		// When the stock is adjusted by the movement
+		// Then it is rejected
+		assertRejectedAsNotConfirmed(movement, () -> stock.adjust(movement));
+	}
+
+	@Test
+	void adjustRemovesUnitsWithoutChangingTheReservedOnes() {
+		// Given a stock of 10 units, 3 of them reserved, and a movement of 2 that leave
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.exitOf(2));
+
+		// When the stock is adjusted by the movement
+		Result<Stock, StockEvent> result = stock.adjust(movement);
+
+		// Then it has 8 units, with the same ones reserved
+		assertAdjusted(stock, QuantityMother.of(8), movement, result);
 	}
 
 	@Test

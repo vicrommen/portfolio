@@ -27,6 +27,7 @@ CREATE TABLE stock_movements (
     id              UUID        NOT NULL,
     product_id      UUID        NOT NULL REFERENCES stocks (product_id),
     quantity_change INTEGER     NOT NULL,
+    status          VARCHAR(30) NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL,
     PRIMARY KEY (product_id, id)
 );

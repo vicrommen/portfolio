@@ -4,8 +4,11 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Qua
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertSameState;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
 
@@ -36,12 +39,25 @@ class StockMovementMapperTest {
 		assertSameState(movement, rebuilt);
 	}
 
+	@ParameterizedTest
+	@EnumSource(StockMovementStatus.class)
+	void keepsTheStatus(StockMovementStatus status) {
+		// Given a movement in a status
+		StockMovement movement = StockMovementMother.withStatus(StockMovementMother.random(), status);
+
+		// When it is mapped to an entity and back
+		StockMovement rebuilt = StockMovementMapper.toDomain(StockMovementMapper.toEntity(movement));
+
+		// Then it is still in that status
+		assertSameState(movement, rebuilt);
+	}
+
 	@Test
 	void rejectsAStoredChangeOfZeroUnits() {
 		// Given a stored movement of zero units
 		StockMovementEntity stored = StockMovementMapper.toEntity(StockMovementMother.random());
 		StockMovementEntity entity = new StockMovementEntity(stored.getId(), QuantityChangeMother.zero(),
-				stored.getCreatedAt());
+				stored.getStatus(), stored.getCreatedAt());
 
 		// When it is rebuilt
 		// Then it is rejected because of the change

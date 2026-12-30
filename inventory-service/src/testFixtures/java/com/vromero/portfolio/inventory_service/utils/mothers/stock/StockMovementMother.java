@@ -4,6 +4,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementId;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
@@ -18,31 +19,41 @@ public final class StockMovementMother {
 	private StockMovementMother() {
 	}
 
-	/** A movement of some units of a product, created now. */
+	/** A confirmed movement of some units of a product, created now. */
 	public static StockMovement random() {
 		return new StockMovement(StockMovementIdMother.random(), ProductIdMother.random(),
-				QuantityChangeMother.random(), CreatedAtMother.at(InstantMother.now()));
+				QuantityChangeMother.random(), StockMovementStatus.CONFIRMED,
+				CreatedAtMother.at(InstantMother.now()));
 	}
 
-	/** A movement of the product of the given stock, created now. */
+	/** A confirmed movement of the product of the given stock, created now. */
 	public static StockMovement of(Stock stock, QuantityChange change) {
 		return withChange(withProductId(random(), stock.id()), change);
 	}
 
 	public static StockMovement withId(StockMovement movement, StockMovementId id) {
-		return new StockMovement(id, movement.productId(), movement.change(), movement.createdAt());
+		return new StockMovement(id, movement.productId(), movement.change(), movement.status(),
+				movement.createdAt());
 	}
 
 	public static StockMovement withProductId(StockMovement movement, ProductId productId) {
-		return new StockMovement(movement.id(), productId, movement.change(), movement.createdAt());
+		return new StockMovement(movement.id(), productId, movement.change(), movement.status(),
+				movement.createdAt());
 	}
 
 	public static StockMovement withChange(StockMovement movement, QuantityChange change) {
-		return new StockMovement(movement.id(), movement.productId(), change, movement.createdAt());
+		return new StockMovement(movement.id(), movement.productId(), change, movement.status(),
+				movement.createdAt());
+	}
+
+	public static StockMovement withStatus(StockMovement movement, StockMovementStatus status) {
+		return new StockMovement(movement.id(), movement.productId(), movement.change(), status,
+				movement.createdAt());
 	}
 
 	public static StockMovement withCreatedAt(StockMovement movement, CreatedAt createdAt) {
-		return new StockMovement(movement.id(), movement.productId(), movement.change(), createdAt);
+		return new StockMovement(movement.id(), movement.productId(), movement.change(), movement.status(),
+				createdAt);
 	}
 
 }

@@ -10,7 +10,9 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementStatusNotAllowedException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.ReservedQuantity;
@@ -125,8 +127,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 
 	/**
 	 * Adjusts the units in stock by the given movement, which adds the units that enter and removes
-	 * those that leave, and updates the stock at the moment of the movement. Emits
-	 * {@link StockAdjusted}. The caller stores the movement together with the stock.
+	 * those that leave, and updates the stock at the moment of the movement. The reserved units do not
+	 * change. Emits {@link StockAdjusted}. The caller stores the movement together with the stock.
 	 * <p>
 	 * The movement is relative, so it does not depend on the quantity that the caller read: the stock
 	 * keeps the version it was loaded with, and persistence rejects it if it was changed in between.
@@ -135,6 +137,7 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	 * check by its id that the movement is new.
 	 *
 	 * @throws MovementOfAnotherProductException if the movement is of another product
+	 * @throws MovementStatusNotAllowedException if the movement is not confirmed
 	 * @throws InsufficientStockException if more units leave than the stock has available: the
 	 * reserved ones cannot leave
 	 * @throws StockQuantityLimitExceededException if more units enter than the stock can hold
@@ -143,6 +146,9 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 		requireNonNull(ValueUtils.of(MOVEMENT, movement));
 		if (!id.equals(movement.productId())) {
 			throw new MovementOfAnotherProductException(id, movement.productId());
+		}
+		if (movement.status() != StockMovementStatus.CONFIRMED) {
+			throw MovementStatusNotAllowedException.toAdjust(movement.status());
 		}
 		if (!available().covers(movement.change())) {
 			throw new InsufficientStockException(id, available(), movement.change());

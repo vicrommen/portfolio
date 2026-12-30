@@ -14,7 +14,8 @@ Root ADR-0035 gives repositories to aggregates only. This service deviates from 
 
 - A movement is a `StockMovement`: an entity of the `Stock` aggregate, with an identity of its own, since two movements of the same units are different facts.
 - The units of a stock only change through `Stock.adjust(movement)`, which receives the movement, not a loose quantity. A single operation covers entries and exits: the `QuantityChange` of the movement is positive when units enter and negative when they leave, and never zero.
-- `adjust` rejects the movement of another product, and takes the moment of the update from the movement.
+- A movement has a `StockMovementStatus`: `PENDING` while its units are only reserved, `CONFIRMED` once they entered or left the stock, and `CANCELLED` if they never will. An adjustment does not wait for any confirmation, so its movement is created with `StockMovement.confirmed(...)`.
+- `adjust` changes the units in stock, never the reserved ones. It rejects a movement that is not confirmed, and the movement of another product, and takes the moment of the update from the movement.
 - The stock does not hold its movements. They are stored apart, through a repository of their own.
 - A movement does not implement `Aggregate`: it has no version, returns no `Result` and emits no event. The only event is `StockAdjusted`, emitted by the stock, which carries the id of the movement.
 - A movement never changes once created. A mistake is corrected with another movement.
@@ -31,14 +32,14 @@ Root ADR-0035 gives repositories to aggregates only. This service deviates from 
 ### Good: The stock is adjusted by the movement that is stored
 
 ```java
-StockMovement movement = StockMovement.of(movementId, productId, change, clock);
+StockMovement movement = StockMovement.confirmed(movementId, productId, change, clock);
 Result<Stock, StockEvent> result = stock.adjust(movement);
 ```
 
 ### Bad: The change is given twice
 
 ```java
-StockMovement movement = StockMovement.of(movementId, productId, QuantityChange.of(5), clock);
+StockMovement movement = StockMovement.confirmed(movementId, productId, QuantityChange.of(5), clock);
 stock.adjust(QuantityChange.of(3), clock);   // nothing relates it to the movement
 ```
 

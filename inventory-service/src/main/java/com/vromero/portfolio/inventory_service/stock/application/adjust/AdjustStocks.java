@@ -142,7 +142,7 @@ public class AdjustStocks {
 	}
 
 	private Stock adjust(Stock stock, StockMovementId movementId, QuantityChange change) {
-		StockMovement movement = StockMovement.of(movementId, stock.id(), change, clock);
+		StockMovement movement = StockMovement.confirmed(movementId, stock.id(), change, clock);
 		Result<Stock, StockEvent> result = stock.adjust(movement);
 
 		Stock saved = stockRepository.save(result.value());

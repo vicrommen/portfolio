@@ -2,7 +2,7 @@ package com.vromero.portfolio.inventory_service.stock;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertStoredAsAdjusted;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreated;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.api.rest.StocksResponseAssertions.assertRepresents;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox.StockOutboxEventAssertions.assertPublishedAsAdjusted;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertAnswers;
@@ -409,7 +409,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 			List<OutboxEventEntity> eventsBefore) {
 		StockMovementId id = StockMovementId.of(key);
 		StockMovement movement = stockMovementQueryRepository.findById(stored.id(), id).orElseThrow();
-		assertCreated(id, stored.id(), QuantityChange.of(change), stored.updatedAt().value(), movement);
+		assertCreatedAsConfirmed(id, stored.id(), QuantityChange.of(change), stored.updatedAt().value(), movement);
 		assertPublishedAsAdjusted(stored, movement, eventsBefore, eventsOf(stored));
 	}
 

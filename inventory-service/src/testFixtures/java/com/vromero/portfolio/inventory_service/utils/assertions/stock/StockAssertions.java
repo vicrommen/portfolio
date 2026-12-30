@@ -18,6 +18,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementStatusNotAllowedException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
@@ -182,6 +183,14 @@ public final class StockAssertions {
 						exception -> assertThat(exception.code()).isEqualTo(MovementOfAnotherProductException.CODE))
 				.hasMessage("movement of product " + movement.productId() + " cannot be applied to the stock of product "
 						+ stock.id());
+	}
+
+	/** The stock cannot be adjusted by the movement because it is not confirmed. */
+	public static void assertRejectedAsNotConfirmed(StockMovement movement, ThrowingCallable operation) {
+		assertThatThrownBy(operation).isInstanceOfSatisfying(MovementStatusNotAllowedException.class, exception -> {
+			assertThat(exception.code()).isEqualTo(MovementStatusNotAllowedException.CODE);
+			assertThat(exception.status()).isEqualTo(movement.status());
+		}).hasMessage("stock cannot be adjusted by a movement in status " + movement.status());
 	}
 
 	/** The operation is rejected because the stock has fewer units available than those that leave. */

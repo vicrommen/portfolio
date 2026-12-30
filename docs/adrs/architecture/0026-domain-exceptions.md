@@ -58,6 +58,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `InsufficientStockException`         | inventory-service | `stock.insufficient`                        |
   | `StockQuantityLimitExceededException` | inventory-service | `stock.quantity-limit-exceeded`          |
   | `MovementOfAnotherProductException`  | inventory-service | `stock.movement-of-another-product`         |
+  | `MovementStatusNotAllowedException`  | inventory-service | `stock.movement-status-not-allowed`         |
   | `ConflictingMovementException`       | inventory-service | `stock.conflicting-movement`                |
   | `StockAlreadyRegisteredException`    | inventory-service | `stock.already-registered`                  |
   | `StockNotFoundException`             | inventory-service | `stock.not-found`                           |

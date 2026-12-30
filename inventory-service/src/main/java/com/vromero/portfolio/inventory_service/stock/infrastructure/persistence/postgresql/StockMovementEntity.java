@@ -29,6 +29,9 @@ class StockMovementEntity implements Persistable<StockMovementEntityId> {
 	@Column(name = "quantity_change", nullable = false)
 	private Integer change;
 
+	@Column(nullable = false)
+	private String status;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -36,9 +39,10 @@ class StockMovementEntity implements Persistable<StockMovementEntityId> {
 	protected StockMovementEntity() {
 	}
 
-	public StockMovementEntity(StockMovementEntityId id, Integer change, Instant createdAt) {
+	public StockMovementEntity(StockMovementEntityId id, Integer change, String status, Instant createdAt) {
 		this.id = id;
 		this.change = change;
+		this.status = status;
 		this.createdAt = createdAt;
 	}
 
@@ -55,6 +59,10 @@ class StockMovementEntity implements Persistable<StockMovementEntityId> {
 
 	public Integer getChange() {
 		return change;
+	}
+
+	public String getStatus() {
+		return status;
 	}
 
 	public Instant getCreatedAt() {

@@ -1,7 +1,7 @@
 package com.vromero.portfolio.inventory_service.stock.domain.movement;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertAnotherMovement;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreated;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertSameMovement;
 
@@ -18,17 +18,17 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 class StockMovementTest {
 
 	@Test
-	void isCreatedAtTheCurrentMomentOfTheClock() {
+	void isCreatedConfirmedAtTheCurrentMomentOfTheClock() {
 		// Given an id, a product and a change
 		StockMovementId id = StockMovementIdMother.random();
 		ProductId productId = ProductIdMother.random();
 		QuantityChange change = QuantityChangeMother.random();
 
-		// When a movement is created from them
-		StockMovement movement = StockMovement.of(id, productId, change, InstantMother.fixedClock());
+		// When a confirmed movement is created from them
+		StockMovement movement = StockMovement.confirmed(id, productId, change, InstantMother.fixedClock());
 
-		// Then it holds them and was created now
-		assertCreated(id, productId, change, InstantMother.now(), movement);
+		// Then it holds them, is confirmed and was created now
+		assertCreatedAsConfirmed(id, productId, change, InstantMother.now(), movement);
 	}
 
 	@Test
@@ -87,6 +87,13 @@ class StockMovementTest {
 		// When a movement is rebuilt without change
 		// Then it is rejected
 		assertRejectedAsMissing("change", () -> StockMovementMother.withChange(StockMovementMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingStatus() {
+		// When a movement is rebuilt without status
+		// Then it is rejected
+		assertRejectedAsMissing("status", () -> StockMovementMother.withStatus(StockMovementMother.random(), null));
 	}
 
 	@Test
