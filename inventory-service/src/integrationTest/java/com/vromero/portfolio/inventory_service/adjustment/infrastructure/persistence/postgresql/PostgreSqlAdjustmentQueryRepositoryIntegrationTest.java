@@ -127,7 +127,7 @@ class PostgreSqlAdjustmentQueryRepositoryIntegrationTest extends AbstractIntegra
 			List<Stock> locked = stockQueryRepository.findByIdsForUpdate(Set.of(stock.id()));
 			return adjustmentRepository.save(Adjustment.reserve(AdjustmentIdMother.random(),
 					AdjustmentMother.changesOf(stock, QuantityChangeMother.exitOf(units)), locked,
-					InstantMother.fixedClock()));
+					InstantMother.fixedClock()).value());
 		});
 	}
 

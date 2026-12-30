@@ -11,6 +11,8 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatus;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatusNotAllowedException;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
@@ -18,6 +20,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.inventory_service.utils.assertions.stock.UpdatedAtAssertions;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
@@ -66,6 +69,17 @@ public final class AdjustmentAssertions {
 	public static void assertRejectedAsUpdatedBeforeCreated(UpdatedAt updatedAt, CreatedAt createdAt,
 			ThrowingCallable creation) {
 		UpdatedAtAssertions.assertRejectedAsBeforeCreation(updatedAt, createdAt, creation);
+	}
+
+	/** The result is a change whose event records that the adjustment was reserved, with its changes. */
+	public static void assertReservedEvent(Result<Adjustment, AdjustmentEvent> actual) {
+		Adjustment adjustment = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(AdjustmentReserved.class);
+		AdjustmentReserved event = (AdjustmentReserved) actual.event().orElseThrow();
+		assertThat(event.adjustmentId()).isEqualTo(adjustment.id());
+		assertThat(event.changes()).isEqualTo(adjustment.changes());
+		assertThat(event.occurredAt()).isEqualTo(adjustment.updatedAt().value());
 	}
 
 	/** The stock of the product, among those of the adjustment, has the expected units. */

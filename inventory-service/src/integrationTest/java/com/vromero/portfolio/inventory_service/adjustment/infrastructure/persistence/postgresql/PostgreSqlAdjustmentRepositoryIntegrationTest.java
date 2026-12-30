@@ -126,7 +126,7 @@ class PostgreSqlAdjustmentRepositoryIntegrationTest extends AbstractIntegrationT
 		return Adjustment.reserve(AdjustmentIdMother.random(),
 				AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(firstUnits), second,
 						QuantityChangeMother.exitOf(secondUnits)),
-				List.of(first, second), InstantMother.fixedClock());
+				List.of(first, second), InstantMother.fixedClock()).value();
 	}
 
 	private Adjustment stored(Adjustment adjustment) {

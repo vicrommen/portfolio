@@ -8,6 +8,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.adjustmen
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsNotPending;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsWithoutStock;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertReservedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertSameAdjustment;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertStockUnits;
 
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
@@ -27,6 +29,7 @@ import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.Adjustme
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.UpdatedAtMother;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 class AdjustmentTest {
@@ -59,12 +62,25 @@ class AdjustmentTest {
 				second, QuantityChangeMother.exitOf(2));
 
 		// When they are reserved
-		Adjustment adjustment = Adjustment.reserve(id, changes, List.of(first, second), clock);
+		Adjustment adjustment = Adjustment.reserve(id, changes, List.of(first, second), clock).value();
 
 		// Then the adjustment is pending, and the units are still in stock, but reserved
 		assertCreatedFrom(id, AdjustmentStatus.PENDING, changes, InstantMother.now(), adjustment);
 		assertStockUnits(first.id(), 10, 7, adjustment);
 		assertStockUnits(second.id(), 5, 2, adjustment);
+	}
+
+	@Test
+	void reserveEmitsAdjustmentReserved() {
+		// Given some units that leave a stock
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(4));
+
+		// When they are reserved
+		Result<Adjustment, AdjustmentEvent> result = Adjustment.reserve(AdjustmentIdMother.random(), changes,
+				List.of(first), clock);
+
+		// Then an event records it, with the changes
+		assertReservedEvent(result);
 	}
 
 	@Test

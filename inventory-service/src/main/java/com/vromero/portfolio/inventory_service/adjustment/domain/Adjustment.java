@@ -7,6 +7,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
 import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
@@ -15,6 +17,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Aggregate;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 import io.soabase.recordbuilder.core.RecordBuilder;
@@ -85,6 +88,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	/**
 	 * Reserves the units that leave the stocks: they are no longer available, but stay in stock until the
 	 * adjustment is confirmed or cancelled. It is created pending, at the current moment of the clock.
+	 * Emits {@link AdjustmentReserved}.
 	 *
 	 * @throws StockNotFoundException if any product has no stock
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException if
@@ -92,10 +96,11 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if there are
 	 * more units of a product than the available ones
 	 */
-	public static Adjustment reserve(AdjustmentId id, StockChanges changes, List<Stock> stocks,
-			Clock clock) {
+	public static Result<Adjustment, AdjustmentEvent> reserve(AdjustmentId id, StockChanges changes,
+			List<Stock> stocks, Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
-		return create(id, AdjustmentStatus.PENDING, changes, stocks, AdjustedStock::reserve, clock);
+		Adjustment reserved = create(id, AdjustmentStatus.PENDING, changes, stocks, AdjustedStock::reserve, clock);
+		return Result.changed(reserved, AdjustmentReserved.of(reserved));
 	}
 
 	/**
