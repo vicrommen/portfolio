@@ -2,9 +2,11 @@ package com.vromero.portfolio.inventory_service.stock.domain;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.AvailableQuantityAssertions.assertHasValue;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.ReservedQuantityAssertions.assertRejectedAsAboveQuantity;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.ReservedQuantityAssertions.assertRejectedAsNegative;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjusted;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjustedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAnotherStock;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertHasQuantity;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertHasNoVersion;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRegistered;
@@ -17,6 +19,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamedEvent;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertReservationConfirmedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertReserved;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertReservedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameStock;
@@ -512,6 +515,104 @@ class StockTest {
 		// When units are reserved without a movement
 		// Then it is rejected
 		assertRejectedAsMissing("movement", () -> stock.reserve(null));
+	}
+
+	@Test
+	void confirmTakesTheReservedUnitsFromTheStock() {
+		// Given a stock of 10 units, 3 of them reserved, and the pending movement that reserved 2 of those
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.pendingExitOf(stock, 2);
+
+		// When the movement is confirmed
+		Result<Stock, StockEvent> result = stock.confirm(movement, InstantMother.fixedClock());
+
+		// Then 8 are left, 1 of them reserved, and the stock is updated now
+		assertConfirmed(stock, 8, 1, InstantMother.now(), result);
+	}
+
+	@Test
+	void confirmTakesEveryUnitWhenAllOfThemAreReserved() {
+		// Given a stock of 3 units without any available, and the pending movement that reserved them
+		Stock stock = StockMother.withUnits(StockMother.random(), 3, 3);
+		StockMovement movement = StockMovementMother.pendingExitOf(stock, 3);
+
+		// When the movement is confirmed
+		Result<Stock, StockEvent> result = stock.confirm(movement, InstantMother.fixedClock());
+
+		// Then there are no units left
+		assertConfirmed(stock, 0, 0, InstantMother.now(), result);
+	}
+
+	@Test
+	void confirmEmitsStockReservationConfirmed() {
+		// Given a stock with reserved units and their pending movement
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.pendingExitOf(stock, 2);
+
+		// When the movement is confirmed
+		Result<Stock, StockEvent> result = stock.confirm(movement, InstantMother.fixedClock());
+
+		// Then the change is recorded by a StockReservationConfirmed event with the movement
+		assertReservationConfirmedEvent(movement, result);
+	}
+
+	@Test
+	void confirmRejectsMoreUnitsThanTheReservedOnes() {
+		// Given a stock of 10 units, 3 of them reserved, and a pending movement of 4
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.pendingExitOf(stock, 4);
+
+		// When the movement is confirmed
+		// Then it is rejected: there would be one reserved unit less than zero
+		assertRejectedAsNegative(-1, () -> stock.confirm(movement, InstantMother.fixedClock()));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = StockMovementStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
+	void confirmRejectsAMovementThatIsNotPending(StockMovementStatus status) {
+		// Given a stock with reserved units, and a movement of its product that is not pending
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.withStatus(StockMovementMother.pendingExitOf(stock, 2), status);
+
+		// When it is confirmed
+		// Then it is rejected
+		assertRejectedAsNotInStatus(StockMovementStatus.PENDING, movement,
+				() -> stock.confirm(movement, InstantMother.fixedClock()));
+	}
+
+	@Test
+	void confirmRejectsUnitsThatEnter() {
+		// Given a stock with reserved units, and a pending movement of units that enter
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.withStatus(
+				StockMovementMother.of(stock, QuantityChangeMother.entryOf(2)), StockMovementStatus.PENDING);
+
+		// When it is confirmed
+		// Then it is rejected
+		assertRejectedAsNotAnExit(movement, () -> stock.confirm(movement, InstantMother.fixedClock()));
+	}
+
+	@Test
+	void confirmRejectsAMovementOfAnotherProduct() {
+		// Given a stock with reserved units, and a pending movement of another product
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother
+				.withProductId(StockMovementMother.pendingExitOf(stock, 2), ProductIdMother.random());
+
+		// When it is confirmed
+		// Then it is rejected
+		assertRejectedAsMovementOfAnotherProduct(stock, movement,
+				() -> stock.confirm(movement, InstantMother.fixedClock()));
+	}
+
+	@Test
+	void confirmRejectsMissingMovement() {
+		// Given a stock
+		Stock stock = StockMother.random();
+
+		// When a missing movement is confirmed
+		// Then it is rejected
+		assertRejectedAsMissing("movement", () -> stock.confirm(null, InstantMother.fixedClock()));
 	}
 
 }

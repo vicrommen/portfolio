@@ -9,6 +9,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationConfirmed;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
@@ -43,7 +44,7 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * <li>The units reserved are not more than the units in stock, as validated by {@link ReservedQuantity}.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
  * <li>The version is {@code null} until the stock is stored. The stock carries it without comparing
- * or incrementing it: new stocks have none, {@link #adjust} and {@link #reserve} keep it, and the persistence adapters set
+ * or incrementing it: new stocks have none, every other operation keeps it, and the persistence adapters set
  * the stored one (ADR-0036).</li>
  * </ul>
  * Stocks are equal by identity: two instances with the same id are the same stock, whatever their
@@ -181,6 +182,34 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 		Stock updated = with(stock -> stock.reserved(newReserved)
 				.updatedAt(UpdatedAt.of(movement.createdAt())));
 		return Result.changed(updated, StockReserved.of(updated, movement));
+	}
+
+	/**
+	 * Confirms the given pending movement, whose units were reserved before: they leave the stock, so they are
+	 * neither in it nor reserved any more, and the available ones do not change. Updates the stock at the
+	 * current moment of the clock, since the movement only knows when it was reserved, and emits
+	 * {@link StockReservationConfirmed}. The caller stores the movement as confirmed together with the stock.
+	 * <p>
+	 * It does not check that there are units available: those of the movement were set apart for it.
+	 *
+	 * @throws MovementOfAnotherProductException if the movement is of another product
+	 * @throws MovementStatusNotAllowedException if the movement is not pending
+	 * @throws MovementNotAnExitException if the units of the movement enter: they cannot have been reserved
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the movement has more units than
+	 * the reserved ones
+	 */
+	public Result<Stock, StockEvent> confirm(StockMovement movement, Clock clock) {
+		requireNonNull(ValueUtils.of(MOVEMENT, movement));
+		Objects.requireNonNull(clock, "clock must not be null");
+		movement.validateOfProduct(id);
+		movement.validateStatus(StockMovementStatus.PENDING);
+		movement.validateIsExit();
+		ReservedQuantity newReserved = reserved.release(movement.change());
+		Quantity newQuantity = quantity.apply(movement.change());
+		Stock updated = with(stock -> stock.quantity(newQuantity)
+				.reserved(newReserved)
+				.updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(updated, StockReservationConfirmed.of(updated, movement));
 	}
 
 	private void validateAvailable(StockMovement movement) {

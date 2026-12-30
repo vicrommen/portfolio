@@ -17,6 +17,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationConfirmed;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
@@ -199,6 +200,36 @@ public final class StockAssertions {
 		assertThat(event.productId()).isEqualTo(stock.id());
 		assertThat(event.movementId()).isEqualTo(movement.id());
 		assertThat(event.change()).isEqualTo(movement.change());
+		assertThat(event.reserved()).isEqualTo(stock.reserved());
+		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
+	}
+
+	/**
+	 * The result holds the stock with the expected units in stock and reserved, updated at the given moment, and
+	 * every other part as in the original stock.
+	 */
+	public static void assertConfirmed(Stock original, int expectedQuantity, int expectedReserved, Instant now,
+			Result<Stock, StockEvent> actual) {
+		Stock updated = actual.value();
+		assertThat(updated.quantity().value()).isEqualTo(expectedQuantity);
+		assertThat(updated.reserved().value()).isEqualTo(expectedReserved);
+		assertThat(updated.updatedAt().value()).isEqualTo(now);
+		assertThat(updated.id()).isEqualTo(original.id());
+		assertThat(updated.productName()).isEqualTo(original.productName());
+		assertThat(updated.createdAt()).isEqualTo(original.createdAt());
+		assertThat(updated.version()).isEqualTo(original.version());
+	}
+
+	/** The result is a change whose event records the movement and the units in stock and reserved after it. */
+	public static void assertReservationConfirmedEvent(StockMovement movement, Result<Stock, StockEvent> actual) {
+		Stock stock = actual.value();
+		assertThat(actual.changed()).isTrue();
+		assertThat(actual.event()).containsInstanceOf(StockReservationConfirmed.class);
+		StockReservationConfirmed event = (StockReservationConfirmed) actual.event().orElseThrow();
+		assertThat(event.productId()).isEqualTo(stock.id());
+		assertThat(event.movementId()).isEqualTo(movement.id());
+		assertThat(event.change()).isEqualTo(movement.change());
+		assertThat(event.quantity()).isEqualTo(stock.quantity());
 		assertThat(event.reserved()).isEqualTo(stock.reserved());
 		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
 	}

@@ -49,6 +49,16 @@ public final class ReservedQuantity extends Value<Integer> {
 		return new ReservedQuantity(Math.subtractExact(value(), exit.value()));
 	}
 
+	/**
+	 * The units reserved once those of the given exit no longer are.
+	 *
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the exit has more units than the
+	 * reserved ones
+	 */
+	public ReservedQuantity release(QuantityChange exit) {
+		return new ReservedQuantity(Math.addExact(value(), exit.value()));
+	}
+
 	@Override
 	protected void validate() {
 		Validations.requireNonNull(this);
