@@ -97,6 +97,19 @@ class ObservedEventPublisherIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void notifiesTheObserversOfEachOfSeveralEvents() {
+		// Given two events of sample aggregates
+		SampleCreated first = new SampleCreated(Uuid.generate(), now());
+		SampleCreated second = new SampleCreated(Uuid.generate(), now());
+
+		// When they are published at once in a transaction
+		transaction.executeWithoutResult(status -> eventPublisher.publishAll(List.of(first, second)));
+
+		// Then the observers of the outbox are notified of both, in the same order
+		assertThat(observer.published).containsSubsequence(first, second);
+	}
+
+	@Test
 	void doesNotNotifyAnEventThatTheAdapterRejects() {
 		// Given an event that no mapper translates, which the adapter rejects
 		SampleDeleted event = new SampleDeleted(Uuid.generate(), now());

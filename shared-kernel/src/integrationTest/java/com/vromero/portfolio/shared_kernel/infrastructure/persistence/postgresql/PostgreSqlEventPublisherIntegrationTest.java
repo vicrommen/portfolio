@@ -90,17 +90,14 @@ class PostgreSqlEventPublisherIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
-	void translatesEachEventWithTheMapperOfItsType() {
+	void storesSeveralEventsEachAsTheMapperOfItsTypeTranslatesIt() {
 		// Given two events of different types of the same aggregate
 		UUID sampleId = Uuid.generate();
 		SampleCreated created = new SampleCreated(sampleId, now());
 		SampleRenamed renamed = new SampleRenamed(sampleId, "renamed", now());
 
-		// When both are published in a transaction
-		transaction.executeWithoutResult(status -> {
-			eventPublisher.publish(created);
-			eventPublisher.publish(renamed);
-		});
+		// When both are published at once in a transaction
+		transaction.executeWithoutResult(status -> eventPublisher.publishAll(List.of(created, renamed)));
 
 		// Then each is stored as the mapper of its type translates it
 		assertThat(storedFor(sampleId)).extracting(OutboxEventEntity::getType)
@@ -167,6 +164,32 @@ class PostgreSqlEventPublisherIntegrationTest extends AbstractIntegrationTest {
 		assertThatThrownBy(() -> transaction.executeWithoutResult(status -> eventPublisher.publish(event)))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessage("No outbox event mapper translates " + SampleDeleted.class.getName());
+		assertThat(storedFor(event.sampleId())).isEmpty();
+	}
+
+	@Test
+	void storesNoEventWhenOneHasNoMapper() {
+		// Given an event with a mapper, and another one that no mapper translates
+		SampleCreated created = new SampleCreated(Uuid.generate(), now());
+		SampleDeleted deleted = new SampleDeleted(Uuid.generate(), now());
+
+		// When both are published at once in a transaction
+		// Then they are rejected, and none is stored
+		assertThatThrownBy(() -> transaction
+				.executeWithoutResult(status -> eventPublisher.publishAll(List.of(created, deleted))))
+				.isInstanceOf(IllegalStateException.class);
+		assertThat(storedFor(created.sampleId())).isEmpty();
+	}
+
+	@Test
+	void rejectsSeveralEventsPublishedOutsideATransaction() {
+		// Given an event
+		SampleCreated event = new SampleCreated(Uuid.generate(), now());
+
+		// When it is published in a list without a transaction
+		// Then it is rejected, as when it is published alone, and nothing is stored
+		assertThatThrownBy(() -> eventPublisher.publishAll(List.of(event)))
+				.isInstanceOf(IllegalTransactionStateException.class);
 		assertThat(storedFor(event.sampleId())).isEmpty();
 	}
 

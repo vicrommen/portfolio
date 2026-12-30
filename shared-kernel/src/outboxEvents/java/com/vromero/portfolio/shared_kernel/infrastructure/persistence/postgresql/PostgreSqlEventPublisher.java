@@ -40,18 +40,22 @@ class PostgreSqlEventPublisher implements EventPublisher {
 	}
 
 	/**
-	 * Stores the event in the transaction of the caller, together with the change of the aggregate that
-	 * emitted it: it never opens a transaction of its own.
+	 * Stores the events in the transaction of the caller, together with the changes of the aggregates that
+	 * emitted them: it never opens a transaction of its own.
 	 *
-	 * @throws IllegalStateException if no mapper translates the type of the event
+	 * @throws IllegalStateException if no mapper translates the type of an event
 	 * @throws org.springframework.transaction.IllegalTransactionStateException if there is no transaction
 	 */
 	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
-	public void publish(DomainEvent event) {
+	public void publishAll(List<? extends DomainEvent> events) {
+		outboxEventJpaRepository.saveAll(events.stream().map(this::toOutboxEvent).toList());
+	}
+
+	private OutboxEventEntity toOutboxEvent(DomainEvent event) {
 		OutboxEventEntity outboxEvent = mapperOf(event).toOutboxEvent(event);
 		outboxEvent.setTraceContext(traceContextSource.current());
-		outboxEventJpaRepository.save(outboxEvent);
+		return outboxEvent;
 	}
 
 	@SuppressWarnings("unchecked")
