@@ -53,7 +53,7 @@ public final class UpdatedAt extends InstantValue {
 	}
 
 	/**
-	 * Rejects this moment if it is before the creation of the stock. The stock calls it whenever it
+	 * Rejects this moment if it is before the creation of what was updated, which calls it whenever it
 	 * holds both moments, so the rule and its message are defined only here.
 	 */
 	public void validateNotBefore(CreatedAt createdAt) {

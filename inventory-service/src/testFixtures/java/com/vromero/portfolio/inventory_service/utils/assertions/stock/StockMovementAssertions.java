@@ -15,6 +15,8 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMoveme
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementId;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
@@ -45,6 +47,7 @@ public final class StockMovementAssertions {
 		assertThat(actual.change()).isEqualTo(change);
 		assertThat(actual.status()).isEqualTo(status);
 		assertThat(actual.createdAt().value()).isEqualTo(now);
+		assertThat(actual.updatedAt().value()).isEqualTo(now);
 	}
 
 	/**
@@ -58,6 +61,18 @@ public final class StockMovementAssertions {
 		assertThat(actual.change()).isEqualTo(expected.change());
 		assertThat(actual.status()).isEqualTo(expected.status());
 		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
+		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt());
+	}
+
+	/** The movement is the original one in the given status, updated at the given moment, with every other part as it was. */
+	public static void assertChangedTo(StockMovementStatus expected, Instant now, StockMovement original,
+			StockMovement actual) {
+		assertThat(actual.status()).isEqualTo(expected);
+		assertThat(actual.updatedAt().value()).isEqualTo(now);
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.productId()).isEqualTo(original.productId());
+		assertThat(actual.change()).isEqualTo(original.change());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
 	}
 
 	/** Both are the same movement, whatever their data: movements are equal by identity. */
@@ -94,6 +109,11 @@ public final class StockMovementAssertions {
 			assertThat(exception.code()).isEqualTo(MovementStatusNotAllowedException.CODE);
 			assertThat(exception.status()).isEqualTo(movement.status());
 		}).hasMessage("movement must be in status " + required + ", but was " + movement.status());
+	}
+
+	public static void assertRejectedAsUpdatedBeforeCreated(UpdatedAt updatedAt, CreatedAt createdAt,
+			ThrowingCallable creation) {
+		UpdatedAtAssertions.assertRejectedAsBeforeCreation(updatedAt, createdAt, creation);
 	}
 
 	public static void assertRejectedAsMissing(String field, ThrowingCallable creation) {

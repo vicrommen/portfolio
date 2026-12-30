@@ -29,6 +29,7 @@ CREATE TABLE stock_movements (
     quantity_change INTEGER     NOT NULL,
     status          VARCHAR(30) NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL,
+    updated_at      TIMESTAMPTZ NOT NULL,
     PRIMARY KEY (product_id, id)
 );
 

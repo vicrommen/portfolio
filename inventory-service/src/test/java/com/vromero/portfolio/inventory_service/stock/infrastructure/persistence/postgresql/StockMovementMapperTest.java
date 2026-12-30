@@ -9,6 +9,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.CreatedAtMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
 
@@ -23,6 +24,19 @@ class StockMovementMapperTest {
 		StockMovement rebuilt = StockMovementMapper.toDomain(StockMovementMapper.toEntity(movement));
 
 		// Then every part is kept
+		assertSameState(movement, rebuilt);
+	}
+
+	@Test
+	void keepsTheMomentOfTheLastUpdateApartFromTheCreation() {
+		// Given a movement created before its last update
+		StockMovement movement = StockMovementMother.withCreatedAt(StockMovementMother.random(),
+				CreatedAtMother.random());
+
+		// When it is mapped to an entity and back
+		StockMovement rebuilt = StockMovementMapper.toDomain(StockMovementMapper.toEntity(movement));
+
+		// Then both moments are kept
 		assertSameState(movement, rebuilt);
 	}
 
@@ -57,7 +71,7 @@ class StockMovementMapperTest {
 		// Given a stored movement of zero units
 		StockMovementEntity stored = StockMovementMapper.toEntity(StockMovementMother.random());
 		StockMovementEntity entity = new StockMovementEntity(stored.getId(), QuantityChangeMother.zero(),
-				stored.getStatus(), stored.getCreatedAt());
+				stored.getStatus(), stored.getCreatedAt(), stored.getUpdatedAt());
 
 		// When it is rebuilt
 		// Then it is rejected because of the change

@@ -9,6 +9,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 /**
@@ -19,21 +20,23 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
  * they are stored apart. A movement is not an aggregate: it has no version and emits no events, since
  * the event of the stock already records it.
  * <p>
- * Immutable, and never changed once created: a mistake is corrected with another movement. Every part
- * is mandatory.
+ * Immutable. Its units, its product and its creation never change, so a mistake is corrected with another
+ * movement. Only its status does, once: a pending movement is confirmed or cancelled, and
+ * the last update tells when. Every part is mandatory, and the last update is not before the creation.
  * <p>
  * Movements are equal by identity, which is the product and the id: an operation on several products
  * makes one movement per product, all of them with the same id. Two movements of the same units are
  * different facts.
  */
 public record StockMovement(StockMovementId id, ProductId productId, QuantityChange change,
-		StockMovementStatus status, CreatedAt createdAt) {
+		StockMovementStatus status, CreatedAt createdAt, UpdatedAt updatedAt) {
 
 	private static final String MOVEMENT_ID = "movementId";
 	private static final String PRODUCT_ID = "productId";
 	private static final String CHANGE = "change";
 	private static final String STATUS = "status";
 	private static final String CREATED_AT = "createdAt";
+	private static final String UPDATED_AT = "updatedAt";
 
 	/** Rebuilds an existing movement (for example, from persistence). */
 	public StockMovement {
@@ -42,6 +45,8 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 		requireNonNull(ValueUtils.of(CHANGE, change));
 		requireNonNull(ValueUtils.of(STATUS, status));
 		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
+		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
+		updatedAt.validateNotBefore(createdAt);
 	}
 
 	/**
@@ -51,7 +56,7 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 	public static StockMovement confirmed(StockMovementId id, ProductId productId, QuantityChange change,
 			Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
-		return new StockMovement(id, productId, change, StockMovementStatus.CONFIRMED, CreatedAt.now(clock));
+		return create(id, productId, change, StockMovementStatus.CONFIRMED, clock);
 	}
 
 	/**
@@ -61,7 +66,40 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 	public static StockMovement pending(StockMovementId id, ProductId productId, QuantityChange change,
 			Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
-		return new StockMovement(id, productId, change, StockMovementStatus.PENDING, CreatedAt.now(clock));
+		return create(id, productId, change, StockMovementStatus.PENDING, clock);
+	}
+
+	/** Created and updated at the same moment, the current one of the clock. */
+	private static StockMovement create(StockMovementId id, ProductId productId, QuantityChange change,
+			StockMovementStatus status, Clock clock) {
+		CreatedAt createdAt = CreatedAt.now(clock);
+		return new StockMovement(id, productId, change, status, createdAt, UpdatedAt.of(createdAt));
+	}
+
+	/**
+	 * This movement once its units have left the stock ({@link Stock#confirm}), updated at the current moment of
+	 * the clock.
+	 *
+	 * @throws MovementStatusNotAllowedException if it is not pending
+	 */
+	public StockMovement confirm(Clock clock) {
+		return leavePendingTo(StockMovementStatus.CONFIRMED, clock);
+	}
+
+	/**
+	 * This movement once its units are no longer reserved, and will not leave the stock ({@link Stock#cancel}),
+	 * updated at the current moment of the clock.
+	 *
+	 * @throws MovementStatusNotAllowedException if it is not pending
+	 */
+	public StockMovement cancel(Clock clock) {
+		return leavePendingTo(StockMovementStatus.CANCELLED, clock);
+	}
+
+	private StockMovement leavePendingTo(StockMovementStatus newStatus, Clock clock) {
+		Objects.requireNonNull(clock, "clock must not be null");
+		validateStatus(StockMovementStatus.PENDING);
+		return new StockMovement(id, productId, change, newStatus, createdAt, UpdatedAt.now(clock));
 	}
 
 	/**

@@ -6,6 +6,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMoveme
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 
 /**
  * Translates a {@link StockMovement} to its {@link StockMovementEntity} and back (ADR-0037).
@@ -22,13 +23,14 @@ final class StockMovementMapper {
 	static StockMovementEntity toEntity(StockMovement movement) {
 		StockMovementEntityId id = new StockMovementEntityId(movement.productId().value(), movement.id().value());
 		return new StockMovementEntity(id, movement.change().value(), movement.status().name(),
-				movement.createdAt().value());
+				movement.createdAt().value(), movement.updatedAt().value());
 	}
 
 	static StockMovement toDomain(StockMovementEntity entity) {
 		return new StockMovement(StockMovementId.of(entity.getId().movementId()),
 				ProductId.of(entity.getId().productId()), QuantityChange.of(entity.getChange()),
-				StockMovementStatus.valueOf(entity.getStatus()), CreatedAt.restore(entity.getCreatedAt()));
+				StockMovementStatus.valueOf(entity.getStatus()), CreatedAt.restore(entity.getCreatedAt()),
+				UpdatedAt.restore(entity.getUpdatedAt()));
 	}
 
 }

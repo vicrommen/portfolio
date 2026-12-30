@@ -187,7 +187,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	 * Confirms the given pending movement, whose units were reserved before: they leave the stock, so they are
 	 * neither in it nor reserved any more, and the available ones do not change. Updates the stock at the
 	 * current moment of the clock, since the movement only knows when it was reserved, and emits
-	 * {@link StockReservationConfirmed}. The caller stores the movement as confirmed together with the stock.
+	 * {@link StockReservationConfirmed}. The caller stores the confirmed movement
+	 * ({@link StockMovement#confirm}) together with the stock.
 	 * <p>
 	 * It does not check that there are units available: those of the movement were set apart for it.
 	 *
@@ -212,7 +213,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	/**
 	 * Cancels the given pending movement, whose units were reserved before: they stay in stock and are available
 	 * again. Updates the stock at the current moment of the clock, like {@link #confirm}, and emits
-	 * {@link StockReservationCancelled}. The caller stores the movement as cancelled together with the stock.
+	 * {@link StockReservationCancelled}. The caller stores the cancelled movement
+	 * ({@link StockMovement#cancel}) together with the stock.
 	 *
 	 * @throws MovementOfAnotherProductException if the movement is of another product
 	 * @throws MovementStatusNotAllowedException if the movement is not pending

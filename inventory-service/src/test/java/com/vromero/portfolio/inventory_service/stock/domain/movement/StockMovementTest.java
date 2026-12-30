@@ -1,12 +1,14 @@
 package com.vromero.portfolio.inventory_service.stock.domain.movement;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertAnotherMovement;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertChangedTo;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsPending;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsNotAnExit;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsNotInStatus;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsOfAnotherProduct;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertSameMovement;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
@@ -16,10 +18,13 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.CreatedAtMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.UpdatedAtMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 class StockMovementTest {
@@ -199,6 +204,56 @@ class StockMovementTest {
 	}
 
 	@Test
+	void confirmChangesOnlyTheStatusAndTheLastUpdate() {
+		// Given a pending movement, created before now
+		StockMovement movement = StockMovementMother.withCreatedAt(pending(QuantityChangeMother.exitOf(1)),
+				CreatedAtMother.random());
+
+		// When it is confirmed now
+		StockMovement confirmed = movement.confirm(InstantMother.fixedClock());
+
+		// Then it is in that status since now, and everything else is as it was
+		assertChangedTo(StockMovementStatus.CONFIRMED, InstantMother.now(), movement, confirmed);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = StockMovementStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
+	void confirmRejectsAMovementThatIsNotPending(StockMovementStatus status) {
+		// Given a movement that is not pending
+		StockMovement movement = StockMovementMother.withStatus(StockMovementMother.random(), status);
+
+		// When it is confirmed
+		// Then it is rejected
+		assertRejectedAsNotInStatus(StockMovementStatus.PENDING, movement,
+				() -> movement.confirm(InstantMother.fixedClock()));
+	}
+
+	@Test
+	void cancelChangesOnlyTheStatusAndTheLastUpdate() {
+		// Given a pending movement, created before now
+		StockMovement movement = StockMovementMother.withCreatedAt(pending(QuantityChangeMother.exitOf(1)),
+				CreatedAtMother.random());
+
+		// When it is cancelled now
+		StockMovement cancelled = movement.cancel(InstantMother.fixedClock());
+
+		// Then it is in that status since now, and everything else is as it was
+		assertChangedTo(StockMovementStatus.CANCELLED, InstantMother.now(), movement, cancelled);
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = StockMovementStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
+	void cancelRejectsAMovementThatIsNotPending(StockMovementStatus status) {
+		// Given a movement that is not pending
+		StockMovement movement = StockMovementMother.withStatus(StockMovementMother.random(), status);
+
+		// When it is cancelled
+		// Then it is rejected
+		assertRejectedAsNotInStatus(StockMovementStatus.PENDING, movement,
+				() -> movement.cancel(InstantMother.fixedClock()));
+	}
+
+	@Test
 	void rejectsMissingId() {
 		// When a movement is rebuilt without id
 		// Then it is rejected
@@ -233,6 +288,26 @@ class StockMovementTest {
 		// Then it is rejected
 		assertRejectedAsMissing("createdAt",
 				() -> StockMovementMother.withCreatedAt(StockMovementMother.random(), null));
+	}
+
+	@Test
+	void rejectsMissingUpdatedAt() {
+		// When a movement is rebuilt without the moment of its last update
+		// Then it is rejected
+		assertRejectedAsMissing("updatedAt",
+				() -> StockMovementMother.withUpdatedAt(StockMovementMother.random(), null));
+	}
+
+	@Test
+	void rejectsALastUpdateBeforeTheCreation() {
+		// Given a movement created now, and a moment before
+		StockMovement movement = StockMovementMother.random();
+		UpdatedAt before = UpdatedAtMother.at(InstantMother.now().minusSeconds(1));
+
+		// When it is rebuilt as updated at that moment
+		// Then it is rejected
+		assertRejectedAsUpdatedBeforeCreated(before, movement.createdAt(),
+				() -> StockMovementMother.withUpdatedAt(movement, before));
 	}
 
 	private static StockMovement pending(QuantityChange change) {

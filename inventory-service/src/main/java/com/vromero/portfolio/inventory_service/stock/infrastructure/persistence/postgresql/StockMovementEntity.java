@@ -35,15 +35,20 @@ class StockMovementEntity implements Persistable<StockMovementEntityId> {
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
+	@Column(name = "updated_at", nullable = false)
+	private Instant updatedAt;
+
 	/** Required by JPA. */
 	protected StockMovementEntity() {
 	}
 
-	public StockMovementEntity(StockMovementEntityId id, Integer change, String status, Instant createdAt) {
+	public StockMovementEntity(StockMovementEntityId id, Integer change, String status, Instant createdAt,
+			Instant updatedAt) {
 		this.id = id;
 		this.change = change;
 		this.status = status;
 		this.createdAt = createdAt;
+		this.updatedAt = updatedAt;
 	}
 
 	@Override
@@ -67,6 +72,10 @@ class StockMovementEntity implements Persistable<StockMovementEntityId> {
 
 	public Instant getCreatedAt() {
 		return createdAt;
+	}
+
+	public Instant getUpdatedAt() {
+		return updatedAt;
 	}
 
 }
