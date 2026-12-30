@@ -1,5 +1,9 @@
 package com.vromero.portfolio.inventory_service.adjustment.infrastructure.persistence.postgresql;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventMapper;
@@ -38,5 +42,13 @@ abstract class AdjustmentEventMapper<E extends AdjustmentEvent> implements Outbo
 
 	/** The integration event published for the given event, written as JSON. */
 	protected abstract Object payload(E event);
+
+	/** The change of each product of the event, sent in the same way by every event. */
+	protected final List<Map<String, Object>> changesOf(E event) {
+		List<Map<String, Object>> changes = new ArrayList<>();
+		event.changes().forEach((productId, change) -> changes
+				.add(Map.of("productId", productId.value(), "change", change.value())));
+		return changes;
+	}
 
 }

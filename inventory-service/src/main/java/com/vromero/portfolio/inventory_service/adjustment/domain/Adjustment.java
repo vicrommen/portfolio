@@ -6,7 +6,11 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentApplied;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentCancelled;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentConfirmed;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
@@ -71,7 +75,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 
 	/**
 	 * Changes the units in the stocks at once, without waiting for any confirmation: the adjustment is created
-	 * confirmed, at the current moment of the clock.
+	 * confirmed, at the current moment of the clock. Emits {@link AdjustmentApplied}.
 	 *
 	 * @throws StockNotFoundException if any product has no stock
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if more
@@ -79,10 +83,11 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException if
 	 * more units of a product enter than its stock can hold
 	 */
-	public static Adjustment adjust(AdjustmentId id, StockChanges changes, List<Stock> stocks,
-			Clock clock) {
+	public static Result<Adjustment, AdjustmentEvent> adjust(AdjustmentId id, StockChanges changes,
+			List<Stock> stocks, Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
-		return create(id, AdjustmentStatus.CONFIRMED, changes, stocks, AdjustedStock::adjust, clock);
+		Adjustment applied = create(id, AdjustmentStatus.CONFIRMED, changes, stocks, AdjustedStock::adjust, clock);
+		return Result.changed(applied, AdjustmentApplied.of(applied));
 	}
 
 	/**
@@ -105,20 +110,22 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 
 	/**
 	 * Takes the reserved units from the stocks, and updates the adjustment at the current moment of the clock.
+	 * Emits {@link AdjustmentConfirmed}. Changes nothing if it is already confirmed.
 	 *
-	 * @throws AdjustmentStatusNotAllowedException if the adjustment is not pending
+	 * @throws AdjustmentStatusNotAllowedException if the adjustment is cancelled
 	 */
-	public Adjustment confirm(Clock clock) {
-		return leavePendingTo(AdjustmentStatus.CONFIRMED, AdjustedStock::confirm, clock);
+	public Result<Adjustment, AdjustmentEvent> confirm(Clock clock) {
+		return leavePendingTo(AdjustmentStatus.CONFIRMED, AdjustedStock::confirm, AdjustmentConfirmed::of, clock);
 	}
 
 	/**
 	 * Makes the reserved units available again, and updates the adjustment at the current moment of the clock.
+	 * Emits {@link AdjustmentCancelled}. Changes nothing if it is already cancelled.
 	 *
-	 * @throws AdjustmentStatusNotAllowedException if the adjustment is not pending
+	 * @throws AdjustmentStatusNotAllowedException if the adjustment is confirmed
 	 */
-	public Adjustment cancel(Clock clock) {
-		return leavePendingTo(AdjustmentStatus.CANCELLED, AdjustedStock::cancel, clock);
+	public Result<Adjustment, AdjustmentEvent> cancel(Clock clock) {
+		return leavePendingTo(AdjustmentStatus.CANCELLED, AdjustedStock::cancel, AdjustmentCancelled::of, clock);
 	}
 
 	private static Adjustment create(AdjustmentId id, AdjustmentStatus status,
@@ -130,15 +137,21 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 		return unapplied.with(adjustment -> adjustment.stocks(unapplied.changeStocks(operation)));
 	}
 
-	private Adjustment leavePendingTo(AdjustmentStatus newStatus,
-			BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation, Clock clock) {
+	/** Changes nothing if the adjustment already has the new status, so the operation can be repeated (ADR-0031). */
+	private Result<Adjustment, AdjustmentEvent> leavePendingTo(AdjustmentStatus newStatus,
+			BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation,
+			Function<Adjustment, AdjustmentEvent> event, Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
+		if (status == newStatus) {
+			return Result.unchanged(this);
+		}
 		if (status != AdjustmentStatus.PENDING) {
 			throw new AdjustmentStatusNotAllowedException(status, AdjustmentStatus.PENDING);
 		}
-		return with(adjustment -> adjustment.status(newStatus)
+		Adjustment updated = with(adjustment -> adjustment.status(newStatus)
 				.stocks(changeStocks(operation))
 				.updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(updated, event.apply(updated));
 	}
 
 	/** The stocks after applying the operation to each one, with the change of its product. */

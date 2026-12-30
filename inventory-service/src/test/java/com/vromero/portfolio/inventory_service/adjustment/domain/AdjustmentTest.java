@@ -3,23 +3,26 @@ package com.vromero.portfolio.inventory_service.adjustment.domain;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertAnotherAdjustment;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertChangedTo;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertCreatedFrom;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertEmits;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsInsufficient;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsNotPending;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsWithoutStock;
-import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertReservedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertSameAdjustment;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertStockUnits;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertUnchanged;
 
 import java.time.Clock;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentApplied;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentCancelled;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentConfirmed;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
@@ -46,12 +49,25 @@ class AdjustmentTest {
 				second, QuantityChangeMother.exitOf(2));
 
 		// When the stocks are adjusted
-		Adjustment adjustment = Adjustment.adjust(id, changes, List.of(first, second), clock);
+		Adjustment adjustment = Adjustment.adjust(id, changes, List.of(first, second), clock).value();
 
 		// Then the adjustment is confirmed, and each stock has its new units
 		assertCreatedFrom(id, AdjustmentStatus.CONFIRMED, changes, InstantMother.now(), adjustment);
 		assertStockUnits(first.id(), 15, 3, adjustment);
 		assertStockUnits(second.id(), 3, 0, adjustment);
+	}
+
+	@Test
+	void adjustEmitsAdjustmentApplied() {
+		// Given some units that enter a stock
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5));
+
+		// When the stock is adjusted
+		Result<Adjustment, AdjustmentEvent> result = Adjustment.adjust(AdjustmentIdMother.random(), changes,
+				List.of(first), clock);
+
+		// Then an event records it, with the changes
+		assertEmits(AdjustmentApplied.class, result);
 	}
 
 	@Test
@@ -80,7 +96,7 @@ class AdjustmentTest {
 				List.of(first), clock);
 
 		// Then an event records it, with the changes
-		assertReservedEvent(result);
+		assertEmits(AdjustmentReserved.class, result);
 	}
 
 	@Test
@@ -115,11 +131,23 @@ class AdjustmentTest {
 		Adjustment pending = AdjustmentMother.pendingExitOf(2, stock);
 
 		// When it is confirmed
-		Adjustment confirmed = pending.confirm(clock);
+		Adjustment confirmed = pending.confirm(clock).value();
 
 		// Then its units are neither in stock nor reserved
 		assertChangedTo(AdjustmentStatus.CONFIRMED, InstantMother.now(), pending, confirmed);
 		assertStockUnits(stock.productId(), 8, 1, confirmed);
+	}
+
+	@Test
+	void confirmEmitsAdjustmentConfirmed() {
+		// Given a pending adjustment
+		Adjustment pending = AdjustmentMother.pendingExitOf(2, AdjustedStockMother.withUnits(10, 3));
+
+		// When it is confirmed
+		Result<Adjustment, AdjustmentEvent> result = pending.confirm(clock);
+
+		// Then an event records it, with the changes
+		assertEmits(AdjustmentConfirmed.class, result);
 	}
 
 	@Test
@@ -129,23 +157,67 @@ class AdjustmentTest {
 		Adjustment pending = AdjustmentMother.pendingExitOf(2, stock);
 
 		// When it is cancelled
-		Adjustment cancelled = pending.cancel(clock);
+		Adjustment cancelled = pending.cancel(clock).value();
 
 		// Then its units are still in stock, and no longer reserved
 		assertChangedTo(AdjustmentStatus.CANCELLED, InstantMother.now(), pending, cancelled);
 		assertStockUnits(stock.productId(), 10, 1, cancelled);
 	}
 
-	@ParameterizedTest
-	@EnumSource(value = AdjustmentStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
-	void onlyAPendingAdjustmentIsConfirmedOrCancelled(AdjustmentStatus status) {
-		// Given an adjustment that is no longer pending
-		Adjustment adjustment = AdjustmentMother.withStatus(AdjustmentMother.random(), status);
+	@Test
+	void cancelEmitsAdjustmentCancelled() {
+		// Given a pending adjustment
+		Adjustment pending = AdjustmentMother.pendingExitOf(2, AdjustedStockMother.withUnits(10, 3));
 
-		// When it is confirmed or cancelled
+		// When it is cancelled
+		Result<Adjustment, AdjustmentEvent> result = pending.cancel(clock);
+
+		// Then an event records it, with the changes
+		assertEmits(AdjustmentCancelled.class, result);
+	}
+
+	@Test
+	void confirmChangesNothingWhenItIsAlreadyConfirmed() {
+		// Given a confirmed adjustment
+		Adjustment adjustment = AdjustmentMother.withStatus(AdjustmentMother.random(), AdjustmentStatus.CONFIRMED);
+
+		// When it is confirmed again
+		Result<Adjustment, AdjustmentEvent> result = adjustment.confirm(clock);
+
+		// Then it is the same, and no event is emitted
+		assertUnchanged(adjustment, result);
+	}
+
+	@Test
+	void cancelChangesNothingWhenItIsAlreadyCancelled() {
+		// Given a cancelled adjustment
+		Adjustment adjustment = AdjustmentMother.withStatus(AdjustmentMother.random(), AdjustmentStatus.CANCELLED);
+
+		// When it is cancelled again
+		Result<Adjustment, AdjustmentEvent> result = adjustment.cancel(clock);
+
+		// Then it is the same, and no event is emitted
+		assertUnchanged(adjustment, result);
+	}
+
+	@Test
+	void confirmIsRejectedWhenItIsCancelled() {
+		// Given a cancelled adjustment
+		Adjustment adjustment = AdjustmentMother.withStatus(AdjustmentMother.random(), AdjustmentStatus.CANCELLED);
+
+		// When it is confirmed
 		// Then it is rejected because of its status
-		assertRejectedAsNotPending(status, () -> adjustment.confirm(clock));
-		assertRejectedAsNotPending(status, () -> adjustment.cancel(clock));
+		assertRejectedAsNotPending(AdjustmentStatus.CANCELLED, () -> adjustment.confirm(clock));
+	}
+
+	@Test
+	void cancelIsRejectedWhenItIsConfirmed() {
+		// Given a confirmed adjustment
+		Adjustment adjustment = AdjustmentMother.withStatus(AdjustmentMother.random(), AdjustmentStatus.CONFIRMED);
+
+		// When it is cancelled
+		// Then it is rejected because of its status
+		assertRejectedAsNotPending(AdjustmentStatus.CONFIRMED, () -> adjustment.cancel(clock));
 	}
 
 	@Test

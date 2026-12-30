@@ -71,10 +71,10 @@ class PostgreSqlAdjustmentRepositoryIntegrationTest extends AbstractIntegrationT
 
 		// When it is loaded, confirmed and saved in a transaction
 		Adjustment confirmed = transaction.execute(status -> adjustmentRepository.save(adjustmentQueryRepository
-				.findByIdForUpdate(reservation.id()).orElseThrow().confirm(InstantMother.fixedClock())));
+				.findByIdForUpdate(reservation.id()).orElseThrow().confirm(InstantMother.fixedClock()).value()));
 
 		// Then it is stored confirmed, with the next version
-		assertStoredAs(reservation.confirm(InstantMother.fixedClock()), 1, confirmed);
+		assertStoredAs(reservation.confirm(InstantMother.fixedClock()).value(), 1, confirmed);
 		assertStoredAs(confirmed, 1, stored(reservation));
 
 		// And its units have left the stocks

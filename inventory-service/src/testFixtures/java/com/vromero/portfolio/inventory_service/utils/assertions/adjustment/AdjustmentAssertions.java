@@ -12,7 +12,6 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatus;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatusNotAllowedException;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
-import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
@@ -71,15 +70,23 @@ public final class AdjustmentAssertions {
 		UpdatedAtAssertions.assertRejectedAsBeforeCreation(updatedAt, createdAt, creation);
 	}
 
-	/** The result is a change whose event records that the adjustment was reserved, with its changes. */
-	public static void assertReservedEvent(Result<Adjustment, AdjustmentEvent> actual) {
+	/** The result is a change with an event of the expected type, which carries the changes of the adjustment. */
+	public static void assertEmits(Class<? extends AdjustmentEvent> expectedType,
+			Result<Adjustment, AdjustmentEvent> actual) {
 		Adjustment adjustment = actual.value();
 		assertThat(actual.changed()).isTrue();
-		assertThat(actual.event()).containsInstanceOf(AdjustmentReserved.class);
-		AdjustmentReserved event = (AdjustmentReserved) actual.event().orElseThrow();
+		assertThat(actual.event()).containsInstanceOf(expectedType);
+		AdjustmentEvent event = actual.event().orElseThrow();
 		assertThat(event.adjustmentId()).isEqualTo(adjustment.id());
 		assertThat(event.changes()).isEqualTo(adjustment.changes());
 		assertThat(event.occurredAt()).isEqualTo(adjustment.updatedAt().value());
+	}
+
+	/** The result is the same instance, without an event. */
+	public static void assertUnchanged(Adjustment expected, Result<Adjustment, AdjustmentEvent> actual) {
+		assertThat(actual.changed()).isFalse();
+		assertThat(actual.value()).isSameAs(expected);
+		assertThat(actual.event()).isEmpty();
 	}
 
 	/** The stock of the product, among those of the adjustment, has the expected units. */

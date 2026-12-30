@@ -1,8 +1,6 @@
 package com.vromero.portfolio.inventory_service.adjustment.infrastructure.persistence.postgresql;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
@@ -34,13 +32,9 @@ class AdjustmentReservedOutboxEventMapper extends AdjustmentEventMapper<Adjustme
 
 	@Override
 	protected Object payload(AdjustmentReserved event) {
-		List<Map<String, Object>> changes = new ArrayList<>();
-		event.changes().forEach((productId, change) -> changes
-				.add(Map.of("productId", productId.value(), "change", change.value())));
-
 		Map<String, Object> payload = new LinkedHashMap<>();
 		payload.put("adjustmentId", event.adjustmentId().value());
-		payload.put("changes", changes);
+		payload.put("changes", changesOf(event));
 		payload.put("occurredAt", event.occurredAt());
 		return payload;
 	}

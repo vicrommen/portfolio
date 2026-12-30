@@ -43,7 +43,7 @@ class AdjustmentMapperTest {
 		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
 		Adjustment adjustment = Adjustment.adjust(AdjustmentIdMother.random(),
 				AdjustmentMother.changesOf(stock, QuantityChangeMother.exitOf(2)), List.of(stock),
-				InstantMother.fixedClock());
+				InstantMother.fixedClock()).value();
 
 		// When it is mapped to an entity
 		AdjustmentEntity entity = toEntity(adjustment);

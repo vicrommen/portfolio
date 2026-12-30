@@ -26,7 +26,7 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
 /**
- * Use case: the units of the products of an order are reserved in their stocks, all of them or none, when a
+ * Use case: units of several products are reserved in their stocks, all of them or none, when a
  * command asks for it.
  * <p>
  * The command is registered in the inbox in the same transaction, so each one is processed only once: a
@@ -46,7 +46,7 @@ public class ReserveStock {
 	/** Longest duration of a reservation, which includes the wait for the locked stocks (inventory ADR-0006). */
 	private static final int TIMEOUT_SECONDS = 2;
 
-	private static final String ORDER_ID = "orderId";
+	private static final String ADJUSTMENT_ID = "adjustmentId";
 
 	private final Inbox inbox;
 	private final StockQueryRepository stockQueryRepository;
@@ -64,9 +64,9 @@ public class ReserveStock {
 	}
 
 	/**
-	 * Reserves the units of each product for the order, because of the command with the given id. The adjustment
-	 * has the id of the order.
+	 * Reserves the units of each product, because of the command with the given id.
 	 *
+	 * @param adjustmentId the id of the new adjustment, chosen by the caller to confirm or cancel it later
 	 * @param unitsByProduct the units to reserve of each product, as positive numbers, by the id of the product
 	 * @return the pending adjustment as stored, with its version and the stocks with their new units
 	 * @throws com.vromero.portfolio.shared_kernel.application.inbox.MessageAlreadyProcessedException if the
@@ -81,9 +81,9 @@ public class ReserveStock {
 	 * fewer units available than those to reserve
 	 */
 	@Transactional(timeout = TIMEOUT_SECONDS)
-	public Adjustment reserve(UUID commandId, UUID orderId, Map<UUID, Integer> unitsByProduct) {
+	public Adjustment reserve(UUID commandId, UUID adjustmentId, Map<UUID, Integer> unitsByProduct) {
 		inbox.register(commandId, MessageType.COMMAND);
-		AdjustmentId id = requireNonNull(ValueUtils.of(ORDER_ID, AdjustmentId.of(orderId)));
+		AdjustmentId id = requireNonNull(ValueUtils.of(ADJUSTMENT_ID, AdjustmentId.of(adjustmentId)));
 		StockChanges changes = StockChanges.exitsOf(unitsByProduct);
 
 		List<Stock> stocks = stockQueryRepository.findByIdsForUpdate(changes.productIds());

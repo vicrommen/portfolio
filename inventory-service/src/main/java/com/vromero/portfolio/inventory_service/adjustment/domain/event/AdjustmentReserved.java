@@ -10,9 +10,6 @@ import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 /**
  * The units of an adjustment were reserved in the stocks of all its products, until it is confirmed or
  * cancelled. It carries the change of each product.
- * <p>
- * It does not carry the units that each stock has after it: the events of several adjustments of a product are
- * not published in order, so a consumer could not tell which units are the last ones.
  */
 public record AdjustmentReserved(AdjustmentId adjustmentId, StockChanges changes, Instant occurredAt)
 		implements AdjustmentEvent {

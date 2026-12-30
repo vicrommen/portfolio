@@ -19,17 +19,36 @@ public final class AdjustmentOutboxEventAssertions {
 	private AdjustmentOutboxEventAssertions() {
 	}
 
+	/** The event records that the units changed at once: an {@code adjustment.applied.v1} event of the adjustment. */
+	public static void assertApplied(Adjustment expected, ProductId productId, int change, OutboxEventEntity actual) {
+		assertOfTheAdjustment(expected, "adjustment.applied.v1", productId, change, actual);
+	}
+
+	/** The event records that the units were reserved: an {@code adjustment.reserved.v1} event of the adjustment. */
+	public static void assertReserved(Adjustment expected, ProductId productId, int change, OutboxEventEntity actual) {
+		assertOfTheAdjustment(expected, "adjustment.reserved.v1", productId, change, actual);
+	}
+
+	/** The event records that the reserved units left: an {@code adjustment.confirmed.v1} event of the adjustment. */
+	public static void assertConfirmed(Adjustment expected, ProductId productId, int change, OutboxEventEntity actual) {
+		assertOfTheAdjustment(expected, "adjustment.confirmed.v1", productId, change, actual);
+	}
+
+	/** The event records that the reserved units are available again: an {@code adjustment.cancelled.v1} event of the adjustment. */
+	public static void assertCancelled(Adjustment expected, ProductId productId, int change, OutboxEventEntity actual) {
+		assertOfTheAdjustment(expected, "adjustment.cancelled.v1", productId, change, actual);
+	}
+
 	/**
-	 * The event records that the units of a product were reserved by the adjustment: an
-	 * {@code adjustment.reserved.v1} event of the adjustment, that happened when it was last updated, and whose
-	 * payload carries the adjustment and the expected change of its only product.
+	 * An event of the given type of the adjustment, that happened when it was last updated, and whose payload
+	 * carries the adjustment and the expected change of its only product.
 	 */
-	public static void assertReserved(Adjustment expected, ProductId productId, int change,
-			OutboxEventEntity actual) {
+	private static void assertOfTheAdjustment(Adjustment expected, String expectedType, ProductId productId,
+			int change, OutboxEventEntity actual) {
 		assertThat(actual.getId().version()).isEqualTo(4);
 		assertThat(actual.getAggregateType()).isEqualTo("adjustment");
 		assertThat(actual.getAggregateId()).isEqualTo(expected.id().value());
-		assertThat(actual.getType()).isEqualTo("adjustment.reserved.v1");
+		assertThat(actual.getType()).isEqualTo(expectedType);
 		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
 		assertThat(JSON.readTree(actual.getPayload())).isEqualTo(JSON.readTree("""
 				{
