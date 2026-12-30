@@ -32,6 +32,12 @@ dependencies {
 			requireFeature('outbox')
 		}
 	}
+	// The security context and the trace, kept in the threads of Resilience4j (ADR-0124)
+	implementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('resilience')
+		}
+	}
 	implementation libs.spring.boot.starter.actuator
 	implementation libs.spring.boot.starter.data.jpa
 	implementation libs.spring.boot.starter.flyway
@@ -45,8 +51,8 @@ dependencies {
 	implementation libs.spring.boot.starter.restclient
 	// Resilience patterns of those requests, as annotations of the adapters, with their metrics
 	implementation libs.resilience4j.spring.boot4
-	// The security context and the trace, kept in the threads of Resilience4j
-	implementation libs.context.propagation
+	// The security context and the trace, kept in the asynchronous tasks (spring.task.execution.propagate-context)
+	runtimeOnly libs.context.propagation
 	implementation libs.spring.boot.starter.security
 	implementation libs.spring.boot.starter.security.oauth2.resource.server
 	implementation libs.spring.boot.starter.webmvc

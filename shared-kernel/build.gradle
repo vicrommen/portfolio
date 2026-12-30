@@ -25,11 +25,14 @@ repositories {
 // microservices get it.
 // Inbox shared by the microservices that consume messages, so that none is processed twice, published as
 // a separate variant so that only those microservices get it.
+// What the resilience patterns of the requests to other microservices need, published as a separate variant so
+// that only the microservices that make them get it (ADR-0124).
 sourceSets {
 	architectureFixtures
 	spring
 	outbox
 	inbox
+	resilience
 }
 
 java {
@@ -44,6 +47,9 @@ java {
 	}
 	registerFeature('inbox') {
 		usingSourceSet(sourceSets.inbox)
+	}
+	registerFeature('resilience') {
+		usingSourceSet(sourceSets.resilience)
 	}
 }
 
@@ -149,6 +155,11 @@ dependencies {
 	// The inbox stores the rows with Spring Data JPA, in the transaction of the caller.
 	inboxCompileOnly libs.spring.data.jpa
 	inboxCompileOnly libs.spring.tx
+
+	// The context of the caller, captured and set in the threads of Resilience4j.
+	resilienceImplementation libs.context.propagation
+	// Compile only: the microservices that require the feature already have Resilience4j.
+	resilienceCompileOnly libs.resilience4j.core
 }
 
 testing {
@@ -163,6 +174,14 @@ testing {
 						requireFeature('spring')
 					}
 				}
+				// Unit tests of the resilience feature, with the threads of Resilience4j.
+				implementation(project()) {
+					capabilities {
+						requireFeature('resilience')
+					}
+				}
+				implementation libs.resilience4j.core
+				implementation libs.context.propagation
 				implementation libs.spring.webmvc
 				implementation libs.spring.tx
 				implementation libs.spring.test
@@ -255,13 +274,14 @@ testing {
 
 // The architecture suite also analyzes the compiled unit and integration tests, to enforce the test naming
 // conventions (ADR-0024).
-// The spring, outbox and inbox features are analyzed too, so the hexagonal rules apply to them.
+// The spring, outbox, inbox and resilience features are analyzed too, so the hexagonal rules apply to them.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
 	architectureTestRuntimeOnly sourceSets.integrationTest.output
 	architectureTestRuntimeOnly sourceSets.spring.output
 	architectureTestRuntimeOnly sourceSets.outbox.output
 	architectureTestRuntimeOnly sourceSets.inbox.output
+	architectureTestRuntimeOnly sourceSets.resilience.output
 }
 
 tasks.named('check') {

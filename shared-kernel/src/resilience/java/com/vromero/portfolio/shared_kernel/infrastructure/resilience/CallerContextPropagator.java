@@ -1,4 +1,4 @@
-package com.vromero.portfolio.order_service.order.infrastructure.resilience;
+package com.vromero.portfolio.shared_kernel.infrastructure.resilience;
 
 import java.util.Optional;
 import java.util.function.Consumer;

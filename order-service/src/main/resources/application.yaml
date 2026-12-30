@@ -46,7 +46,7 @@ resilience4j:
     executor:
       core-pool-size: 2
       context-propagators:
-        - com.vromero.portfolio.order_service.order.infrastructure.resilience.CallerContextPropagator
+        - com.vromero.portfolio.shared_kernel.infrastructure.resilience.CallerContextPropagator
   retry:
     instances:
       # One more try, for a failure that is gone at once, such as a connection cut or a catalog that has just
