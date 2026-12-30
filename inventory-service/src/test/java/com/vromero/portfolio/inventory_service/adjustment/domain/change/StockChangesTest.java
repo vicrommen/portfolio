@@ -1,8 +1,8 @@
-package com.vromero.portfolio.inventory_service.stock.domain.change;
+package com.vromero.portfolio.inventory_service.adjustment.domain.change;
 
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertChangesOnly;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertHasChange;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertRejectedAsWithoutStock;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.StockChangesAssertions.assertChangesOnly;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.StockChangesAssertions.assertHasChange;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.StockChangesAssertions.assertRejectedAsWithoutStock;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ListsAssertions.assertRejectedAsEmpty;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions.assertRejectedAsNull;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertEquals;
@@ -15,7 +15,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockChangesMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 
 class StockChangesTest {

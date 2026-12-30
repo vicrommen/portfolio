@@ -5,7 +5,7 @@ import java.util.Objects;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 
 /**
  * The units of the stocks of all the products of an adjustment changed at once, without a reservation. It

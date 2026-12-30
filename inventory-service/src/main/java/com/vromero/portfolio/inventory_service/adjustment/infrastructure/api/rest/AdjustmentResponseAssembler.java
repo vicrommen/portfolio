@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 
 /**
  * Builds the response of an adjustment from the aggregate, so that every controller answers it in the same way.

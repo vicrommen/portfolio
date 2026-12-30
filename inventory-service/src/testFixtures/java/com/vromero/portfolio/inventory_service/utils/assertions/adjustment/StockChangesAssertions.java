@@ -1,4 +1,4 @@
-package com.vromero.portfolio.inventory_service.utils.assertions.stock;
+package com.vromero.portfolio.inventory_service.utils.assertions.adjustment;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,10 +7,10 @@ import java.util.List;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 
 /**
  * Reusable checks for {@link StockChanges}.

@@ -6,10 +6,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustedStock;
+import com.vromero.portfolio.inventory_service.adjustment.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.adjustment.domain.MovementNotAnExitException;
-import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
+import com.vromero.portfolio.inventory_service.adjustment.domain.StockQuantityLimitExceededException;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
-import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 

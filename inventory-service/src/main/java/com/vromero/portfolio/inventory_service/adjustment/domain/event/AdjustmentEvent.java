@@ -2,7 +2,7 @@ package com.vromero.portfolio.inventory_service.adjustment.domain.event;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
 
 /**

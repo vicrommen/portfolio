@@ -20,13 +20,13 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentApplied;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentCancelled;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentConfirmed;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustedStockMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;

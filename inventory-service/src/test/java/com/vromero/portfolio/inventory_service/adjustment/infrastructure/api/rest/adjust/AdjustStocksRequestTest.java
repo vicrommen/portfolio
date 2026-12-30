@@ -1,6 +1,6 @@
-package com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust;
+package com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust;
 
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.api.rest.adjust.RepeatedProductExceptionAssertions.assertRejectedAsRepeated;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.api.rest.adjust.RepeatedProductExceptionAssertions.assertRejectedAsRepeated;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions.assertNothingCreatedFromNull;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
@@ -10,8 +10,8 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksChangeRequestMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksRequestMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust.AdjustStocksChangeRequestMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust.AdjustStocksRequestMother;
 
 class AdjustStocksRequestTest {
 

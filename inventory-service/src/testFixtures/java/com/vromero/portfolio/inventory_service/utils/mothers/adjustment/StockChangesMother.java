@@ -1,11 +1,12 @@
-package com.vromero.portfolio.inventory_service.utils.mothers.stock;
+package com.vromero.portfolio.inventory_service.utils.mothers.adjustment;
 
 import java.util.Collections;
 import java.util.Map;
 import java.util.UUID;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 
 /**
  * Creates {@link StockChanges} instances for tests, and the raw changes that they are created from.

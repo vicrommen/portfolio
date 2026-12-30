@@ -23,11 +23,11 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.vromero.portfolio.inventory_service.adjustment.application.adjust.AdjustStocks;
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksController;
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust.AdjustStocksController;
 import com.vromero.portfolio.inventory_service.utils.containers.ContainerImages;
-import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksRequestMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust.AdjustStocksRequestMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiRestAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.security.ApiSecurityAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfiguration;

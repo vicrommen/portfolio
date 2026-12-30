@@ -217,9 +217,9 @@ Idempotency-Key: 5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76
 ### Where it is used
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java): reads the header, and rejects a missing or malformed one.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java): the endpoint, which passes the key as the id of the movements.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java): the endpoint, which passes the key as the id of the movements.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java): recognizes a repeated operation by its id.
-- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java): a repeated request, two simultaneous ones, and the retry after a `503`.
+- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/adjustment/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/adjustment/AdjustStocksEndToEndTest.java): a repeated request, two simultaneous ones, and the retry after a `503`.
 
 ### How it is used
 

@@ -1,4 +1,4 @@
-package com.vromero.portfolio.inventory_service.stock;
+package com.vromero.portfolio.inventory_service.adjustment;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertStoredAsApplied;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.api.rest.AdjustmentResponseAssertions.assertRepresents;
@@ -40,21 +40,22 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentQueryRepository;
 import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.AdjustmentResponse;
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust.AdjustStocksChangeRequest;
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust.AdjustStocksRequest;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQueryRepository;
 import com.vromero.portfolio.inventory_service.stock.domain.StockRepository;
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksChangeRequest;
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksRequest;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksChangeRequestMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksRequestMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.StockProblemDetailMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.AdjustmentProblemDetailMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust.AdjustStocksChangeRequestMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust.AdjustStocksRequestMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.StockProblemDetailMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
@@ -187,7 +188,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		ResponseSpec response = adjust(key.toString(), AdjustStocksRequestMother.of(change(stock, 6)));
 
 		// Then it is rejected as a conflict, and the stock is not changed
-		assertAnswers(StockProblemDetailMother.conflictingMovement(key, ADJUSTMENTS), response);
+		assertAnswers(AdjustmentProblemDetailMother.conflictingMovement(key, ADJUSTMENTS), response);
 		assertSameState(afterFirst, stored(stock));
 	}
 
@@ -204,7 +205,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 				AdjustStocksRequestMother.of(change(stock, 5), change(another, 5)));
 
 		// Then it is rejected as a conflict, and the other stock is not changed
-		assertAnswers(StockProblemDetailMother.conflictingMovement(key, ADJUSTMENTS), response);
+		assertAnswers(AdjustmentProblemDetailMother.conflictingMovement(key, ADJUSTMENTS), response);
 		assertSameState(another, stored(another));
 	}
 
@@ -221,7 +222,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 				AdjustStocksRequestMother.of(change(enough, -3), change(insufficient, -4)));
 
 		// Then it is rejected, naming the second one, and none of them is changed
-		assertAnswers(StockProblemDetailMother.insufficient(insufficient.id().value(), 3, -4, ADJUSTMENTS), response);
+		assertAnswers(AdjustmentProblemDetailMother.insufficient(insufficient.id().value(), 3, -4, ADJUSTMENTS), response);
 		assertNotAdjusted(enough, key);
 		assertNotAdjusted(insufficient, key);
 	}
@@ -236,7 +237,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		ResponseSpec response = adjust(key.toString(), AdjustStocksRequestMother.of(change(stock, 1)));
 
 		// Then it is rejected, and the stock is not changed
-		assertAnswers(StockProblemDetailMother.limitExceeded(stock.id().value(), Integer.MAX_VALUE, 1, ADJUSTMENTS),
+		assertAnswers(AdjustmentProblemDetailMother.limitExceeded(stock.id().value(), Integer.MAX_VALUE, 1, ADJUSTMENTS),
 				response);
 		assertNotAdjusted(stock, key);
 	}
@@ -320,7 +321,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 				AdjustStocksRequestMother.of(change(stock, 5), change(stock, -1)));
 
 		// Then it is rejected, naming the product, and the stock is not changed
-		assertAnswers(StockProblemDetailMother.repeatedProduct(stock.id().value(), ADJUSTMENTS), response);
+		assertAnswers(AdjustmentProblemDetailMother.repeatedProduct(stock.id().value(), ADJUSTMENTS), response);
 		assertNotAdjusted(stock, key);
 	}
 

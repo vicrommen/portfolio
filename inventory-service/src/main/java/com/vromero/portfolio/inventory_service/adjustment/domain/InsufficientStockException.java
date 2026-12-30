@@ -1,5 +1,6 @@
-package com.vromero.portfolio.inventory_service.stock.domain;
+package com.vromero.portfolio.inventory_service.adjustment.domain;
 
+import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.AvailableQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;

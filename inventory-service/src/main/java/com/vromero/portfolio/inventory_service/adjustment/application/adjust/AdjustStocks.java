@@ -17,10 +17,10 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentQueryRepository;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentRepository;
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQueryRepository;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
@@ -72,9 +72,9 @@ public class AdjustStocks {
 	 * id was already used with other products or units
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException if any product has no
 	 * stock
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if more units of a
+	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.InsufficientStockException if more units of a
 	 * product leave than the available ones
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException if more
+	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.StockQuantityLimitExceededException if more
 	 * units of a product enter than its stock can hold
 	 */
 	@Transactional(timeout = TIMEOUT_SECONDS)

@@ -75,7 +75,7 @@ Idempotency-Key: 9329b908-5f6c-49a0-a949-f4e7c3c62fdd      -> applied twice
 ## Real world examples
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java): reads the header and rejects a missing or malformed one.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java): passes the key as the id of the movements.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java): passes the key as the id of the movements.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java): recognizes a repeated operation, and a key used for another one.
 
 ## Related ADRs

@@ -5,7 +5,7 @@ import java.util.Objects;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 
 /**
  * An adjustment whose units were reserved was cancelled, so they are available again in the stocks of all its

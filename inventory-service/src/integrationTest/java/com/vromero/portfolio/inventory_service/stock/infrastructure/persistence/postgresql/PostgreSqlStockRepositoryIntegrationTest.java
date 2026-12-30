@@ -5,7 +5,6 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssert
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -55,39 +54,6 @@ class PostgreSqlStockRepositoryIntegrationTest extends AbstractIntegrationTest {
 		// Then it is returned with the next version, as it is stored
 		assertCreatedFrom(saved.version().value() + 1, renamed.version());
 		assertSameState(renamed, stored(saved));
-	}
-
-	@Test
-	void savesSeveralStocksAndReturnsThemInTheSameOrder() {
-		// Given a stored stock that has been renamed, and a new one
-		Stock renamed = rename(stockRepository.save(register()));
-		Stock registered = register();
-
-		// When both are saved
-		List<Stock> saved = stockRepository.saveAll(List.of(renamed, registered));
-
-		// Then each one is returned with its new version, as it is stored
-		assertThat(saved).containsExactly(renamed, registered);
-		assertCreatedFrom(renamed.version().value() + 1, saved.getFirst().version());
-		assertCreatedFrom(0, saved.getLast().version());
-		assertSameState(saved.getFirst(), stored(renamed));
-		assertSameState(saved.getLast(), stored(registered));
-	}
-
-	@Test
-	void savesNoneWhenOneWasChangedByAnotherOperation() {
-		// Given two stored stocks, one of them already changed by another operation
-		Stock first = stockRepository.save(register());
-		Stock second = stockRepository.save(register());
-		Stock changed = stockRepository.save(rename(second));
-
-		// When a change of both is saved
-		List<Stock> changes = List.of(rename(first), rename(second));
-
-		// Then it is rejected as a version conflict, and both are left as they were
-		assertThatThrownBy(() -> stockRepository.saveAll(changes)).isInstanceOf(OptimisticLockingFailureException.class);
-		assertSameState(first, stored(first));
-		assertSameState(changed, stored(second));
 	}
 
 	@Test

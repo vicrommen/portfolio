@@ -1,10 +1,10 @@
-package com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust;
+package com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust;
 
 import java.util.UUID;
 
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust.AdjustStocksChangeRequest;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksChangeRequest;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 

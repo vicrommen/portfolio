@@ -8,6 +8,7 @@ import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentApplied;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentCancelled;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentConfirmed;
@@ -15,7 +16,6 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.event.Adjustmen
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
@@ -78,10 +78,8 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	 * confirmed, at the current moment of the clock. Emits {@link AdjustmentApplied}.
 	 *
 	 * @throws StockNotFoundException if any product has no stock
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if more
-	 * units of a product leave than the available ones
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException if
-	 * more units of a product enter than its stock can hold
+	 * @throws InsufficientStockException if more units of a product leave than the available ones
+	 * @throws StockQuantityLimitExceededException if more units of a product enter than its stock can hold
 	 */
 	public static Result<Adjustment, AdjustmentEvent> adjust(AdjustmentId id, StockChanges changes,
 			List<Stock> stocks, Clock clock) {
@@ -97,8 +95,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	 *
 	 * @throws StockNotFoundException if any product has no stock
 	 * @throws MovementNotAnExitException if the units of a product enter
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if there are
-	 * more units of a product than the available ones
+	 * @throws InsufficientStockException if there are more units of a product than the available ones
 	 */
 	public static Result<Adjustment, AdjustmentEvent> reserve(AdjustmentId id, StockChanges changes,
 			List<Stock> stocks, Clock clock) {

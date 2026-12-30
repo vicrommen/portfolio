@@ -1,9 +1,9 @@
-package com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust;
+package com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust;
 
 import java.util.Arrays;
 
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksChangeRequest;
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksRequest;
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust.AdjustStocksChangeRequest;
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust.AdjustStocksRequest;
 
 /**
  * Creates {@link AdjustStocksRequest} instances for tests.

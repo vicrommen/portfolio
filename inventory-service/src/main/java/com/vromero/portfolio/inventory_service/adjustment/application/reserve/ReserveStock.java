@@ -15,10 +15,10 @@ import org.springframework.transaction.annotation.Transactional;
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentRepository;
+import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQueryRepository;
-import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.shared_kernel.application.inbox.Inbox;
 import com.vromero.portfolio.shared_kernel.application.inbox.MessageType;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
@@ -76,7 +76,7 @@ public class ReserveStock {
 	 * units are negative
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException if any product has no
 	 * stock
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if a stock has
+	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.InsufficientStockException if a stock has
 	 * fewer units available than those to reserve
 	 */
 	@Transactional(timeout = TIMEOUT_SECONDS)

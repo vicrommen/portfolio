@@ -57,7 +57,7 @@ StockMovement.confirmed(StockMovementId.generate(), productId, change, clock);  
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementId.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementId.java): an identifier that is never generated here.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): `adjust`, which documents that it is not idempotent.
 - [inventory-service/src/test/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementTest.java](../../../src/test/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovementTest.java): movements are the same when their product and id are equal, whatever their data.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java): the header of the request passed as the id of the operation.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java](../../../src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java): the header of the request passed as the id of the operation.
 
 ## Related ADRs
 

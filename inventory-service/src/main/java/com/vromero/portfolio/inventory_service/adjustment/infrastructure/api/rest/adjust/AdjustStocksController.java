@@ -1,4 +1,4 @@
-package com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust;
+package com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;

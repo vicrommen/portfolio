@@ -1,4 +1,4 @@
-package com.vromero.portfolio.inventory_service.utils.assertions.stock.api.rest.adjust;
+package com.vromero.portfolio.inventory_service.utils.assertions.adjustment.api.rest.adjust;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,7 +7,7 @@ import java.util.UUID;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.RepeatedProductException;
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.adjust.RepeatedProductException;
 
 /**
  * Reusable assertions for {@link RepeatedProductException}.

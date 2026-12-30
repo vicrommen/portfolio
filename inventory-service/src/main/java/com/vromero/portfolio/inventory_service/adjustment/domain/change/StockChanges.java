@@ -1,4 +1,4 @@
-package com.vromero.portfolio.inventory_service.stock.domain.change;
+package com.vromero.portfolio.inventory_service.adjustment.domain.change;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
