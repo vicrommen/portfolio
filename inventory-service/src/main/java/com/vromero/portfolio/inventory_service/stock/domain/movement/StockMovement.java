@@ -13,7 +13,7 @@ import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 
 /**
  * Units of a product that entered or left its stock: an entity of the {@link Stock} aggregate, which
- * applies it with {@link Stock#adjust}, so that the recorded units are always the applied ones.
+ * applies it with {@link Stock#adjust} or {@link Stock#reserve}, so that the recorded units are always the applied ones.
  * <p>
  * The stock does not hold its movements: they grow without limit and none of its rules needs them, so
  * they are stored apart. A movement is not an aggregate: it has no version and emits no events, since
@@ -52,6 +52,50 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 			Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
 		return new StockMovement(id, productId, change, StockMovementStatus.CONFIRMED, CreatedAt.now(clock));
+	}
+
+	/**
+	 * A new movement of units that will leave the stock once it is confirmed, and are only reserved until then
+	 * ({@link Stock#reserve}). It is created pending, at the current moment of the clock.
+	 */
+	public static StockMovement pending(StockMovementId id, ProductId productId, QuantityChange change,
+			Clock clock) {
+		Objects.requireNonNull(clock, "clock must not be null");
+		return new StockMovement(id, productId, change, StockMovementStatus.PENDING, CreatedAt.now(clock));
+	}
+
+	/**
+	 * Rejects this movement if it is not of the given product. The stock calls it before applying the movement.
+	 *
+	 * @throws MovementOfAnotherProductException if the movement is of another product
+	 */
+	public void validateOfProduct(ProductId stockProductId) {
+		if (!productId.equals(stockProductId)) {
+			throw new MovementOfAnotherProductException(stockProductId, productId);
+		}
+	}
+
+	/**
+	 * Rejects this movement if it is not in the given status. The stock calls it before applying the movement.
+	 *
+	 * @throws MovementStatusNotAllowedException if the movement is in another status
+	 */
+	public void validateStatus(StockMovementStatus required) {
+		if (status != required) {
+			throw new MovementStatusNotAllowedException(status, required);
+		}
+	}
+
+	/**
+	 * Rejects this movement if its units enter the stock instead of leaving it. The stock calls it before
+	 * applying a movement that can only be an exit.
+	 *
+	 * @throws MovementNotAnExitException if the units enter
+	 */
+	public void validateIsExit() {
+		if (!change.isExit()) {
+			throw new MovementNotAnExitException(change);
+		}
 	}
 
 	@Override

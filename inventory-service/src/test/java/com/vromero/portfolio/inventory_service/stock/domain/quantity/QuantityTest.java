@@ -1,7 +1,5 @@
 package com.vromero.portfolio.inventory_service.stock.domain.quantity;
 
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertCovers;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertDoesNotCover;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertEquals;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertExceededBy;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertHasValue;
@@ -14,7 +12,6 @@ import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.ReservedQuantityMother;
 
 class QuantityTest {
 
@@ -116,36 +113,6 @@ class QuantityTest {
 	}
 
 	@Test
-	void coversUnitsThatEnter() {
-		// Given a quantity of zero
-		Quantity quantity = Quantity.zero();
-
-		// When units enter
-		// Then it covers the change
-		assertCovers(QuantityChangeMother.entryOf(1), quantity);
-	}
-
-	@Test
-	void coversEveryUnitLeaving() {
-		// Given a quantity
-		Quantity quantity = QuantityMother.random();
-
-		// When every unit leaves
-		// Then it covers the change
-		assertCovers(QuantityChangeMother.exitOfAll(quantity), quantity);
-	}
-
-	@Test
-	void doesNotCoverMoreUnitsLeavingThanItHas() {
-		// Given a quantity
-		Quantity quantity = QuantityMother.random();
-
-		// When one unit more than it has leaves
-		// Then it does not cover the change
-		assertDoesNotCover(QuantityChangeMother.exitOfMoreThan(quantity), quantity);
-	}
-
-	@Test
 	void isExceededByMoreUnitsThanItsMaximum() {
 		// Given a quantity with room for one unit
 		Quantity quantity = QuantityMother.of(Integer.MAX_VALUE - 1);
@@ -163,18 +130,6 @@ class QuantityTest {
 		// When one unit enters
 		// Then it does not exceed it
 		assertNotExceededBy(QuantityChangeMother.entryOf(1), quantity);
-	}
-
-	@Test
-	void hasFewerUnitsWithoutTheReservedOnes() {
-		// Given a quantity of 10
-		Quantity quantity = QuantityMother.of(10);
-
-		// When 3 reserved units are left out
-		Quantity available = quantity.without(ReservedQuantityMother.of(3));
-
-		// Then there are 7
-		assertHasValue(7, available);
 	}
 
 	@Test

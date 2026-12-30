@@ -1,6 +1,6 @@
 package com.vromero.portfolio.inventory_service.stock.domain;
 
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.AvailableQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 
@@ -13,10 +13,10 @@ public class InsufficientStockException extends BusinessRuleViolationException {
 	public static final String CODE = "stock.insufficient";
 
 	private final ProductId productId;
-	private final Quantity available;
+	private final AvailableQuantity available;
 	private final QuantityChange change;
 
-	public InsufficientStockException(ProductId productId, Quantity available, QuantityChange change) {
+	public InsufficientStockException(ProductId productId, AvailableQuantity available, QuantityChange change) {
 		super(CODE, "stock of product " + productId + " has " + available + " units, so it cannot be changed by " + change);
 		this.productId = productId;
 		this.available = available;
@@ -29,7 +29,7 @@ public class InsufficientStockException extends BusinessRuleViolationException {
 	}
 
 	/** The units in stock that are not reserved, which are not enough. */
-	public Quantity available() {
+	public AvailableQuantity available() {
 		return available;
 	}
 

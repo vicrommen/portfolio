@@ -2,10 +2,17 @@ package com.vromero.portfolio.inventory_service.stock.domain.movement;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertAnotherMovement;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsConfirmed;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsPending;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsMissing;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsNotAnExit;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsNotInStatus;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsOfAnotherProduct;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertSameMovement;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
@@ -29,6 +36,20 @@ class StockMovementTest {
 
 		// Then it holds them, is confirmed and was created now
 		assertCreatedAsConfirmed(id, productId, change, InstantMother.now(), movement);
+	}
+
+	@Test
+	void isCreatedPendingAtTheCurrentMomentOfTheClock() {
+		// Given an id, a product and some units that leave
+		StockMovementId id = StockMovementIdMother.random();
+		ProductId productId = ProductIdMother.random();
+		QuantityChange change = QuantityChangeMother.exitOf(2);
+
+		// When a pending movement is created from them
+		StockMovement movement = StockMovement.pending(id, productId, change, InstantMother.fixedClock());
+
+		// Then it holds them, is pending and was created now
+		assertCreatedAsPending(id, productId, change, InstantMother.now(), movement);
 	}
 
 	@Test
@@ -65,6 +86,72 @@ class StockMovementTest {
 
 		// Then they are different movements
 		assertAnotherMovement(movement, otherProduct);
+	}
+
+	@Test
+	void isAcceptedByTheStockOfItsProduct() {
+		// Given a movement
+		StockMovement movement = StockMovementMother.random();
+
+		// When it is validated for its product
+		// Then it is accepted
+		assertThatCode(() -> movement.validateOfProduct(movement.productId())).doesNotThrowAnyException();
+	}
+
+	@Test
+	void isRejectedByTheStockOfAnotherProduct() {
+		// Given a movement and another product
+		StockMovement movement = StockMovementMother.random();
+		ProductId anotherProduct = ProductIdMother.random();
+
+		// When it is validated for the other product
+		// Then it is rejected
+		assertRejectedAsOfAnotherProduct(anotherProduct, movement, () -> movement.validateOfProduct(anotherProduct));
+	}
+
+	@ParameterizedTest
+	@EnumSource(StockMovementStatus.class)
+	void isAcceptedInItsStatus(StockMovementStatus status) {
+		// Given a movement in a status
+		StockMovement movement = StockMovementMother.withStatus(StockMovementMother.random(), status);
+
+		// When that status is required
+		// Then it is accepted
+		assertThatCode(() -> movement.validateStatus(status)).doesNotThrowAnyException();
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = StockMovementStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
+	void isRejectedInAnotherStatus(StockMovementStatus status) {
+		// Given a movement that is not pending
+		StockMovement movement = StockMovementMother.withStatus(StockMovementMother.random(), status);
+
+		// When it is required to be pending
+		// Then it is rejected
+		assertRejectedAsNotInStatus(StockMovementStatus.PENDING, movement,
+				() -> movement.validateStatus(StockMovementStatus.PENDING));
+	}
+
+	@Test
+	void isAcceptedAsAnExitWhenItsUnitsLeave() {
+		// Given a movement of units that leave
+		StockMovement movement = StockMovementMother.withChange(StockMovementMother.random(),
+				QuantityChangeMother.exitOf(1));
+
+		// When an exit is required
+		// Then it is accepted
+		assertThatCode(movement::validateIsExit).doesNotThrowAnyException();
+	}
+
+	@Test
+	void isRejectedAsAnExitWhenItsUnitsEnter() {
+		// Given a movement of units that enter
+		StockMovement movement = StockMovementMother.withChange(StockMovementMother.random(),
+				QuantityChangeMother.entryOf(1));
+
+		// When an exit is required
+		// Then it is rejected
+		assertRejectedAsNotAnExit(movement, movement::validateIsExit);
 	}
 
 	@Test

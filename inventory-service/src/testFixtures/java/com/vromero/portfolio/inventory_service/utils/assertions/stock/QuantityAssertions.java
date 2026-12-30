@@ -31,16 +31,6 @@ public final class QuantityAssertions {
 		NumbersAssertions.assertRejectedAsTooSmall(NAME, 0, value, creation);
 	}
 
-	/** There are enough units for the change. */
-	public static void assertCovers(QuantityChange change, Quantity actual) {
-		assertThat(actual.covers(change)).isTrue();
-	}
-
-	/** There are fewer units than those that leave. */
-	public static void assertDoesNotCover(QuantityChange change, Quantity actual) {
-		assertThat(actual.covers(change)).isFalse();
-	}
-
 	/** The change would leave more units than the maximum. */
 	public static void assertExceededBy(QuantityChange change, Quantity actual) {
 		assertThat(actual.isExceededBy(change)).isTrue();

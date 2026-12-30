@@ -35,11 +35,6 @@ public final class Quantity extends Value<Integer> {
 		return new Quantity(MINIMUM);
 	}
 
-	/** Whether there are enough units for the given change: always if they enter. */
-	public boolean covers(QuantityChange change) {
-		return (long) value() + change.value() >= MINIMUM;
-	}
-
 	/** Whether the units after the given change would be more than {@link #MAXIMUM}. */
 	public boolean isExceededBy(QuantityChange change) {
 		return (long) value() + change.value() > MAXIMUM;
@@ -50,20 +45,11 @@ public final class Quantity extends Value<Integer> {
 	 * checks first that the change does not exceed the maximum ({@link #isExceededBy}).
 	 *
 	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the change is missing, or if
-	 * this quantity does not cover it, since there cannot be less than zero units
+	 * more units leave than it has, since there cannot be less than zero units
 	 */
 	public Quantity apply(QuantityChange change) {
 		Validations.requireNonNull(ValueUtils.of(CHANGE, change));
 		return new Quantity(Math.addExact(value(), change.value()));
-	}
-
-	/**
-	 * This quantity without the units reserved, which are never more than it has.
-	 *
-	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if there are more units reserved
-	 */
-	public Quantity without(ReservedQuantity reserved) {
-		return new Quantity(value() - reserved.value());
 	}
 
 	@Override

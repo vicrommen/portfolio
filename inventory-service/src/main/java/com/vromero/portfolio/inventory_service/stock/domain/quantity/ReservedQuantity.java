@@ -41,6 +41,14 @@ public final class ReservedQuantity extends Value<Integer> {
 		}
 	}
 
+	/**
+	 * The units reserved once those of the given exit are reserved too. The caller checks first that they are
+	 * available, so the result is never more than the units in stock.
+	 */
+	public ReservedQuantity reserve(QuantityChange exit) {
+		return new ReservedQuantity(Math.subtractExact(value(), exit.value()));
+	}
+
 	@Override
 	protected void validate() {
 		Validations.requireNonNull(this);

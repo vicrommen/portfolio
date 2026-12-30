@@ -31,6 +31,11 @@ public final class StockMovementMother {
 		return withChange(withProductId(random(), stock.id()), change);
 	}
 
+	/** A pending movement of the given units of the product of the given stock, which would leave it. */
+	public static StockMovement pendingExitOf(Stock stock, int units) {
+		return withStatus(of(stock, QuantityChangeMother.exitOf(units)), StockMovementStatus.PENDING);
+	}
+
 	public static StockMovement withId(StockMovement movement, StockMovementId id) {
 		return new StockMovement(id, movement.productId(), movement.change(), movement.status(),
 				movement.createdAt());

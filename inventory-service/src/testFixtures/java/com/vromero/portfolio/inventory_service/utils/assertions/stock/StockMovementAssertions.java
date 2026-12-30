@@ -1,12 +1,16 @@
 package com.vromero.portfolio.inventory_service.utils.assertions.stock;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementStatusNotAllowedException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementId;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
@@ -25,10 +29,21 @@ public final class StockMovementAssertions {
 	/** The movement has the given parts and was created at the given moment, already confirmed. */
 	public static void assertCreatedAsConfirmed(StockMovementId id, ProductId productId, QuantityChange change, Instant now,
 			StockMovement actual) {
+		assertCreated(id, productId, change, StockMovementStatus.CONFIRMED, now, actual);
+	}
+
+	/** The movement has the given parts and was created at the given moment, waiting for a confirmation. */
+	public static void assertCreatedAsPending(StockMovementId id, ProductId productId, QuantityChange change,
+			Instant now, StockMovement actual) {
+		assertCreated(id, productId, change, StockMovementStatus.PENDING, now, actual);
+	}
+
+	private static void assertCreated(StockMovementId id, ProductId productId, QuantityChange change,
+			StockMovementStatus status, Instant now, StockMovement actual) {
 		assertThat(actual.id()).isEqualTo(id);
 		assertThat(actual.productId()).isEqualTo(productId);
 		assertThat(actual.change()).isEqualTo(change);
-		assertThat(actual.status()).isEqualTo(StockMovementStatus.CONFIRMED);
+		assertThat(actual.status()).isEqualTo(status);
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 	}
 
@@ -52,6 +67,33 @@ public final class StockMovementAssertions {
 
 	public static void assertAnotherMovement(StockMovement unexpected, StockMovement actual) {
 		ValueObjectAssertions.assertNotEquals(unexpected, actual);
+	}
+
+	/** The movement is rejected because its units enter, and only an exit is allowed. */
+	public static void assertRejectedAsNotAnExit(StockMovement movement, ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOfSatisfying(MovementNotAnExitException.class,
+						exception -> assertThat(exception.code()).isEqualTo(MovementNotAnExitException.CODE))
+				.hasMessage("movement must have a negative change, but was " + movement.change());
+	}
+
+	/** The movement is rejected because it is of a product other than the given one. */
+	public static void assertRejectedAsOfAnotherProduct(ProductId stockProductId, StockMovement movement,
+			ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOfSatisfying(MovementOfAnotherProductException.class,
+						exception -> assertThat(exception.code()).isEqualTo(MovementOfAnotherProductException.CODE))
+				.hasMessage("movement of product " + movement.productId() + " cannot be applied to the stock of product "
+						+ stockProductId);
+	}
+
+	/** The movement is rejected because it is not in the required status. */
+	public static void assertRejectedAsNotInStatus(StockMovementStatus required, StockMovement movement,
+			ThrowingCallable operation) {
+		assertThatThrownBy(operation).isInstanceOfSatisfying(MovementStatusNotAllowedException.class, exception -> {
+			assertThat(exception.code()).isEqualTo(MovementStatusNotAllowedException.CODE);
+			assertThat(exception.status()).isEqualTo(movement.status());
+		}).hasMessage("movement must be in status " + required + ", but was " + movement.status());
 	}
 
 	public static void assertRejectedAsMissing(String field, ThrowingCallable creation) {

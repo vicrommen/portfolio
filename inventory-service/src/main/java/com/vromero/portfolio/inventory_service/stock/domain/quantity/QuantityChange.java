@@ -24,6 +24,11 @@ public final class QuantityChange extends Value<Integer> {
 		return ValueUtils.ofNullable(value, QuantityChange::new);
 	}
 
+	/** Whether the units leave the stock. */
+	public boolean isExit() {
+		return value() < 0;
+	}
+
 	@Override
 	protected void validate() {
 		Validations.requireNonNull(this);

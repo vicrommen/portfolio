@@ -9,11 +9,14 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockReserved;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementStatusNotAllowedException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.AvailableQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.ReservedQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
@@ -40,7 +43,7 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * <li>The units reserved are not more than the units in stock, as validated by {@link ReservedQuantity}.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
  * <li>The version is {@code null} until the stock is stored. The stock carries it without comparing
- * or incrementing it: new stocks have none, {@link #adjust} keeps it, and the persistence adapters set
+ * or incrementing it: new stocks have none, {@link #adjust} and {@link #reserve} keep it, and the persistence adapters set
  * the stored one (ADR-0036).</li>
  * </ul>
  * Stocks are equal by identity: two instances with the same id are the same stock, whatever their
@@ -121,8 +124,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	}
 
 	/** The units that can be taken from the stock: those it has without the reserved ones. */
-	public Quantity available() {
-		return quantity.without(reserved);
+	public AvailableQuantity available() {
+		return AvailableQuantity.of(quantity, reserved);
 	}
 
 	/**
@@ -144,15 +147,9 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	 */
 	public Result<Stock, StockEvent> adjust(StockMovement movement) {
 		requireNonNull(ValueUtils.of(MOVEMENT, movement));
-		if (!id.equals(movement.productId())) {
-			throw new MovementOfAnotherProductException(id, movement.productId());
-		}
-		if (movement.status() != StockMovementStatus.CONFIRMED) {
-			throw MovementStatusNotAllowedException.toAdjust(movement.status());
-		}
-		if (!available().covers(movement.change())) {
-			throw new InsufficientStockException(id, available(), movement.change());
-		}
+		movement.validateOfProduct(id);
+		movement.validateStatus(StockMovementStatus.CONFIRMED);
+		validateAvailable(movement);
 		if (quantity.isExceededBy(movement.change())) {
 			throw new StockQuantityLimitExceededException(id, quantity, movement.change());
 		}
@@ -160,6 +157,36 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 		Stock adjusted = with(stock -> stock.quantity(adjustedQuantity)
 				.updatedAt(UpdatedAt.of(movement.createdAt())));
 		return Result.changed(adjusted, StockAdjusted.of(adjusted, movement));
+	}
+
+	/**
+	 * Reserves the units of the given pending movement: they stay in stock, but are no longer available, until
+	 * the movement is confirmed or cancelled. Updates the stock at the moment of the movement and emits
+	 * {@link StockReserved}. The caller stores the movement together with the stock.
+	 * <p>
+	 * Not idempotent, like {@link #adjust}: the caller has to check by its id that the movement is new.
+	 *
+	 * @throws MovementOfAnotherProductException if the movement is of another product
+	 * @throws MovementStatusNotAllowedException if the movement is not pending
+	 * @throws MovementNotAnExitException if the units of the movement enter: only those that leave are reserved
+	 * @throws InsufficientStockException if the movement has more units than the stock has available
+	 */
+	public Result<Stock, StockEvent> reserve(StockMovement movement) {
+		requireNonNull(ValueUtils.of(MOVEMENT, movement));
+		movement.validateOfProduct(id);
+		movement.validateStatus(StockMovementStatus.PENDING);
+		movement.validateIsExit();
+		validateAvailable(movement);
+		ReservedQuantity newReserved = reserved.reserve(movement.change());
+		Stock updated = with(stock -> stock.reserved(newReserved)
+				.updatedAt(UpdatedAt.of(movement.createdAt())));
+		return Result.changed(updated, StockReserved.of(updated, movement));
+	}
+
+	private void validateAvailable(StockMovement movement) {
+		if (!available().covers(movement.change())) {
+			throw new InsufficientStockException(id, available(), movement.change());
+		}
 	}
 
 	@Override
