@@ -56,7 +56,7 @@ spring:
 -- V20261218_1040__create_outbox_events.sql, merged into main but not released to production
 CREATE TABLE outbox_events (...);
 
-CREATE PUBLICATION outbox_events_publication FOR TABLE outbox_events;   -- added to the same migration
+CREATE PUBLICATION outbox_publication FOR TABLE outbox_events;   -- added to the same migration
 ```
 
 ### Bad: Editing a migration that has already been released
@@ -73,7 +73,7 @@ CREATE TABLE orders (
 
 - [order-service/src/main/resources/db/migration/V20261206_1340__create_orders.sql](../../../../order-service/src/main/resources/db/migration/V20261206_1340__create_orders.sql): the first migration of a microservice.
 - [order-service/src/main/resources/application.yaml](../../../../order-service/src/main/resources/application.yaml): `ddl-auto: validate`.
-- [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql](../../../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql): a migration completed with its publication before being released.
+- [shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/V20261218_1040__create_outbox_events.sql](../../../../shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/V20261218_1040__create_outbox_events.sql): a migration completed with its publication before being released.
 
 ## Related ADRs
 

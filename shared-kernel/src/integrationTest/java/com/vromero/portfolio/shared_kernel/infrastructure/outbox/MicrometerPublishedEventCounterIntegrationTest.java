@@ -19,7 +19,7 @@ import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import com.vromero.portfolio.shared_kernel.AbstractIntegrationTest;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.id.Uuid;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventMapper;
@@ -61,7 +61,7 @@ class MicrometerPublishedEventCounterIntegrationTest extends AbstractIntegration
 	}
 
 	@Autowired
-	private OutboxPublisher outboxPublisher;
+	private EventPublisher eventPublisher;
 
 	@Autowired
 	private MeterRegistry meterRegistry;
@@ -75,7 +75,7 @@ class MicrometerPublishedEventCounterIntegrationTest extends AbstractIntegration
 		double before = counted();
 
 		// When an event of that type is published in a transaction that is committed
-		transaction.executeWithoutResult(status -> outboxPublisher.publish(new SampleRenamed(Uuid.generate(), now())));
+		transaction.executeWithoutResult(status -> eventPublisher.publish(new SampleRenamed(Uuid.generate(), now())));
 
 		// Then it is counted once, by the name of the domain event
 		assertThat(counted()).isEqualTo(before + 1);
@@ -88,7 +88,7 @@ class MicrometerPublishedEventCounterIntegrationTest extends AbstractIntegration
 
 		// When an event of that type is published in a transaction that is rolled back
 		transaction.executeWithoutResult(status -> {
-			outboxPublisher.publish(new SampleRenamed(Uuid.generate(), now()));
+			eventPublisher.publish(new SampleRenamed(Uuid.generate(), now()));
 			status.setRollbackOnly();
 		});
 

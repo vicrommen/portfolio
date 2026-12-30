@@ -149,7 +149,7 @@ Every use case has an exhaustive end-to-end test that calls the running service 
 3. Forget to publish the event of a use case:
 
    ```bash
-   sed -i 's/result.event().ifPresent(outboxPublisher::publish);/\/\/ &/' src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java
+   sed -i 's/result.event().ifPresent(eventPublisher::publish);/\/\/ &/' src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java
    ./gradlew endToEndTest --tests '*ChangeShippingAddressEndToEndTest'
    git checkout -- src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java
    ```

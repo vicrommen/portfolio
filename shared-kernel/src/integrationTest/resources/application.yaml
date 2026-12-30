@@ -6,7 +6,7 @@ spring:
       ddl-auto: validate
     open-in-view: false
   flyway:
-    locations: classpath:db/shared-kernel/outbox,classpath:db/shared-kernel/inbox
+    locations: classpath:db/shared-kernel/outbox-events,classpath:db/shared-kernel/inbox
 
 # Telemetry is recorded but never sent, as in a microservice whose environment sets no Collector.
 management:

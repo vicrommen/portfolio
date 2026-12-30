@@ -18,7 +18,7 @@ Several microservices need the same domain building blocks, such as identifiers 
 - It is a standalone Gradle project (`java-library`) consumed by each microservice through a Gradle composite build (`includeBuild '../shared-kernel'` in the microservice's `settings.gradle`), declared in the version catalog as `com.vromero.portfolio:shared-kernel`. No artifact is published.
 - Changes to the shared kernel must keep it small and stable, since they affect every microservice.
 - Its production code has no third-party dependencies, so it imposes no library or version on any microservice. The Spring Boot configuration it shares is defined in [ADR-0057](0057-shared-spring-boot-configuration.md), and the versions of the libraries it exposes in [ADR-0058](0058-shared-kernel-library-versions.md).
-- Adapters that every microservice would write in the same way, together with their tables, live in features of their own that a microservice requires only when it needs them (for example, the `outbox` feature, [ADR-0080](../infrastructure/database/0080-outbox-table.md), with its migration, [ADR-0079](../infrastructure/database/0079-shared-kernel-migrations.md)). They are tested in the integration suite of the shared kernel, against their real infrastructure.
+- Adapters that every microservice would write in the same way, together with their tables, live in features of their own that a microservice requires only when it needs them (for example, the `outbox-events` feature, [ADR-0080](../infrastructure/database/0080-outbox-table.md), with its migration, [ADR-0079](../infrastructure/database/0079-shared-kernel-migrations.md)). They are tested in the integration suite of the shared kernel, against their real infrastructure.
 
 ## Consequences
 

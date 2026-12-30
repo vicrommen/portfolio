@@ -14,7 +14,7 @@ import io.micrometer.core.instrument.MeterRegistry;
  */
 @AutoConfiguration(afterName = "org.springframework.boot.micrometer.metrics.autoconfigure.CompositeMeterRegistryAutoConfiguration")
 @ConditionalOnClass(name = "io.micrometer.core.instrument.MeterRegistry")
-public class OutboxObserversAutoConfiguration {
+public class EventPublisherObserversAutoConfiguration {
 
 	@Bean
 	@ConditionalOnMissingBean

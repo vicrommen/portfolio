@@ -18,13 +18,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import com.vromero.portfolio.shared_kernel.AbstractIntegrationTest;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.id.Uuid;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventMapper;
 
-@Import(ObservedOutboxPublisherIntegrationTest.Observers.class)
-class ObservedOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
+@Import(ObservedEventPublisherIntegrationTest.Observers.class)
+class ObservedEventPublisherIntegrationTest extends AbstractIntegrationTest {
 
 	/** An event of a sample aggregate, with a mapper. */
 	record SampleCreated(UUID sampleId, Instant occurredAt) implements DomainEvent {
@@ -64,7 +64,7 @@ class ObservedOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	/** Keeps the events it is notified of. */
-	static class RecordingObserver implements OutboxPublisherObserver {
+	static class RecordingObserver implements EventPublisherObserver {
 
 		private final List<DomainEvent> published = new CopyOnWriteArrayList<>();
 
@@ -76,7 +76,7 @@ class ObservedOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Autowired
-	private OutboxPublisher outboxPublisher;
+	private EventPublisher eventPublisher;
 
 	@Autowired
 	private RecordingObserver observer;
@@ -90,7 +90,7 @@ class ObservedOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 		SampleCreated event = new SampleCreated(Uuid.generate(), now());
 
 		// When it is published in a transaction
-		transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+		transaction.executeWithoutResult(status -> eventPublisher.publish(event));
 
 		// Then the observers of the outbox are notified of it
 		assertThat(observer.published).contains(event);
@@ -103,7 +103,7 @@ class ObservedOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When it is published in a transaction
 		// Then it is rejected, and the observers are not notified of it
-		assertThatThrownBy(() -> transaction.executeWithoutResult(status -> outboxPublisher.publish(event)))
+		assertThatThrownBy(() -> transaction.executeWithoutResult(status -> eventPublisher.publish(event)))
 				.isInstanceOf(IllegalStateException.class);
 		assertThat(observer.published).doesNotContain(event);
 	}

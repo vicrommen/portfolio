@@ -30,7 +30,7 @@ repositories {
 sourceSets {
 	architectureFixtures
 	spring
-	outbox
+	outboxEvents
 	inbox
 	resilience
 }
@@ -42,8 +42,8 @@ java {
 	registerFeature('spring') {
 		usingSourceSet(sourceSets.spring)
 	}
-	registerFeature('outbox') {
-		usingSourceSet(sourceSets.outbox)
+	registerFeature('outboxEvents') {
+		usingSourceSet(sourceSets.outboxEvents)
 	}
 	registerFeature('inbox') {
 		usingSourceSet(sourceSets.inbox)
@@ -86,7 +86,7 @@ dependencies {
 	// results are outbox entities. Spring Data JPA compile only: the microservices with an outbox have it.
 	testFixturesApi(project()) {
 		capabilities {
-			requireFeature('outbox')
+			requireFeature('outbox-events')
 		}
 	}
 	testFixturesCompileOnly libs.spring.data.jpa
@@ -131,20 +131,20 @@ dependencies {
 	springCompileOnly libs.micrometer.core
 
 	// Registers the package of the outbox entity for JPA.
-	outboxImplementation libs.spring.boot.autoconfigure
+	outboxEventsImplementation libs.spring.boot.autoconfigure
 	// The mappers translate the domain events.
-	outboxApi project()
+	outboxEventsApi project()
 	// The outbox entity. Compile only: the microservices that require the feature already have JPA.
-	outboxCompileOnly libs.jakarta.persistence.api
-	outboxCompileOnly libs.hibernate.core
+	outboxEventsCompileOnly libs.jakarta.persistence.api
+	outboxEventsCompileOnly libs.hibernate.core
 	// The publisher stores the rows with Spring Data JPA, in the transaction of the caller.
-	outboxCompileOnly libs.spring.data.jpa
-	outboxCompileOnly libs.spring.tx
+	outboxEventsCompileOnly libs.spring.data.jpa
+	outboxEventsCompileOnly libs.spring.tx
 	// The trace context of each event, from the current span. Compile only: used only in the microservices that
 	// have the OpenTelemetry API, such as those with the OpenTelemetry starter of Spring Boot.
-	outboxCompileOnly libs.opentelemetry.api
+	outboxEventsCompileOnly libs.opentelemetry.api
 	// The events counted by an observer. Compile only: used only in the microservices that have Micrometer.
-	outboxCompileOnly libs.micrometer.core
+	outboxEventsCompileOnly libs.micrometer.core
 
 	// The types of the messages.
 	inboxApi project()
@@ -212,7 +212,7 @@ testing {
 				implementation project()
 				implementation(project()) {
 					capabilities {
-						requireFeature('outbox')
+						requireFeature('outbox-events')
 					}
 				}
 				implementation(project()) {
@@ -274,12 +274,12 @@ testing {
 
 // The architecture suite also analyzes the compiled unit and integration tests, to enforce the test naming
 // conventions (ADR-0024).
-// The spring, outbox, inbox and resilience features are analyzed too, so the hexagonal rules apply to them.
+// The spring, outboxEvents, inbox and resilience features are analyzed too, so the hexagonal rules apply to them.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
 	architectureTestRuntimeOnly sourceSets.integrationTest.output
 	architectureTestRuntimeOnly sourceSets.spring.output
-	architectureTestRuntimeOnly sourceSets.outbox.output
+	architectureTestRuntimeOnly sourceSets.outboxEvents.output
 	architectureTestRuntimeOnly sourceSets.inbox.output
 	architectureTestRuntimeOnly sourceSets.resilience.output
 }

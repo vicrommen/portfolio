@@ -29,7 +29,7 @@ dependencies {
 	// Transactional outbox: the migration of its table, added to the Flyway locations
 	implementation(libs.shared.kernel) {
 		capabilities {
-			requireFeature('outbox')
+			requireFeature('outbox-events')
 		}
 	}
 	// The security context and the trace, kept in the threads of Resilience4j (ADR-0124)

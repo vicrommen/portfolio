@@ -15,7 +15,7 @@ import com.vromero.portfolio.catalog_service.product.domain.detail.Description;
 import com.vromero.portfolio.catalog_service.product.domain.detail.ProductName;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductEvent;
 import com.vromero.portfolio.catalog_service.product.domain.price.Price;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
 /**
@@ -36,12 +36,12 @@ public class CreateProduct {
 	private static final Logger log = LoggerFactory.getLogger(CreateProduct.class);
 
 	private final ProductRepository productRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
-	public CreateProduct(ProductRepository productRepository, OutboxPublisher outboxPublisher, Clock clock) {
+	public CreateProduct(ProductRepository productRepository, EventPublisher eventPublisher, Clock clock) {
 		this.productRepository = productRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -62,7 +62,7 @@ public class CreateProduct {
 				clock);
 
 		Product saved = productRepository.save(result.value());
-		result.event().ifPresent(outboxPublisher::publish);
+		result.event().ifPresent(eventPublisher::publish);
 		log.info("Product {} created, in version {}", saved.id(), saved.version());
 		return saved;
 	}

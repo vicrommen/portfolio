@@ -15,7 +15,7 @@ spring:
     out-of-order: false
     # The migrations of the service and those of the outbox and inbox tables of the shared kernel, which
     # share the same history.
-    locations: classpath:db/migration,classpath:db/shared-kernel/outbox,classpath:db/shared-kernel/inbox
+    locations: classpath:db/migration,classpath:db/shared-kernel/outbox-events,classpath:db/shared-kernel/inbox
   # Events of other services. The brokers are set by each environment.
   kafka:
     consumer:

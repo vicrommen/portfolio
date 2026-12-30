@@ -50,8 +50,8 @@ A trace follows a request through every service it reaches. A client that sends 
 ### Where it is used
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/observability/micrometer/UseCaseObservationAspect.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/observability/micrometer/UseCaseObservationAspect.java): the span of each use case.
-- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/W3cTraceContextSource.java](../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/W3cTraceContextSource.java): the trace context of the current span, stored with each event.
-- [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261222_0714__add_trace_context_to_outbox_events.sql](../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261222_0714__add_trace_context_to_outbox_events.sql): the columns `trace_parent` and `trace_state` of the outbox.
+- [shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/W3cTraceContextSource.java](../../shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/W3cTraceContextSource.java): the trace context of the current span, stored with each event.
+- [shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/V20261222_0714__add_trace_context_to_outbox_events.sql](../../shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/V20261222_0714__add_trace_context_to_outbox_events.sql): the columns `trace_parent` and `trace_state` of the outbox.
 - [order-service/debezium/order-service-outbox.json](../../order-service/debezium/order-service-outbox.json): the columns sent as the headers `traceparent` and `tracestate`.
 - [inventory-service/src/main/resources/application.yaml](../../inventory-service/src/main/resources/application.yaml): the listeners observed, which continue the trace of each event.
 
@@ -111,7 +111,7 @@ A trace follows a request through every service it reaches. A client that sends 
 
    ```bash
    cd shared-kernel
-   ./gradlew integrationTest --tests '*PostgreSqlOutboxPublisherIntegrationTest'
+   ./gradlew integrationTest --tests '*PostgreSqlEventPublisherIntegrationTest'
    ```
 
    Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/integrationTest/index.html` lists `storesTheTraceContextOfTheSpanThatPublishesIt`, `storesNoTraceStateWhenTheTraceHasNoVendorData` and `storesNoTraceContextOutsideATrace`, among the other tests of the publisher.
@@ -127,7 +127,7 @@ Every use case has a timer, with its outcome, and every event published through 
 - [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/application/metrics/Metrics.java](../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/application/metrics/Metrics.java): the port of the business metrics, in the application layer.
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/observability/micrometer/MicrometerMetrics.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/observability/micrometer/MicrometerMetrics.java): its Micrometer adapter, which waits for the commit.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrderMetrics.java](../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrderMetrics.java): the metrics that placing an order records.
-- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/](../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox): the decorator of the outbox publisher that notifies its observers, and the observer that counts the events.
+- [shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/](../../shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox): the decorator of the outbox publisher that notifies its observers, and the observer that counts the events.
 
 ### How it is used
 
@@ -163,7 +163,7 @@ Every use case has a timer, with its outcome, and every event published through 
    ```bash
    cd shared-kernel
    ./gradlew test --tests '*UseCaseObservationAspectTest' --tests '*MicrometerMetricsTest' \
-     integrationTest --tests '*ObservedOutboxPublisherIntegrationTest' --tests '*MicrometerPublishedEventCounterIntegrationTest'
+     integrationTest --tests '*ObservedEventPublisherIntegrationTest' --tests '*MicrometerPublishedEventCounterIntegrationTest'
    cd ../order-service
    ./gradlew test --tests '*PlaceOrderMetricsTest'
    ```

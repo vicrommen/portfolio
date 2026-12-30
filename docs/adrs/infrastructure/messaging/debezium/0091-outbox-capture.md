@@ -29,7 +29,7 @@ Debezium publishes the outbox of each microservice by reading the write-ahead lo
 
 ```json
 "slot.name": "order_service_outbox",
-"publication.name": "outbox_events_publication",
+"publication.name": "outbox_publication",
 "publication.autocreate.mode": "disabled",
 "table.include.list": "public.outbox_events",
 "snapshot.mode": "when_needed",

@@ -17,7 +17,7 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
  * that is rolled back, which are never published, are not counted. The publisher always runs in a
  * transaction, so there is always one to wait for.
  */
-class MicrometerPublishedEventCounter implements OutboxPublisherObserver {
+class MicrometerPublishedEventCounter implements EventPublisherObserver {
 
 	static final String NAME = "outbox.events";
 

@@ -9,14 +9,14 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 
 /**
- * PostgreSQL (JPA) adapter of the {@link OutboxPublisher} port: translates each domain event with the
+ * PostgreSQL (JPA) adapter of the {@link EventPublisher} port: translates each domain event with the
  * {@link OutboxEventMapper} of its type and stores it in the {@code outbox_events} table, with the trace
  * context of the use case that publishes it.
  */
-class PostgreSqlOutboxPublisher implements OutboxPublisher {
+class PostgreSqlEventPublisher implements EventPublisher {
 
 	/** Collects the mappers by the type of event they translate, rejecting two mappers of the same type. */
 	private static final Collector<OutboxEventMapper<?>, ?, Map<Class<?>, OutboxEventMapper<?>>> BY_EVENT_TYPE =
@@ -32,7 +32,7 @@ class PostgreSqlOutboxPublisher implements OutboxPublisher {
 	/**
 	 * @throws IllegalStateException if two mappers translate the same type of event
 	 */
-	PostgreSqlOutboxPublisher(List<OutboxEventMapper<?>> mappers, OutboxEventJpaRepository outboxEventJpaRepository,
+	PostgreSqlEventPublisher(List<OutboxEventMapper<?>> mappers, OutboxEventJpaRepository outboxEventJpaRepository,
 			TraceContextSource traceContextSource) {
 		this.mappersByEventType = mappers.stream().collect(BY_EVENT_TYPE);
 		this.outboxEventJpaRepository = outboxEventJpaRepository;

@@ -29,7 +29,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMoveme
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.list.Lists;
 
@@ -67,17 +67,17 @@ public class AdjustStocks {
 	private final StockRepository stockRepository;
 	private final StockMovementQueryRepository stockMovementQueryRepository;
 	private final StockMovementRepository stockMovementRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
 	public AdjustStocks(StockQueryRepository stockQueryRepository, StockRepository stockRepository,
 			StockMovementQueryRepository stockMovementQueryRepository,
-			StockMovementRepository stockMovementRepository, OutboxPublisher outboxPublisher, Clock clock) {
+			StockMovementRepository stockMovementRepository, EventPublisher eventPublisher, Clock clock) {
 		this.stockQueryRepository = stockQueryRepository;
 		this.stockRepository = stockRepository;
 		this.stockMovementQueryRepository = stockMovementQueryRepository;
 		this.stockMovementRepository = stockMovementRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -147,7 +147,7 @@ public class AdjustStocks {
 
 		Stock saved = stockRepository.save(result.value());
 		stockMovementRepository.save(movement);
-		result.event().ifPresent(outboxPublisher::publish);
+		result.event().ifPresent(eventPublisher::publish);
 		log.info("Stock of product {} adjusted by {} in movement {}, in version {}", saved.id(), movement.change(),
 				movement.id(), saved.version());
 		return saved;

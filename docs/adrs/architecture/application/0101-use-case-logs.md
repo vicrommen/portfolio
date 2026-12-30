@@ -31,7 +31,7 @@ Whoever supports the microservice needs to know what each use case did with an a
 
 ```java
 Order saved = orderRepository.save(result.value());
-result.event().ifPresent(outboxPublisher::publish);
+result.event().ifPresent(eventPublisher::publish);
 log.info("Shipping address of order {} changed, in version {}", saved.id(), saved.version());
 ```
 

@@ -20,7 +20,7 @@ import com.vromero.portfolio.shared_kernel.application.inbox.Inbox;
 import com.vromero.portfolio.shared_kernel.application.inbox.MessageType;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
 /**
@@ -45,15 +45,15 @@ public class RenameStockOnProductNameUpdated {
 	private final Inbox inbox;
 	private final StockQueryRepository stockQueryRepository;
 	private final StockRepository stockRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
 	public RenameStockOnProductNameUpdated(Inbox inbox, StockQueryRepository stockQueryRepository,
-			StockRepository stockRepository, OutboxPublisher outboxPublisher, Clock clock) {
+			StockRepository stockRepository, EventPublisher eventPublisher, Clock clock) {
 		this.inbox = inbox;
 		this.stockQueryRepository = stockQueryRepository;
 		this.stockRepository = stockRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -81,7 +81,7 @@ public class RenameStockOnProductNameUpdated {
 		}
 
 		Stock saved = stockRepository.save(result.value());
-		result.event().ifPresent(outboxPublisher::publish);
+		result.event().ifPresent(eventPublisher::publish);
 		log.info("Stock of product {} renamed, in version {}", id, saved.version());
 		return saved;
 	}

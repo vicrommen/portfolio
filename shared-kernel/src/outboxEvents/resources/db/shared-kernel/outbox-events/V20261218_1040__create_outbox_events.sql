@@ -29,4 +29,4 @@ CREATE TABLE outbox_events (
     occurred_at    TIMESTAMPTZ  NOT NULL
 );
 
-CREATE PUBLICATION outbox_events_publication FOR TABLE outbox_events;
+CREATE PUBLICATION outbox_publication FOR TABLE outbox_events;

@@ -10,7 +10,7 @@ A microservice registers the messages it has processed in an inbox, in the same 
 
 ## Decision
 
-- The inbox lives in the `inbox` feature of the shared kernel (`src/inbox`), published as its own variant like the `outbox` feature ([ADR-0080](0080-outbox-table.md)). A microservice that processes messages requires the feature and includes its migration, `classpath:db/shared-kernel/inbox` ([ADR-0079](0079-shared-kernel-migrations.md)).
+- The inbox lives in the `inbox` feature of the shared kernel (`src/inbox`), published as its own variant like the `outbox-events` feature ([ADR-0080](0080-outbox-table.md)). A microservice that processes messages requires the feature and includes its migration, `classpath:db/shared-kernel/inbox` ([ADR-0079](0079-shared-kernel-migrations.md)).
 - The table is `inbox_messages`: `id` (UUID), `type` (the name of the constant of `MessageType`) and `processed_at`. Its primary key is `(id, type)`. Rows are only inserted, never updated or deleted: no version, no other index.
 - The adapter stores each message with a single `INSERT ... ON CONFLICT DO NOTHING`, a native query ([ADR-0038](0038-native-queries.md)). No row inserted means that the message was already processed.
 - `processed_at` is read from the `Clock` of the microservice ([ADR-0032](../../architecture/0032-time-in-the-domain.md)), never from the database.

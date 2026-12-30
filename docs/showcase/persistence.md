@@ -54,7 +54,7 @@ The database schema is created and changed only by versioned Flyway migrations, 
 
 - [order-service/src/main/resources/db/migration/](../../order-service/src/main/resources/db/migration): migrations.
 - [catalog-service/src/main/resources/db/migration/V20261227_0953__create_products.sql](../../catalog-service/src/main/resources/db/migration/V20261227_0953__create_products.sql): the indexes of the searches of products by name, description, price and status.
-- [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/](../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox): a migration of the shared kernel, for the table of the [transactional outbox](distributed-systems.md#transactional-outbox).
+- [shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/](../../shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events): a migration of the shared kernel, for the table of the [transactional outbox](distributed-systems.md#transactional-outbox).
 - [order-service/src/main/resources/application.yaml](../../order-service/src/main/resources/application.yaml): the locations of the migrations, `ddl-auto: validate` and `out-of-order: false`.
 
 ### How it is used

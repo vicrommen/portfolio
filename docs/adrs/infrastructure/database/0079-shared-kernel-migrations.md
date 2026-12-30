@@ -10,7 +10,7 @@ Some tables are the same in every microservice that needs them, such as the outb
 
 ## Decision
 
-- A feature of the shared kernel that needs a table ships its migrations in its resources, in `db/shared-kernel/<feature>/` (for example, `db/shared-kernel/outbox/`), never in `db/migration`.
+- A feature of the shared kernel that needs a table ships its migrations in its resources, in `db/shared-kernel/<feature>/` (for example, `db/shared-kernel/outbox-events/`), never in `db/migration`.
 - A microservice that uses the feature adds that folder to its Flyway locations, next to its own migrations. Setting the locations replaces the default, so `classpath:db/migration` is listed too.
 - The migrations of the shared kernel are applied to the database of each microservice and recorded in its own history (`flyway_schema_history`), in version order with its own migrations.
 - They follow the naming of [ADR-0034](0034-migration-naming.md). Before merging a migration of the shared kernel, it is renamed with the current time if any microservice already has a more recent one, so that it is never older than the last migration applied by a microservice.
@@ -28,17 +28,17 @@ Some tables are the same in every microservice that needs them, such as the outb
 ```yaml
 spring:
   flyway:
-    locations: classpath:db/migration,classpath:db/shared-kernel/outbox
+    locations: classpath:db/migration,classpath:db/shared-kernel/outbox-events
 ```
 
 ```text
-shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql
+shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/V20261218_1040__create_outbox_events.sql
 ```
 
 ### Bad: A migration of the shared kernel in the default folder
 
 ```text
-shared-kernel/src/outbox/resources/db/migration/V20261218_1040__create_outbox_events.sql
+shared-kernel/src/outboxEvents/resources/db/migration/V20261218_1040__create_outbox_events.sql
 # applied to every microservice that has the jar, whether it uses the outbox or not
 ```
 
@@ -47,12 +47,12 @@ shared-kernel/src/outbox/resources/db/migration/V20261218_1040__create_outbox_ev
 ```yaml
 spring:
   flyway:
-    locations: classpath:db/shared-kernel/outbox   # the migrations of the microservice are no longer applied
+    locations: classpath:db/shared-kernel/outbox-events   # the migrations of the microservice are no longer applied
 ```
 
 ## Real world examples
 
-- [shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql](../../../../shared-kernel/src/outbox/resources/db/shared-kernel/outbox/V20261218_1040__create_outbox_events.sql): a migration of a feature of the shared kernel.
+- [shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/V20261218_1040__create_outbox_events.sql](../../../../shared-kernel/src/outboxEvents/resources/db/shared-kernel/outbox-events/V20261218_1040__create_outbox_events.sql): a migration of a feature of the shared kernel.
 - [order-service/src/main/resources/application.yaml](../../../../order-service/src/main/resources/application.yaml): a microservice that includes it.
 
 ## Related ADRs

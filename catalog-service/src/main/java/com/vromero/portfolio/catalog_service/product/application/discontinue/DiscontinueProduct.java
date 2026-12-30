@@ -14,7 +14,7 @@ import com.vromero.portfolio.catalog_service.product.domain.ProductNotFoundExcep
 import com.vromero.portfolio.catalog_service.product.domain.ProductQueryRepository;
 import com.vromero.portfolio.catalog_service.product.domain.ProductRepository;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductEvent;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
@@ -36,14 +36,14 @@ public class DiscontinueProduct {
 
 	private final ProductQueryRepository productQueryRepository;
 	private final ProductRepository productRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
 	public DiscontinueProduct(ProductQueryRepository productQueryRepository, ProductRepository productRepository,
-			OutboxPublisher outboxPublisher, Clock clock) {
+			EventPublisher eventPublisher, Clock clock) {
 		this.productQueryRepository = productQueryRepository;
 		this.productRepository = productRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -69,7 +69,7 @@ public class DiscontinueProduct {
 			return result.value();
 		}
 		Product saved = productRepository.save(result.value());
-		result.event().ifPresent(outboxPublisher::publish);
+		result.event().ifPresent(eventPublisher::publish);
 		log.info("Product {} discontinued, in version {}", saved.id(), saved.version());
 		return saved;
 	}

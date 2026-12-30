@@ -11,10 +11,10 @@ Other services react to the domain events of a microservice ([ADR-0030](0030-dom
 ## Decision
 
 - Domain events are published through a transactional outbox: the event is stored in a table of the database of the microservice, in the same transaction as the change of the aggregate that emitted it. A separate process (Debezium, reading the write-ahead log) publishes the stored events to the broker afterwards.
-- The domain port is `OutboxPublisher` (shared kernel, `domain/aggregate/`), with a single method, `publish(DomainEvent)`. Application services depend on it like on any other port ([ADR-0044](application/0044-transactional-application-services.md)).
+- The domain port is `EventPublisher` (shared kernel, `domain/aggregate/`), with a single method, `publish(DomainEvent)`. Application services depend on it like on any other port ([ADR-0044](application/0044-transactional-application-services.md)).
 - An application service publishes the event of the `Result` of the aggregate ([ADR-0029](0029-operation-results.md)) right after saving the aggregate, and only when the result changed: an unchanged result is neither saved nor published ([ADR-0031](0031-idempotent-operations.md)).
 - The publisher never opens a transaction of its own (`@Transactional(propagation = MANDATORY)`): publishing outside the transaction of a use case fails instead of storing the event apart from the change.
-- The bean of the port is `ObservedOutboxPublisher` (shared kernel, `outbox` feature, `infrastructure/outbox/`), a decorator of the adapter that stores the events. It publishes each event with the adapter and then notifies every `OutboxPublisherObserver` bean, which reacts to the published events without knowing how they are stored (for example, to count them, [ADR-0080](../infrastructure/database/0080-outbox-table.md)). An event that the adapter rejects is not notified. The decorator is the bean, so it is the one that requires the transaction.
+- The bean of the port is `ObservedEventPublisher` (shared kernel, `outbox-events` feature, `infrastructure/outbox/`), a decorator of the adapter that stores the events. It publishes each event with the adapter and then notifies every `EventPublisherObserver` bean, which reacts to the published events without knowing how they are stored (for example, to count them, [ADR-0080](../infrastructure/database/0080-outbox-table.md)). An event that the adapter rejects is not notified. The decorator is the bean, so it is the one that requires the transaction.
 - An observer never changes what is stored: work that must wait for the transaction, such as a metric, is done once it is committed.
 - Rows of the outbox are never deleted, neither when they are stored nor once they are published. If Debezium loses its position in the write-ahead log, it reads the table again and publishes what it had not published yet, which it could not do with rows that were removed.
 - How the outbox is stored is defined in [ADR-0080](../infrastructure/database/0080-outbox-table.md), and how each event is translated in [ADR-0081](../infrastructure/messaging/0081-outbox-event-mappers.md).
@@ -41,7 +41,7 @@ public Order change(UUID orderId, Long expectedVersion, ...) {
         return result.value();
     }
     Order saved = orderRepository.save(result.value());
-    result.event().ifPresent(outboxPublisher::publish);
+    result.event().ifPresent(eventPublisher::publish);
     return saved;
 }
 ```
@@ -49,7 +49,7 @@ public Order change(UUID orderId, Long expectedVersion, ...) {
 ### Good: An observer of the published events
 
 ```java
-class MicrometerPublishedEventCounter implements OutboxPublisherObserver {
+class MicrometerPublishedEventCounter implements EventPublisherObserver {
 
     @Override
     public void published(DomainEvent event) {
@@ -61,7 +61,7 @@ class MicrometerPublishedEventCounter implements OutboxPublisherObserver {
 ### Bad: The adapter that stores the events also counts them
 
 ```java
-class PostgreSqlOutboxPublisher implements OutboxPublisher {
+class PostgreSqlEventPublisher implements EventPublisher {
 
     public void publish(DomainEvent event) {
         repository.save(toOutboxEvent(event));
@@ -80,7 +80,7 @@ kafkaTemplate.send("orders", event);   // sent even if the transaction is rolled
 ### Bad: The event removed from the outbox once stored
 
 ```java
-outboxPublisher.publish(event);
+eventPublisher.publish(event);
 outboxEventJpaRepository.deleteById(eventId);   // Debezium still reads the insert, but cannot publish it again
 ```
 
@@ -88,17 +88,17 @@ outboxEventJpaRepository.deleteById(eventId);   // Debezium still reads the inse
 
 ```java
 Order saved = orderRepository.save(result.value());
-outboxPublisher.publish(OrderPlaced.of(saved));   // the use case builds the event, and publishes it every time
+eventPublisher.publish(OrderPlaced.of(saved));   // the use case builds the event, and publishes it every time
 ```
 
 ## Real world examples
 
-- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/OutboxPublisher.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/OutboxPublisher.java): the domain port.
+- [shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/EventPublisher.java](../../../shared-kernel/src/main/java/com/vromero/portfolio/shared_kernel/domain/aggregate/EventPublisher.java): the domain port.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrder.java): a use case that always changes its aggregate.
 - [order-service/src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java](../../../order-service/src/main/java/com/vromero/portfolio/order_service/order/application/changeshippingaddress/ChangeShippingAddress.java): a use case that saves and publishes only when the aggregate changed.
-- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlOutboxPublisher.java](../../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlOutboxPublisher.java): the adapter that stores the events.
-- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedOutboxPublisher.java](../../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedOutboxPublisher.java): the decorator, which requires a transaction and notifies the observers.
-- [shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/MicrometerPublishedEventCounter.java](../../../shared-kernel/src/outbox/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/MicrometerPublishedEventCounter.java): an observer, which counts the events once their transaction is committed.
+- [shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlEventPublisher.java](../../../shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/persistence/postgresql/PostgreSqlEventPublisher.java): the adapter that stores the events.
+- [shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedEventPublisher.java](../../../shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedEventPublisher.java): the decorator, which requires a transaction and notifies the observers.
+- [shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/MicrometerPublishedEventCounter.java](../../../shared-kernel/src/outboxEvents/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/MicrometerPublishedEventCounter.java): an observer, which counts the events once their transaction is committed.
 
 ## Related ADRs
 

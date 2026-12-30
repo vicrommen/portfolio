@@ -17,7 +17,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.shared_kernel.application.inbox.Inbox;
 import com.vromero.portfolio.shared_kernel.application.inbox.MessageType;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
 /**
@@ -43,15 +43,15 @@ public class RegisterStockOnProductCreated {
 	private final Inbox inbox;
 	private final StockQueryRepository stockQueryRepository;
 	private final StockRepository stockRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
 	public RegisterStockOnProductCreated(Inbox inbox, StockQueryRepository stockQueryRepository, StockRepository stockRepository,
-			OutboxPublisher outboxPublisher, Clock clock) {
+			EventPublisher eventPublisher, Clock clock) {
 		this.inbox = inbox;
 		this.stockQueryRepository = stockQueryRepository;
 		this.stockRepository = stockRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -80,7 +80,7 @@ public class RegisterStockOnProductCreated {
 			return registerAgain(id, name);
 		}
 
-		result.event().ifPresent(outboxPublisher::publish);
+		result.event().ifPresent(eventPublisher::publish);
 		log.info("Stock of product {} registered, in version {}", id, saved.get().version());
 		return saved.get();
 	}

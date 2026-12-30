@@ -15,7 +15,7 @@ import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.domain.OrderRepository;
 import com.vromero.portfolio.order_service.order.domain.event.OrderEvent;
 import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
@@ -39,14 +39,14 @@ public class RequestOrderCancellation {
 
 	private final OrderQueryRepository orderQueryRepository;
 	private final OrderRepository orderRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
 	public RequestOrderCancellation(OrderQueryRepository orderQueryRepository, OrderRepository orderRepository,
-			OutboxPublisher outboxPublisher, Clock clock) {
+			EventPublisher eventPublisher, Clock clock) {
 		this.orderQueryRepository = orderQueryRepository;
 		this.orderRepository = orderRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -76,7 +76,7 @@ public class RequestOrderCancellation {
 			return result.value();
 		}
 		Order saved = orderRepository.save(result.value());
-		result.event().ifPresent(outboxPublisher::publish);
+		result.event().ifPresent(eventPublisher::publish);
 		log.info("Cancellation of order {} requested, now in status {} with version {}", saved.id(), saved.status(),
 				saved.version());
 		return saved;

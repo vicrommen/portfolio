@@ -29,7 +29,7 @@ dependencies {
 	// Transactional outbox: the migration of its table, added to the Flyway locations
 	implementation(libs.shared.kernel) {
 		capabilities {
-			requireFeature('outbox')
+			requireFeature('outbox-events')
 		}
 	}
 	// Inbox: each event is processed only once. Its migration is added to the Flyway locations too

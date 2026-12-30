@@ -6,7 +6,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.sample.SampleRenamed;
 
 /**
@@ -17,11 +17,11 @@ import com.vromero.portfolio.shared_kernel.sample.SampleRenamed;
 @Service
 public class RenameSample {
 
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
-	public RenameSample(OutboxPublisher outboxPublisher, Clock clock) {
-		this.outboxPublisher = outboxPublisher;
+	public RenameSample(EventPublisher eventPublisher, Clock clock) {
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -31,7 +31,7 @@ public class RenameSample {
 		if (name == null) {
 			throw new IllegalArgumentException("name must not be null");
 		}
-		outboxPublisher.publish(new SampleRenamed(sampleId, clock.instant()));
+		eventPublisher.publish(new SampleRenamed(sampleId, clock.instant()));
 	}
 
 }

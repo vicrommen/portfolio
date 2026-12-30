@@ -19,7 +19,7 @@ import com.vromero.portfolio.catalog_service.product.domain.ProductRepository;
 import com.vromero.portfolio.catalog_service.product.domain.detail.Description;
 import com.vromero.portfolio.catalog_service.product.domain.detail.ProductName;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductEvent;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
@@ -44,14 +44,14 @@ public class UpdateProduct {
 
 	private final ProductQueryRepository productQueryRepository;
 	private final ProductRepository productRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final Clock clock;
 
 	public UpdateProduct(ProductQueryRepository productQueryRepository, ProductRepository productRepository,
-			OutboxPublisher outboxPublisher, Clock clock) {
+			EventPublisher eventPublisher, Clock clock) {
 		this.productQueryRepository = productQueryRepository;
 		this.productRepository = productRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.clock = clock;
 	}
 
@@ -87,7 +87,7 @@ public class UpdateProduct {
 			return result.value();
 		}
 		Product saved = productRepository.save(result.value());
-		result.event().ifPresent(outboxPublisher::publish);
+		result.event().ifPresent(eventPublisher::publish);
 		log.info("Product {} updated in status {}, in version {}", saved.id(), saved.status(), saved.version());
 		return saved;
 	}

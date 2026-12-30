@@ -6,11 +6,11 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 
 /**
- * Decorates the adapter of the {@link OutboxPublisher} port: publishes each event with the adapter, and
- * then notifies the {@link OutboxPublisherObserver}s. The observers do not depend on how the adapter
+ * Decorates the adapter of the {@link EventPublisher} port: publishes each event with the adapter, and
+ * then notifies the {@link EventPublisherObserver}s. The observers do not depend on how the adapter
  * stores the events, and the adapter does not know about them.
  * <p>
  * An event that the adapter rejects is not notified.
@@ -19,12 +19,12 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
  * (ADR-0078): the adapter it creates is not a bean, and its own {@code @Transactional} is not applied.
  * Not {@code final}, so Spring can proxy it.
  */
-public class ObservedOutboxPublisher implements OutboxPublisher {
+public class ObservedEventPublisher implements EventPublisher {
 
-	private final OutboxPublisher adapter;
-	private final List<OutboxPublisherObserver> observers;
+	private final EventPublisher adapter;
+	private final List<EventPublisherObserver> observers;
 
-	public ObservedOutboxPublisher(OutboxPublisher adapter, List<OutboxPublisherObserver> observers) {
+	public ObservedEventPublisher(EventPublisher adapter, List<EventPublisherObserver> observers) {
 		this.adapter = adapter;
 		this.observers = List.copyOf(observers);
 	}

@@ -23,7 +23,7 @@ import com.vromero.portfolio.order_service.order.domain.line.ProductsNotAvailabl
 import com.vromero.portfolio.order_service.order.domain.line.RequestedLines;
 import com.vromero.portfolio.shared_kernel.application.metrics.Metrics;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
 /**
@@ -47,16 +47,16 @@ public class PlaceOrder {
 
 	private final ProductCatalog productCatalog;
 	private final OrderRepository orderRepository;
-	private final OutboxPublisher outboxPublisher;
+	private final EventPublisher eventPublisher;
 	private final PlaceOrderMetrics metrics;
 	private final TransactionOperations transaction;
 	private final Clock clock;
 
 	public PlaceOrder(ProductCatalog productCatalog, OrderRepository orderRepository,
-			OutboxPublisher outboxPublisher, Metrics metrics, TransactionOperations transaction, Clock clock) {
+			EventPublisher eventPublisher, Metrics metrics, TransactionOperations transaction, Clock clock) {
 		this.productCatalog = productCatalog;
 		this.orderRepository = orderRepository;
-		this.outboxPublisher = outboxPublisher;
+		this.eventPublisher = eventPublisher;
 		this.metrics = new PlaceOrderMetrics(metrics);
 		this.transaction = transaction;
 		this.clock = clock;
@@ -106,7 +106,7 @@ public class PlaceOrder {
 	/** Stores the order and its event, in the current transaction. */
 	private Order store(Result<Order, OrderEvent> placed) {
 		Order saved = orderRepository.save(placed.value());
-		placed.event().ifPresent(outboxPublisher::publish);
+		placed.event().ifPresent(eventPublisher::publish);
 		metrics.placed(saved);
 		return saved;
 	}

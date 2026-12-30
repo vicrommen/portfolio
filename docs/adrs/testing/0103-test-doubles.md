@@ -72,7 +72,7 @@ CancelOrderMetricsTest.RecordingMetrics   # belongs in utils/doubles/
 ## Real world examples
 
 - [order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrderMetricsTest.java](../../../order-service/src/test/java/com/vromero/portfolio/order_service/order/application/place/PlaceOrderMetricsTest.java): a fake of a port, nested in its test.
-- [shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedOutboxPublisherIntegrationTest.java](../../../shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedOutboxPublisherIntegrationTest.java): a fake registered as a bean of an integration test.
+- [shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedEventPublisherIntegrationTest.java](../../../shared-kernel/src/integrationTest/java/com/vromero/portfolio/shared_kernel/infrastructure/outbox/ObservedEventPublisherIntegrationTest.java): a fake registered as a bean of an integration test.
 - [order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java](../../../order-service/src/integrationTest/java/com/vromero/portfolio/order_service/infrastructure/security/KeycloakAccessTokenIntegrationTest.java): a bean replaced in a slice test.
 
 ## Related ADRs

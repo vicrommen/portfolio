@@ -29,7 +29,7 @@ dependencies {
 	// Transactional outbox: the migration of its table, added to the Flyway locations
 	implementation(libs.shared.kernel) {
 		capabilities {
-			requireFeature('outbox')
+			requireFeature('outbox-events')
 		}
 	}
 	implementation libs.spring.boot.starter.actuator
@@ -100,7 +100,7 @@ testing {
 				// The rows of the outbox (OutboxEventEntity), which are Spring Data entities (Persistable)
 				implementation(libs.shared.kernel) {
 					capabilities {
-						requireFeature('outbox')
+						requireFeature('outbox-events')
 					}
 				}
 				implementation libs.spring.data.commons

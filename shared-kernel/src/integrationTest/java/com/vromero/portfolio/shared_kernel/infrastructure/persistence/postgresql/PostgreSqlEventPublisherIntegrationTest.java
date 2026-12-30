@@ -25,11 +25,11 @@ import io.opentelemetry.context.Scope;
 
 import com.vromero.portfolio.shared_kernel.AbstractIntegrationTest;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
-import com.vromero.portfolio.shared_kernel.domain.aggregate.OutboxPublisher;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.id.Uuid;
 
-@Import(PostgreSqlOutboxPublisherIntegrationTest.Mappers.class)
-class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
+@Import(PostgreSqlEventPublisherIntegrationTest.Mappers.class)
+class PostgreSqlEventPublisherIntegrationTest extends AbstractIntegrationTest {
 
 	/** An event of a sample aggregate, with a mapper. */
 	record SampleCreated(UUID sampleId, Instant occurredAt) implements DomainEvent {
@@ -61,7 +61,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Autowired
-	private OutboxPublisher outboxPublisher;
+	private EventPublisher eventPublisher;
 
 	@Autowired
 	private OutboxEventJpaRepository outboxEventJpaRepository;
@@ -75,7 +75,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 		SampleCreated event = new SampleCreated(Uuid.generate(), now());
 
 		// When it is published in a transaction
-		transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+		transaction.executeWithoutResult(status -> eventPublisher.publish(event));
 
 		// Then the row its mapper translated it into is stored, with a version 4 id
 		List<OutboxEventEntity> stored = storedFor(event.sampleId());
@@ -98,8 +98,8 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When both are published in a transaction
 		transaction.executeWithoutResult(status -> {
-			outboxPublisher.publish(created);
-			outboxPublisher.publish(renamed);
+			eventPublisher.publish(created);
+			eventPublisher.publish(renamed);
 		});
 
 		// Then each is stored as the mapper of its type translates it
@@ -116,7 +116,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When it is published in a transaction, inside that span
 		try (Scope scope = Context.root().with(Span.wrap(span)).makeCurrent()) {
-			transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+			transaction.executeWithoutResult(status -> eventPublisher.publish(event));
 		}
 
 		// Then the row carries the trace context of the span, as the W3C Trace Context headers
@@ -134,7 +134,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When it is published in a transaction, inside that span
 		try (Scope scope = Context.root().with(Span.wrap(span)).makeCurrent()) {
-			transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+			transaction.executeWithoutResult(status -> eventPublisher.publish(event));
 		}
 
 		// Then the row carries its traceparent, and no tracestate
@@ -149,7 +149,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 		SampleCreated event = new SampleCreated(Uuid.generate(), now());
 
 		// When it is published in a transaction
-		transaction.executeWithoutResult(status -> outboxPublisher.publish(event));
+		transaction.executeWithoutResult(status -> eventPublisher.publish(event));
 
 		// Then the row carries no trace context
 		OutboxEventEntity row = storedFor(event.sampleId()).getFirst();
@@ -164,7 +164,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When it is published in a transaction
 		// Then it is rejected as a programming error, naming the event, and nothing is stored
-		assertThatThrownBy(() -> transaction.executeWithoutResult(status -> outboxPublisher.publish(event)))
+		assertThatThrownBy(() -> transaction.executeWithoutResult(status -> eventPublisher.publish(event)))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessage("No outbox event mapper translates " + SampleDeleted.class.getName());
 		assertThat(storedFor(event.sampleId())).isEmpty();
@@ -177,7 +177,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When it is published without a transaction
 		// Then it is rejected, since it must be stored with the change that emitted it, and nothing is stored
-		assertThatThrownBy(() -> outboxPublisher.publish(event)).isInstanceOf(IllegalTransactionStateException.class);
+		assertThatThrownBy(() -> eventPublisher.publish(event)).isInstanceOf(IllegalTransactionStateException.class);
 		assertThat(storedFor(event.sampleId())).isEmpty();
 	}
 
@@ -189,7 +189,7 @@ class PostgreSqlOutboxPublisherIntegrationTest extends AbstractIntegrationTest {
 
 		// When a publisher is created with them
 		// Then it is rejected, naming the event
-		assertThatThrownBy(() -> new PostgreSqlOutboxPublisher(mappers, outboxEventJpaRepository,
+		assertThatThrownBy(() -> new PostgreSqlEventPublisher(mappers, outboxEventJpaRepository,
 				TraceContextSource.NONE))
 				.isInstanceOf(IllegalStateException.class)
 				.hasMessageStartingWith("Two outbox event mappers translate " + SampleCreated.class.getName());
