@@ -9,12 +9,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
@@ -109,12 +107,6 @@ public final class StockChanges {
 		if (!missing.isEmpty()) {
 			throw new StockNotFoundException(missing);
 		}
-	}
-
-	/** Whether the movements of an operation, one for each product, made exactly these changes. */
-	public boolean matches(List<StockMovement> movements) {
-		return changesByProduct.equals(movements.stream()
-				.collect(Collectors.toMap(StockMovement::productId, StockMovement::change)));
 	}
 
 	@Override

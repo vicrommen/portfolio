@@ -2,7 +2,6 @@ package com.vromero.portfolio.inventory_service.stock.domain.movement;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertAnotherMovement;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertChangedTo;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsPending;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertHasNoVersion;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsMissing;
@@ -30,21 +29,6 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 
 class StockMovementTest {
-
-	@Test
-	void isCreatedConfirmedAtTheCurrentMomentOfTheClock() {
-		// Given an id, a product and a change
-		StockMovementId id = StockMovementIdMother.random();
-		ProductId productId = ProductIdMother.random();
-		QuantityChange change = QuantityChangeMother.random();
-
-		// When a confirmed movement is created from them
-		StockMovement movement = StockMovement.confirmed(id, productId, change, InstantMother.fixedClock());
-
-		// Then it holds them, is confirmed and was created now
-		assertCreatedAsConfirmed(id, productId, change, InstantMother.now(), movement);
-		assertHasNoVersion(movement);
-	}
 
 	@Test
 	void isCreatedPendingAtTheCurrentMomentOfTheClock() {

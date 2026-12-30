@@ -4,7 +4,7 @@ import java.util.List;
 
 /**
  * Write port for {@link StockMovement} entities, stored apart from their stock. Implemented in
- * infrastructure. Reads go through {@link StockMovementQueryRepository}.
+ * infrastructure. No use case reads them.
  */
 public interface StockMovementRepository {
 

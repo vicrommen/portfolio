@@ -5,7 +5,6 @@ import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonN
 import java.time.Clock;
 import java.util.Objects;
 
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
@@ -16,7 +15,6 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNot
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementStatusNotAllowedException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.AvailableQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
@@ -131,42 +129,12 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	}
 
 	/**
-	 * Adjusts the units in stock by the given movement, which adds the units that enter and removes
-	 * those that leave, and updates the stock at the moment of the movement. The reserved units do not
-	 * change. Emits {@link StockAdjusted}. The caller stores the movement together with the stock.
-	 * <p>
-	 * The movement is relative, so it does not depend on the quantity that the caller read: the stock
-	 * keeps the version it was loaded with, and persistence rejects it if it was changed in between.
-	 * <p>
-	 * Not idempotent: the stock does not know the movements already applied to it, so the caller has to
-	 * check by its id that the movement is new.
-	 *
-	 * @throws MovementOfAnotherProductException if the movement is of another product
-	 * @throws MovementStatusNotAllowedException if the movement is not confirmed
-	 * @throws InsufficientStockException if more units leave than the stock has available: the
-	 * reserved ones cannot leave
-	 * @throws StockQuantityLimitExceededException if more units enter than the stock can hold
-	 */
-	public Result<Stock, StockEvent> adjust(StockMovement movement) {
-		requireNonNull(ValueUtils.of(MOVEMENT, movement));
-		movement.validateOfProduct(id);
-		movement.validateStatus(StockMovementStatus.CONFIRMED);
-		validateAvailable(movement);
-		if (quantity.isExceededBy(movement.change())) {
-			throw new StockQuantityLimitExceededException(id, quantity, movement.change());
-		}
-		Quantity adjustedQuantity = quantity.apply(movement.change());
-		Stock adjusted = with(stock -> stock.quantity(adjustedQuantity)
-				.updatedAt(UpdatedAt.of(movement.createdAt())));
-		return Result.changed(adjusted, StockAdjusted.of(adjusted, movement));
-	}
-
-	/**
 	 * Reserves the units of the given pending movement: they stay in stock, but are no longer available, until
 	 * the movement is confirmed or cancelled. Updates the stock at the moment of the movement and emits
 	 * {@link StockReserved}. The caller stores the movement together with the stock.
 	 * <p>
-	 * Not idempotent, like {@link #adjust}: the caller has to check by its id that the movement is new.
+	 * Not idempotent: the stock does not know the movements already applied to it, so the caller has to check by
+	 * its id that the movement is new.
 	 *
 	 * @throws MovementOfAnotherProductException if the movement is of another product
 	 * @throws MovementStatusNotAllowedException if the movement is not pending

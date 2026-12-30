@@ -59,26 +59,6 @@ public final class StockOutboxEventAssertions {
 	}
 
 	/**
-	 * The event records that the stock was adjusted by the movement: a {@code stock.adjusted.v1} event of
-	 * the stock, that happened when it was last updated, and whose payload carries its product, the
-	 * movement with its change, and the units after it.
-	 */
-	public static void assertAdjusted(Stock expected, StockMovement movement, OutboxEventEntity actual) {
-		assertOfTheStock(expected, "stock.adjusted.v1", actual);
-		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
-		assertPayload("""
-				{
-				  "productId": "%s",
-				  "movementId": "%s",
-				  "change": %d,
-				  "quantity": %d,
-				  "occurredAt": "%s"
-				}
-				""".formatted(expected.id().value(), movement.id().value(), movement.change().value(),
-				expected.quantity().value(), expected.updatedAt().value()), actual);
-	}
-
-	/**
 	 * The event records that the units of the movement were reserved: a {@code stock.reserved.v1} event of the
 	 * stock, that happened when it was last updated, and whose payload carries its product, the movement with
 	 * its change, and the units reserved after it.
@@ -137,12 +117,6 @@ public final class StockOutboxEventAssertions {
 				}
 				""".formatted(expected.id().value(), movement.id().value(), movement.change().value(),
 				expected.reserved().value(), expected.updatedAt().value()), actual);
-	}
-
-	/** The adjustment by the movement added one event to those of the stock, and it records it. */
-	public static void assertPublishedAsAdjusted(Stock expected, StockMovement movement,
-			List<OutboxEventEntity> before, List<OutboxEventEntity> after) {
-		assertAdjusted(expected, movement, onlyAdded(before, after));
 	}
 
 	/** The registration published one event, the first of the stock, and it records it. */

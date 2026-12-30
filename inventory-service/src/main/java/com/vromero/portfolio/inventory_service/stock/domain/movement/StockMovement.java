@@ -15,7 +15,7 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 /**
  * Units of a product that entered or left its stock: an entity of the {@link Stock} aggregate, which
- * applies it with {@link Stock#adjust} or {@link Stock#reserve}, so that the recorded units are always the applied ones.
+ * applies it with {@link Stock#reserve}, so that the recorded units are always the applied ones.
  * <p>
  * The stock does not hold its movements: they grow without limit and none of its rules needs them, so
  * they are stored apart. A movement is not an aggregate: it emits no events, since
@@ -52,16 +52,6 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
 		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
 		updatedAt.validateNotBefore(createdAt);
-	}
-
-	/**
-	 * A new movement of units that enter or leave the stock now, without waiting for a confirmation: it is
-	 * created already confirmed, at the current moment of the clock.
-	 */
-	public static StockMovement confirmed(StockMovementId id, ProductId productId, QuantityChange change,
-			Clock clock) {
-		Objects.requireNonNull(clock, "clock must not be null");
-		return create(id, productId, change, StockMovementStatus.CONFIRMED, clock);
 	}
 
 	/**

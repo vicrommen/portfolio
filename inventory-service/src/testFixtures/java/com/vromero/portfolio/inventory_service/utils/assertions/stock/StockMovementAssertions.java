@@ -28,12 +28,6 @@ public final class StockMovementAssertions {
 	private StockMovementAssertions() {
 	}
 
-	/** The movement has the given parts and was created at the given moment, already confirmed. */
-	public static void assertCreatedAsConfirmed(StockMovementId id, ProductId productId, QuantityChange change, Instant now,
-			StockMovement actual) {
-		assertCreated(id, productId, change, StockMovementStatus.CONFIRMED, now, actual);
-	}
-
 	/** The movement has the given parts and was created at the given moment, waiting for a confirmation. */
 	public static void assertCreatedAsPending(StockMovementId id, ProductId productId, QuantityChange change,
 			Instant now, StockMovement actual) {

@@ -27,7 +27,7 @@ import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adj
 import com.vromero.portfolio.inventory_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksRequestMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementIdMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiRestAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.security.ApiSecurityAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfiguration;
@@ -88,7 +88,7 @@ class KeycloakAccessTokenIntegrationTest {
 		client.post()
 				.uri("/api/v1/stocks/adjustments")
 				.headers(headers -> headers.setBearerAuth(accessToken))
-				.header("Idempotency-Key", StockMovementIdMother.validValue().toString())
+				.header("Idempotency-Key", AdjustmentIdMother.validValue().toString())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(AdjustStocksRequestMother.random())
 				.exchange()
@@ -101,7 +101,7 @@ class KeycloakAccessTokenIntegrationTest {
 		// Then it is rejected as unauthenticated
 		client.post()
 				.uri("/api/v1/stocks/adjustments")
-				.header("Idempotency-Key", StockMovementIdMother.validValue().toString())
+				.header("Idempotency-Key", AdjustmentIdMother.validValue().toString())
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(AdjustStocksRequestMother.random())
 				.exchange()

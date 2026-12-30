@@ -13,7 +13,6 @@ import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockAlreadyRegisteredException;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException;
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
@@ -22,7 +21,6 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservati
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
@@ -134,22 +132,6 @@ public final class StockAssertions {
 	}
 
 	/**
-	 * The result holds the stock with the expected quantity, updated at the moment of the movement, and
-	 * every other part as in the original stock.
-	 */
-	public static void assertAdjusted(Stock original, Quantity expectedQuantity, StockMovement movement,
-			Result<Stock, StockEvent> actual) {
-		Stock adjusted = actual.value();
-		assertThat(adjusted.quantity()).isEqualTo(expectedQuantity);
-		assertThat(adjusted.updatedAt().value()).isEqualTo(movement.createdAt().value());
-		assertThat(adjusted.id()).isEqualTo(original.id());
-		assertThat(adjusted.productName()).isEqualTo(original.productName());
-		assertThat(adjusted.reserved()).isEqualTo(original.reserved());
-		assertThat(adjusted.createdAt()).isEqualTo(original.createdAt());
-		assertThat(adjusted.version()).isEqualTo(original.version());
-	}
-
-	/**
 	 * The stock was stored as adjusted: with the expected units, updated later and in its next version,
 	 * and with every other part as in the original stock.
 	 */
@@ -161,19 +143,6 @@ public final class StockAssertions {
 		assertThat(actual.productName()).isEqualTo(original.productName());
 		assertThat(actual.reserved()).isEqualTo(original.reserved());
 		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
-	}
-
-	/** The result is a change whose event records the movement and the quantity after it. */
-	public static void assertAdjustedEvent(StockMovement movement, Result<Stock, StockEvent> actual) {
-		Stock stock = actual.value();
-		assertThat(actual.changed()).isTrue();
-		assertThat(actual.event()).containsInstanceOf(StockAdjusted.class);
-		StockAdjusted event = (StockAdjusted) actual.event().orElseThrow();
-		assertThat(event.productId()).isEqualTo(stock.id());
-		assertThat(event.movementId()).isEqualTo(movement.id());
-		assertThat(event.change()).isEqualTo(movement.change());
-		assertThat(event.quantity()).isEqualTo(stock.quantity());
-		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
 	}
 
 	/**
@@ -288,10 +257,6 @@ public final class StockAssertions {
 						exception -> assertThat(exception.code()).isEqualTo("stock.quantity-limit-exceeded"))
 				.hasMessage("stock of product " + stock.id() + " has " + stock.quantity()
 						+ " units, so it cannot be changed by " + movement.change() + ": the maximum is 2147483647");
-	}
-
-	public static void assertHasQuantity(Quantity expected, Stock actual) {
-		assertThat(actual.quantity()).isEqualTo(expected);
 	}
 
 	/** Both are the same stock, whatever their state: aggregates are equal by identity. */

@@ -1,9 +1,7 @@
 package com.vromero.portfolio.inventory_service.stock.domain.change;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertChangesOnly;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertDoesNotMatch;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertHasChange;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertMatches;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockChangesAssertions.assertRejectedAsWithoutStock;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ListsAssertions.assertRejectedAsEmpty;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions.assertRejectedAsNull;
@@ -17,11 +15,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
 
 class StockChangesTest {
 
@@ -104,38 +99,6 @@ class StockChangesTest {
 	}
 
 	@Test
-	void matchesTheMovementsOfTheSameProductsAndUnits() {
-		// Given the changes of two stocks
-		StockChanges changes = StockChangesMother.of(first, 5, second, -2);
-
-		// When they are compared with movements of the same products and units, in another order
-		List<StockMovement> movements = List.of(exitOf(second, 2), entryOf(first, 5));
-
-		// Then they match
-		assertMatches(movements, changes);
-	}
-
-	@Test
-	void doesNotMatchMovementsOfOtherUnits() {
-		// Given the change of a stock
-		StockChanges changes = StockChangesMother.of(first, 5);
-
-		// When it is compared with a movement of the same product and other units
-		// Then they do not match
-		assertDoesNotMatch(List.of(entryOf(first, 4)), changes);
-	}
-
-	@Test
-	void doesNotMatchMovementsOfFewerProducts() {
-		// Given the changes of two stocks
-		StockChanges changes = StockChangesMother.of(first, 5, second, -2);
-
-		// When they are compared with the movement of only one of them
-		// Then they do not match
-		assertDoesNotMatch(List.of(entryOf(first, 5)), changes);
-	}
-
-	@Test
 	void areEqualWhenProductsAndUnitsAreEqual() {
 		// When two are created from the same products and units
 		// Then they are equal
@@ -147,14 +110,6 @@ class StockChangesTest {
 		// When two are created from the same product and other units
 		// Then they are different
 		assertNotEquals(StockChangesMother.of(first, 5), StockChangesMother.of(first, 4));
-	}
-
-	private static StockMovement entryOf(Stock stock, int units) {
-		return StockMovementMother.of(stock, QuantityChangeMother.entryOf(units));
-	}
-
-	private static StockMovement exitOf(Stock stock, int units) {
-		return StockMovementMother.of(stock, QuantityChangeMother.exitOf(units));
 	}
 
 }

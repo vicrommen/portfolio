@@ -34,8 +34,7 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
  * {@code AdjustmentApplied} event through the outbox. If the change of any product is rejected, nothing is
  * stored. A repeated operation, recognized by its id, changes nothing.
  */
-// Named apart from the use case of the stock domain with the same name, while both exist.
-@Service("adjustStocksByAdjustment")
+@Service
 public class AdjustStocks {
 
 	private static final Logger log = LoggerFactory.getLogger(AdjustStocks.class);
