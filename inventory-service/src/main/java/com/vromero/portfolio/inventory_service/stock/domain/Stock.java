@@ -9,6 +9,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.event.StockAdjusted;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
+import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationCancelled;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationConfirmed;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockReserved;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
@@ -174,9 +175,7 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	 */
 	public Result<Stock, StockEvent> reserve(StockMovement movement) {
 		requireNonNull(ValueUtils.of(MOVEMENT, movement));
-		movement.validateOfProduct(id);
-		movement.validateStatus(StockMovementStatus.PENDING);
-		movement.validateIsExit();
+		movement.validatePendingExitOf(id);
 		validateAvailable(movement);
 		ReservedQuantity newReserved = reserved.reserve(movement.change());
 		Stock updated = with(stock -> stock.reserved(newReserved)
@@ -199,17 +198,36 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	 * the reserved ones
 	 */
 	public Result<Stock, StockEvent> confirm(StockMovement movement, Clock clock) {
-		requireNonNull(ValueUtils.of(MOVEMENT, movement));
 		Objects.requireNonNull(clock, "clock must not be null");
-		movement.validateOfProduct(id);
-		movement.validateStatus(StockMovementStatus.PENDING);
-		movement.validateIsExit();
+		requireNonNull(ValueUtils.of(MOVEMENT, movement));
+		movement.validatePendingExitOf(id);
 		ReservedQuantity newReserved = reserved.release(movement.change());
 		Quantity newQuantity = quantity.apply(movement.change());
 		Stock updated = with(stock -> stock.quantity(newQuantity)
 				.reserved(newReserved)
 				.updatedAt(UpdatedAt.now(clock)));
 		return Result.changed(updated, StockReservationConfirmed.of(updated, movement));
+	}
+
+	/**
+	 * Cancels the given pending movement, whose units were reserved before: they stay in stock and are available
+	 * again. Updates the stock at the current moment of the clock, like {@link #confirm}, and emits
+	 * {@link StockReservationCancelled}. The caller stores the movement as cancelled together with the stock.
+	 *
+	 * @throws MovementOfAnotherProductException if the movement is of another product
+	 * @throws MovementStatusNotAllowedException if the movement is not pending
+	 * @throws MovementNotAnExitException if the units of the movement enter: they cannot have been reserved
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the movement has more units than
+	 * the reserved ones
+	 */
+	public Result<Stock, StockEvent> cancel(StockMovement movement, Clock clock) {
+		Objects.requireNonNull(clock, "clock must not be null");
+		requireNonNull(ValueUtils.of(MOVEMENT, movement));
+		movement.validatePendingExitOf(id);
+		ReservedQuantity newReserved = reserved.release(movement.change());
+		Stock updated = with(stock -> stock.reserved(newReserved)
+				.updatedAt(UpdatedAt.now(clock)));
+		return Result.changed(updated, StockReservationCancelled.of(updated, movement));
 	}
 
 	private void validateAvailable(StockMovement movement) {

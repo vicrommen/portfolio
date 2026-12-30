@@ -13,14 +13,15 @@ Root ADR-0035 gives repositories to aggregates only. This service deviates from 
 ## Decision
 
 - A movement is a `StockMovement`: an entity of the `Stock` aggregate, with an identity of its own, since two movements of the same units are different facts.
-- The units of a stock only change through `Stock.adjust(movement)`, `Stock.reserve(movement)` and `Stock.confirm(movement, clock)`. All of them receive the movement, not a loose quantity. A single operation covers entries and exits: the `QuantityChange` of the movement is positive when units enter and negative when they leave, and never zero.
+- The units of a stock only change through `Stock.adjust(movement)`, `Stock.reserve(movement)`, `Stock.confirm(movement, clock)` and `Stock.cancel(movement, clock)`. All of them receive the movement, not a loose quantity. A single operation covers entries and exits: the `QuantityChange` of the movement is positive when units enter and negative when they leave, and never zero.
 - A movement has a `StockMovementStatus`: `PENDING` while its units are only reserved, `CONFIRMED` once they entered or left the stock, and `CANCELLED` if they never will. An adjustment does not wait for any confirmation, so its movement is created with `StockMovement.confirmed(...)`. A reservation waits for one, so it is not another entity, but a movement created with `StockMovement.pending(...)`.
 - `adjust` changes the units in stock, never the reserved ones. It only accepts a `CONFIRMED` movement.
 - `reserve` raises the reserved units, never those in stock. It only accepts a `PENDING` movement of units that leave. This is a rule of the operation, not of the movement, which does not know what it is used for.
 - `confirm` lowers both the units in stock and the reserved ones, so the available ones do not change. It only accepts a `PENDING` movement of units that leave, the one that reserved them.
-- All of them reject the movement of another product. `adjust` and `reserve` reject more units than the available ones, and take the moment of the update from the movement, which is created with them. `confirm` takes it from the clock, since its movement was created when the units were reserved.
+- `cancel` lowers only the reserved units, so they are available again. It accepts the same movements as `confirm`.
+- All of them reject the movement of another product. `adjust` and `reserve` reject more units than the available ones, and take the moment of the update from the movement, which is created with them. `confirm` and `cancel` take it from the clock, since their movement was created when the units were reserved.
 - The stock does not hold its movements. They are stored apart, through a repository of their own.
-- A movement does not implement `Aggregate`: it has no version, returns no `Result` and emits no event. The stock emits the event, `StockAdjusted`, `StockReserved` or `StockReservationConfirmed`, which carries the id of the movement.
+- A movement does not implement `Aggregate`: it has no version, returns no `Result` and emits no event. The stock emits the event, `StockAdjusted`, `StockReserved`, `StockReservationConfirmed` or `StockReservationCancelled`, which carries the id of the movement.
 - A movement never changes once created. A mistake is corrected with another movement.
 
 ## Consequences
@@ -56,7 +57,7 @@ public record Stock(ProductId id, List<StockMovement> movements, ...) {   // gro
 ## Real world examples
 
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovement.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/movement/StockMovement.java): the entity.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): `adjust`, `reserve` and `confirm`, which apply a movement.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/Stock.java): `adjust`, `reserve`, `confirm` and `cancel`, which apply a movement.
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/domain/event/StockAdjusted.java](../../../src/main/java/com/vromero/portfolio/inventory_service/stock/domain/event/StockAdjusted.java): the event of an adjustment, with the id of the movement.
 
 ## Related ADRs

@@ -98,6 +98,20 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 		}
 	}
 
+	/**
+	 * Rejects this movement if it is not a pending exit of the given product: the only one whose units can be
+	 * reserved, or have been.
+	 *
+	 * @throws MovementOfAnotherProductException if the movement is of another product
+	 * @throws MovementStatusNotAllowedException if the movement is not pending
+	 * @throws MovementNotAnExitException if the units enter
+	 */
+	public void validatePendingExitOf(ProductId stockProductId) {
+		validateOfProduct(stockProductId);
+		validateStatus(StockMovementStatus.PENDING);
+		validateIsExit();
+	}
+
 	@Override
 	public boolean equals(Object other) {
 		return this == other || (other instanceof StockMovement movement && id.equals(movement.id)

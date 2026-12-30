@@ -6,6 +6,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Res
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjusted;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjustedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAnotherStock;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertCancelled;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertHasQuantity;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertHasNoVersion;
@@ -19,6 +20,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRejectedAsUpdatedBeforeCreated;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertRenamedEvent;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertReservationCancelledEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertReservationConfirmedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertReserved;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertReservedEvent;
@@ -613,6 +615,91 @@ class StockTest {
 		// When a missing movement is confirmed
 		// Then it is rejected
 		assertRejectedAsMissing("movement", () -> stock.confirm(null, InstantMother.fixedClock()));
+	}
+
+	@Test
+	void cancelMakesTheReservedUnitsAvailableAgain() {
+		// Given a stock of 10 units, 3 of them reserved, and the pending movement that reserved 2 of those
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.pendingExitOf(stock, 2);
+
+		// When the movement is cancelled
+		Result<Stock, StockEvent> result = stock.cancel(movement, InstantMother.fixedClock());
+
+		// Then only 1 is reserved, the stock still has 10, and it is updated now
+		assertCancelled(stock, 1, InstantMother.now(), result);
+	}
+
+	@Test
+	void cancelEmitsStockReservationCancelled() {
+		// Given a stock with reserved units and their pending movement
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.pendingExitOf(stock, 2);
+
+		// When the movement is cancelled
+		Result<Stock, StockEvent> result = stock.cancel(movement, InstantMother.fixedClock());
+
+		// Then the change is recorded by a StockReservationCancelled event with the movement
+		assertReservationCancelledEvent(movement, result);
+	}
+
+	@Test
+	void cancelRejectsMoreUnitsThanTheReservedOnes() {
+		// Given a stock of 10 units, 3 of them reserved, and a pending movement of 4
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.pendingExitOf(stock, 4);
+
+		// When the movement is cancelled
+		// Then it is rejected: there would be one reserved unit less than zero
+		assertRejectedAsNegative(-1, () -> stock.cancel(movement, InstantMother.fixedClock()));
+	}
+
+	@ParameterizedTest
+	@EnumSource(value = StockMovementStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
+	void cancelRejectsAMovementThatIsNotPending(StockMovementStatus status) {
+		// Given a stock with reserved units, and a movement of its product that is not pending
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.withStatus(StockMovementMother.pendingExitOf(stock, 2), status);
+
+		// When it is cancelled
+		// Then it is rejected
+		assertRejectedAsNotInStatus(StockMovementStatus.PENDING, movement,
+				() -> stock.cancel(movement, InstantMother.fixedClock()));
+	}
+
+	@Test
+	void cancelRejectsUnitsThatEnter() {
+		// Given a stock with reserved units, and a pending movement of units that enter
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.withStatus(
+				StockMovementMother.of(stock, QuantityChangeMother.entryOf(2)), StockMovementStatus.PENDING);
+
+		// When it is cancelled
+		// Then it is rejected
+		assertRejectedAsNotAnExit(movement, () -> stock.cancel(movement, InstantMother.fixedClock()));
+	}
+
+	@Test
+	void cancelRejectsAMovementOfAnotherProduct() {
+		// Given a stock with reserved units, and a pending movement of another product
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother
+				.withProductId(StockMovementMother.pendingExitOf(stock, 2), ProductIdMother.random());
+
+		// When it is cancelled
+		// Then it is rejected
+		assertRejectedAsMovementOfAnotherProduct(stock, movement,
+				() -> stock.cancel(movement, InstantMother.fixedClock()));
+	}
+
+	@Test
+	void cancelRejectsMissingMovement() {
+		// Given a stock
+		Stock stock = StockMother.random();
+
+		// When a missing movement is cancelled
+		// Then it is rejected
+		assertRejectedAsMissing("movement", () -> stock.cancel(null, InstantMother.fixedClock()));
 	}
 
 }

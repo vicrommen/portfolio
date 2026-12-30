@@ -155,6 +155,50 @@ class StockMovementTest {
 	}
 
 	@Test
+	void isAcceptedAsAPendingExitOfItsProduct() {
+		// Given a pending movement of units that leave
+		StockMovement movement = pending(QuantityChangeMother.exitOf(1));
+
+		// When a pending exit of its product is required
+		// Then it is accepted
+		assertThatCode(() -> movement.validatePendingExitOf(movement.productId())).doesNotThrowAnyException();
+	}
+
+	@Test
+	void isRejectedAsAPendingExitOfAnotherProduct() {
+		// Given a pending movement of units that leave, and another product
+		StockMovement movement = pending(QuantityChangeMother.exitOf(1));
+		ProductId anotherProduct = ProductIdMother.random();
+
+		// When a pending exit of the other product is required
+		// Then it is rejected
+		assertRejectedAsOfAnotherProduct(anotherProduct, movement,
+				() -> movement.validatePendingExitOf(anotherProduct));
+	}
+
+	@Test
+	void isRejectedAsAPendingExitWhenItIsNotPending() {
+		// Given a confirmed movement of units that leave
+		StockMovement movement = StockMovementMother.withStatus(pending(QuantityChangeMother.exitOf(1)),
+				StockMovementStatus.CONFIRMED);
+
+		// When a pending exit is required
+		// Then it is rejected
+		assertRejectedAsNotInStatus(StockMovementStatus.PENDING, movement,
+				() -> movement.validatePendingExitOf(movement.productId()));
+	}
+
+	@Test
+	void isRejectedAsAPendingExitWhenItsUnitsEnter() {
+		// Given a pending movement of units that enter
+		StockMovement movement = pending(QuantityChangeMother.entryOf(1));
+
+		// When a pending exit is required
+		// Then it is rejected
+		assertRejectedAsNotAnExit(movement, () -> movement.validatePendingExitOf(movement.productId()));
+	}
+
+	@Test
 	void rejectsMissingId() {
 		// When a movement is rebuilt without id
 		// Then it is rejected
@@ -189,6 +233,11 @@ class StockMovementTest {
 		// Then it is rejected
 		assertRejectedAsMissing("createdAt",
 				() -> StockMovementMother.withCreatedAt(StockMovementMother.random(), null));
+	}
+
+	private static StockMovement pending(QuantityChange change) {
+		return StockMovementMother.withStatus(StockMovementMother.withChange(StockMovementMother.random(), change),
+				StockMovementStatus.PENDING);
 	}
 
 }
