@@ -13,15 +13,19 @@ import jakarta.persistence.Version;
 
 /**
  * Row of the {@code stocks} table: the persistence form of a {@link com.vromero.portfolio.inventory_service.stock.domain.Stock}
- * (ADR-0037). It holds plain values without logic and never leaves the adapter; {@link StockMapper}
+ * (ADR-0037). It holds plain values without logic and never leaves the adapters; {@link StockMapper}
  * translates it to and from the aggregate.
+ * <p>
+ * Public because the adjustments, stored by an adapter of another package, change the units of the same row.
+ * With an entity of their own, Hibernate would hold two copies of the row in a transaction, and changing one
+ * would leave the other outdated.
  * <p>
  * Its id is the id of the product. The version is {@code null} for a stock that has never been stored,
  * so it is inserted, and Hibernate checks and increments it on every update (ADR-0036).
  */
 @Entity
 @Table(name = "stocks")
-class StockEntity {
+public class StockEntity {
 
 	@Id
 	@Column(name = "product_id")
