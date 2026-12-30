@@ -8,18 +8,12 @@ import java.util.UUID;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
-import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockAlreadyRegisteredException;
-import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationCancelled;
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationConfirmed;
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockReserved;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
@@ -143,120 +137,6 @@ public final class StockAssertions {
 		assertThat(actual.productName()).isEqualTo(original.productName());
 		assertThat(actual.reserved()).isEqualTo(original.reserved());
 		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
-	}
-
-	/**
-	 * The result holds the stock with the expected units reserved, updated at the moment of the movement, and
-	 * every other part, also the units in stock, as in the original stock.
-	 */
-	public static void assertReserved(Stock original, int expectedReserved, StockMovement movement,
-			Result<Stock, StockEvent> actual) {
-		Stock updated = actual.value();
-		assertThat(updated.reserved().value()).isEqualTo(expectedReserved);
-		assertThat(updated.updatedAt().value()).isEqualTo(movement.createdAt().value());
-		assertThat(updated.id()).isEqualTo(original.id());
-		assertThat(updated.productName()).isEqualTo(original.productName());
-		assertThat(updated.quantity()).isEqualTo(original.quantity());
-		assertThat(updated.createdAt()).isEqualTo(original.createdAt());
-		assertThat(updated.version()).isEqualTo(original.version());
-	}
-
-	/** The result is a change whose event records the movement and the units reserved after it. */
-	public static void assertReservedEvent(StockMovement movement, Result<Stock, StockEvent> actual) {
-		Stock stock = actual.value();
-		assertThat(actual.changed()).isTrue();
-		assertThat(actual.event()).containsInstanceOf(StockReserved.class);
-		StockReserved event = (StockReserved) actual.event().orElseThrow();
-		assertThat(event.productId()).isEqualTo(stock.id());
-		assertThat(event.movementId()).isEqualTo(movement.id());
-		assertThat(event.change()).isEqualTo(movement.change());
-		assertThat(event.reserved()).isEqualTo(stock.reserved());
-		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
-	}
-
-	/**
-	 * The result holds the stock with the expected units in stock and reserved, updated at the given moment, and
-	 * every other part as in the original stock.
-	 */
-	public static void assertConfirmed(Stock original, int expectedQuantity, int expectedReserved, Instant now,
-			Result<Stock, StockEvent> actual) {
-		assertUpdated(original, expectedQuantity, expectedReserved, now, actual);
-	}
-
-	private static void assertUpdated(Stock original, int expectedQuantity, int expectedReserved, Instant now,
-			Result<Stock, StockEvent> actual) {
-		Stock updated = actual.value();
-		assertThat(updated.quantity().value()).isEqualTo(expectedQuantity);
-		assertThat(updated.reserved().value()).isEqualTo(expectedReserved);
-		assertThat(updated.updatedAt().value()).isEqualTo(now);
-		assertThat(updated.id()).isEqualTo(original.id());
-		assertThat(updated.productName()).isEqualTo(original.productName());
-		assertThat(updated.createdAt()).isEqualTo(original.createdAt());
-		assertThat(updated.version()).isEqualTo(original.version());
-	}
-
-	/** The result is a change whose event records the movement and the units in stock and reserved after it. */
-	public static void assertReservationConfirmedEvent(StockMovement movement, Result<Stock, StockEvent> actual) {
-		Stock stock = actual.value();
-		assertThat(actual.changed()).isTrue();
-		assertThat(actual.event()).containsInstanceOf(StockReservationConfirmed.class);
-		StockReservationConfirmed event = (StockReservationConfirmed) actual.event().orElseThrow();
-		assertThat(event.productId()).isEqualTo(stock.id());
-		assertThat(event.movementId()).isEqualTo(movement.id());
-		assertThat(event.change()).isEqualTo(movement.change());
-		assertThat(event.quantity()).isEqualTo(stock.quantity());
-		assertThat(event.reserved()).isEqualTo(stock.reserved());
-		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
-	}
-
-	/**
-	 * The result holds the stock with the expected units reserved, updated at the given moment, and every other
-	 * part, also the units in stock, as in the original stock.
-	 */
-	public static void assertCancelled(Stock original, int expectedReserved, Instant now,
-			Result<Stock, StockEvent> actual) {
-		assertUpdated(original, original.quantity().value(), expectedReserved, now, actual);
-	}
-
-	/** The result is a change whose event records the cancelled movement and the units reserved after it. */
-	public static void assertReservationCancelledEvent(StockMovement movement, Result<Stock, StockEvent> actual) {
-		Stock stock = actual.value();
-		assertThat(actual.changed()).isTrue();
-		assertThat(actual.event()).containsInstanceOf(StockReservationCancelled.class);
-		StockReservationCancelled event = (StockReservationCancelled) actual.event().orElseThrow();
-		assertThat(event.productId()).isEqualTo(stock.id());
-		assertThat(event.movementId()).isEqualTo(movement.id());
-		assertThat(event.change()).isEqualTo(movement.change());
-		assertThat(event.reserved()).isEqualTo(stock.reserved());
-		assertThat(event.occurredAt()).isEqualTo(stock.updatedAt().value());
-	}
-
-	/** The operation is rejected because the movement is of a product other than the one of the stock. */
-	public static void assertRejectedAsMovementOfAnotherProduct(Stock stock, StockMovement movement,
-			ThrowingCallable operation) {
-		StockMovementAssertions.assertRejectedAsOfAnotherProduct(stock.id(), movement, operation);
-	}
-
-	/** The operation is rejected because the stock has fewer units available than those that leave. */
-	public static void assertRejectedAsInsufficient(Stock stock, StockMovement movement,
-			ThrowingCallable operation) {
-		assertThatThrownBy(operation).isInstanceOfSatisfying(InsufficientStockException.class, exception -> {
-			assertThat(exception.code()).isEqualTo(InsufficientStockException.CODE);
-			assertThat(exception.productId()).isEqualTo(stock.id());
-			assertThat(exception.available()).isEqualTo(stock.available());
-			assertThat(exception.change()).isEqualTo(movement.change());
-		}).hasMessage("stock of product " + stock.id() + " has " + stock.available()
-				+ " units, so it cannot be changed by " + movement.change());
-	}
-
-	/** The operation is rejected because more units enter than the stock can hold. */
-	public static void assertRejectedAsLimitExceeded(Stock stock, StockMovement movement,
-			ThrowingCallable operation) {
-		assertThatThrownBy(operation)
-				.isInstanceOfSatisfying(StockQuantityLimitExceededException.class,
-						exception -> assertThat(exception.code()).isEqualTo("stock.quantity-limit-exceeded"))
-				.hasMessage("stock of product " + stock.id() + " has " + stock.quantity()
-						+ " units, so it cannot be changed by " + movement.change() + ": the maximum is 2147483647");
 	}
 
 	/** Both are the same stock, whatever their state: aggregates are equal by identity. */

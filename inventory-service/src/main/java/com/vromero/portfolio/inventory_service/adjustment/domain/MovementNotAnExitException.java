@@ -1,10 +1,10 @@
-package com.vromero.portfolio.inventory_service.stock.domain.movement;
+package com.vromero.portfolio.inventory_service.adjustment.domain;
 
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 
 /**
- * Raised when an operation requires a movement of units that leave the stock, and those of the movement enter.
+ * Raised when an operation requires units that leave the stock, and those of the change enter.
  */
 public class MovementNotAnExitException extends BusinessRuleViolationException {
 

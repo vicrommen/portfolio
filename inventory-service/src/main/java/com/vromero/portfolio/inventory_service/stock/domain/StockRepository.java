@@ -17,7 +17,7 @@ public interface StockRepository {
 	/**
 	 * Stores the stocks, all of them or none, and returns them as stored, with their new versions (ADR-0036) and
 	 * in the same order. A stock without a version is stored as a new one; any other stock replaces the stored
-	 * one. Its movements are not stored with it.
+	 * one.
 	 * <p>
 	 * If any stock is not at its stored version (another operation changed it since it was loaded, the
 	 * product already has a stored stock while this one has no version, or it is not stored while this

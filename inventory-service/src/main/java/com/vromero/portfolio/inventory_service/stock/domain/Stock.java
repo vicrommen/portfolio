@@ -8,13 +8,6 @@ import java.util.Objects;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRegistered;
 import com.vromero.portfolio.inventory_service.stock.domain.event.StockRenamed;
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationCancelled;
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockReservationConfirmed;
-import com.vromero.portfolio.inventory_service.stock.domain.event.StockReserved;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfAnotherProductException;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementStatusNotAllowedException;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.AvailableQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
@@ -60,7 +53,6 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	private static final String RESERVED = "reserved";
 	private static final String CREATED_AT = "createdAt";
 	private static final String UPDATED_AT = "updatedAt";
-	private static final String MOVEMENT = "movement";
 
 	public Stock {
 		requireNonNull(ValueUtils.of(PRODUCT_ID, id));
@@ -126,84 +118,6 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Re
 	/** The units that can be taken from the stock: those it has without the reserved ones. */
 	public AvailableQuantity available() {
 		return AvailableQuantity.of(quantity, reserved);
-	}
-
-	/**
-	 * Reserves the units of the given pending movement: they stay in stock, but are no longer available, until
-	 * the movement is confirmed or cancelled. Updates the stock at the moment of the movement and emits
-	 * {@link StockReserved}. The caller stores the movement together with the stock.
-	 * <p>
-	 * Not idempotent: the stock does not know the movements already applied to it, so the caller has to check by
-	 * its id that the movement is new.
-	 *
-	 * @throws MovementOfAnotherProductException if the movement is of another product
-	 * @throws MovementStatusNotAllowedException if the movement is not pending
-	 * @throws MovementNotAnExitException if the units of the movement enter: only those that leave are reserved
-	 * @throws InsufficientStockException if the movement has more units than the stock has available
-	 */
-	public Result<Stock, StockEvent> reserve(StockMovement movement) {
-		requireNonNull(ValueUtils.of(MOVEMENT, movement));
-		movement.validatePendingExitOf(id);
-		validateAvailable(movement);
-		ReservedQuantity newReserved = reserved.reserve(movement.change());
-		Stock updated = with(stock -> stock.reserved(newReserved)
-				.updatedAt(UpdatedAt.of(movement.createdAt())));
-		return Result.changed(updated, StockReserved.of(updated, movement));
-	}
-
-	/**
-	 * Confirms the given pending movement, whose units were reserved before: they leave the stock, so they are
-	 * neither in it nor reserved any more, and the available ones do not change. Updates the stock at the
-	 * current moment of the clock, since the movement only knows when it was reserved, and emits
-	 * {@link StockReservationConfirmed}. The caller stores the confirmed movement
-	 * ({@link StockMovement#confirm}) together with the stock.
-	 * <p>
-	 * It does not check that there are units available: those of the movement were set apart for it.
-	 *
-	 * @throws MovementOfAnotherProductException if the movement is of another product
-	 * @throws MovementStatusNotAllowedException if the movement is not pending
-	 * @throws MovementNotAnExitException if the units of the movement enter: they cannot have been reserved
-	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the movement has more units than
-	 * the reserved ones
-	 */
-	public Result<Stock, StockEvent> confirm(StockMovement movement, Clock clock) {
-		Objects.requireNonNull(clock, "clock must not be null");
-		requireNonNull(ValueUtils.of(MOVEMENT, movement));
-		movement.validatePendingExitOf(id);
-		ReservedQuantity newReserved = reserved.release(movement.change());
-		Quantity newQuantity = quantity.apply(movement.change());
-		Stock updated = with(stock -> stock.quantity(newQuantity)
-				.reserved(newReserved)
-				.updatedAt(UpdatedAt.now(clock)));
-		return Result.changed(updated, StockReservationConfirmed.of(updated, movement));
-	}
-
-	/**
-	 * Cancels the given pending movement, whose units were reserved before: they stay in stock and are available
-	 * again. Updates the stock at the current moment of the clock, like {@link #confirm}, and emits
-	 * {@link StockReservationCancelled}. The caller stores the cancelled movement
-	 * ({@link StockMovement#cancel}) together with the stock.
-	 *
-	 * @throws MovementOfAnotherProductException if the movement is of another product
-	 * @throws MovementStatusNotAllowedException if the movement is not pending
-	 * @throws MovementNotAnExitException if the units of the movement enter: they cannot have been reserved
-	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the movement has more units than
-	 * the reserved ones
-	 */
-	public Result<Stock, StockEvent> cancel(StockMovement movement, Clock clock) {
-		Objects.requireNonNull(clock, "clock must not be null");
-		requireNonNull(ValueUtils.of(MOVEMENT, movement));
-		movement.validatePendingExitOf(id);
-		ReservedQuantity newReserved = reserved.release(movement.change());
-		Stock updated = with(stock -> stock.reserved(newReserved)
-				.updatedAt(UpdatedAt.now(clock)));
-		return Result.changed(updated, StockReservationCancelled.of(updated, movement));
-	}
-
-	private void validateAvailable(StockMovement movement) {
-		if (!available().covers(movement.change())) {
-			throw new InsufficientStockException(id, available(), movement.change());
-		}
 	}
 
 	@Override

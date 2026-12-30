@@ -9,8 +9,7 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
  * interface is sealed, so a {@code switch} over the events of a stock is exhaustive.
  */
 public sealed interface StockEvent extends DomainEvent
-		permits StockRegistered, StockRenamed, StockReserved, StockReservationConfirmed,
-		StockReservationCancelled {
+		permits StockRegistered, StockRenamed {
 
 	/** The product whose stock the event is about, which identifies the stock. */
 	ProductId productId();

@@ -11,7 +11,6 @@ import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
-import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.shared_kernel.domain.Validations;
@@ -72,11 +71,6 @@ public final class StockChanges {
 		return Set.copyOf(changesByProduct.keySet());
 	}
 
-	/** The change of the given stock, which must be of one of the products. */
-	public QuantityChange changeOf(Stock stock) {
-		return changeOf(stock.id());
-	}
-
 	/** The change of the given product, which must be one of those that change. */
 	public QuantityChange changeOf(ProductId productId) {
 		return changesByProduct.get(productId);
@@ -85,15 +79,6 @@ public final class StockChanges {
 	/** Runs the action with each product and its change. */
 	public void forEach(BiConsumer<ProductId, QuantityChange> action) {
 		changesByProduct.forEach(action);
-	}
-
-	/**
-	 * Validates that the stock of every product is among the given ones, found by {@link #productIds()}.
-	 *
-	 * @throws StockNotFoundException with the products without stock, if there are any
-	 */
-	public void validateEveryProductHasStock(List<Stock> stocks) {
-		validateEveryProductIsIn(stocks.stream().map(Stock::id).toList());
 	}
 
 	/**

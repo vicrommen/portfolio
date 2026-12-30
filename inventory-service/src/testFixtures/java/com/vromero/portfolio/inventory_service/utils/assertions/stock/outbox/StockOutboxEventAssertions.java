@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.UUID;
 
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -56,67 +55,6 @@ public final class StockOutboxEventAssertions {
 				}
 				""".formatted(expected.id().value(), JSON.writeValueAsString(expected.productName().value()),
 				expected.updatedAt().value()), actual);
-	}
-
-	/**
-	 * The event records that the units of the movement were reserved: a {@code stock.reserved.v1} event of the
-	 * stock, that happened when it was last updated, and whose payload carries its product, the movement with
-	 * its change, and the units reserved after it.
-	 */
-	public static void assertReserved(Stock expected, StockMovement movement, OutboxEventEntity actual) {
-		assertOfTheStock(expected, "stock.reserved.v1", actual);
-		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
-		assertPayload("""
-				{
-				  "productId": "%s",
-				  "movementId": "%s",
-				  "change": %d,
-				  "reserved": %d,
-				  "occurredAt": "%s"
-				}
-				""".formatted(expected.id().value(), movement.id().value(), movement.change().value(),
-				expected.reserved().value(), expected.updatedAt().value()), actual);
-	}
-
-	/**
-	 * The event records that the movement, whose units were reserved, was confirmed: a
-	 * {@code stock.reservation-confirmed.v1} event of the stock, that happened when it was last updated, and whose
-	 * payload carries its product, the movement with its change, and the units in stock and reserved after it.
-	 */
-	public static void assertReservationConfirmed(Stock expected, StockMovement movement, OutboxEventEntity actual) {
-		assertOfTheStock(expected, "stock.reservation-confirmed.v1", actual);
-		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
-		assertPayload("""
-				{
-				  "productId": "%s",
-				  "movementId": "%s",
-				  "change": %d,
-				  "quantity": %d,
-				  "reserved": %d,
-				  "occurredAt": "%s"
-				}
-				""".formatted(expected.id().value(), movement.id().value(), movement.change().value(),
-				expected.quantity().value(), expected.reserved().value(), expected.updatedAt().value()), actual);
-	}
-
-	/**
-	 * The event records that the movement, whose units were reserved, was cancelled: a
-	 * {@code stock.reservation-cancelled.v1} event of the stock, that happened when it was last updated, and whose
-	 * payload carries its product, the movement with its change, and the units reserved after it.
-	 */
-	public static void assertReservationCancelled(Stock expected, StockMovement movement, OutboxEventEntity actual) {
-		assertOfTheStock(expected, "stock.reservation-cancelled.v1", actual);
-		assertThat(actual.getOccurredAt()).isEqualTo(expected.updatedAt().value());
-		assertPayload("""
-				{
-				  "productId": "%s",
-				  "movementId": "%s",
-				  "change": %d,
-				  "reserved": %d,
-				  "occurredAt": "%s"
-				}
-				""".formatted(expected.id().value(), movement.id().value(), movement.change().value(),
-				expected.reserved().value(), expected.updatedAt().value()), actual);
 	}
 
 	/** The registration published one event, the first of the stock, and it records it. */

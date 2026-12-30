@@ -96,8 +96,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	 * Emits {@link AdjustmentReserved}.
 	 *
 	 * @throws StockNotFoundException if any product has no stock
-	 * @throws com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException if
-	 * the units of a product enter
+	 * @throws MovementNotAnExitException if the units of a product enter
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if there are
 	 * more units of a product than the available ones
 	 */

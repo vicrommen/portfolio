@@ -6,7 +6,6 @@ import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockExc
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.AvailableQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;

@@ -85,7 +85,7 @@ class StockChangesTest {
 
 		// When both stocks are found
 		// Then they are accepted
-		assertThatCode(() -> changes.validateEveryProductHasStock(List.of(first, second))).doesNotThrowAnyException();
+		assertThatCode(() -> changes.validateEveryProductIsIn(List.of(first.id(), second.id()))).doesNotThrowAnyException();
 	}
 
 	@Test
@@ -95,7 +95,7 @@ class StockChangesTest {
 
 		// When only the first one is found
 		// Then they are rejected, naming the product of the other one
-		assertRejectedAsWithoutStock(second.id(), () -> changes.validateEveryProductHasStock(List.of(first)));
+		assertRejectedAsWithoutStock(second.id(), () -> changes.validateEveryProductIsIn(List.of(first.id())));
 	}
 
 	@Test

@@ -25,7 +25,7 @@ public final class StockChangesAssertions {
 	}
 
 	public static void assertHasChange(int expected, Stock stock, StockChanges actual) {
-		assertThat(actual.changeOf(stock).value()).isEqualTo(expected);
+		assertThat(actual.changeOf(stock.id()).value()).isEqualTo(expected);
 	}
 
 	public static void assertRejectedAsWithoutStock(ProductId productId, ThrowingCallable validation) {
