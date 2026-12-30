@@ -48,7 +48,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.StockQueryRepository
 import com.vromero.portfolio.inventory_service.stock.domain.StockRepository;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.AdjustmentProblemDetailMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust.AdjustStocksChangeRequestMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.api.rest.adjust.AdjustStocksRequestMother;
@@ -406,7 +406,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	/** The adjustment with the key as its id is stored, when the stock was updated, and published only once. */
 	private void assertAdjustmentStoredAndPublished(UUID key, Map<ProductId, Integer> changes, Stock stored) {
 		Adjustment adjustment = storedAdjustment(key);
-		assertStoredAsApplied(AdjustmentMother.changesOf(changes), stored.updatedAt().value(), adjustment);
+		assertStoredAsApplied(StockChangesMother.of(changes), stored.updatedAt().value(), adjustment);
 		assertPublishedAsApplied(adjustment, changes, outboxEventReader.findByAggregateId(key));
 	}
 

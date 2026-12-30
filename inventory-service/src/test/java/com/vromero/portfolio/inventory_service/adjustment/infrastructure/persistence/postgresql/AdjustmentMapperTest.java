@@ -17,6 +17,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.infrastructure.persistence.postgresql.StockEntity;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
@@ -42,7 +43,7 @@ class AdjustmentMapperTest {
 		// Given a new adjustment
 		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
 		Adjustment adjustment = Adjustment.adjust(AdjustmentIdMother.random(),
-				AdjustmentMother.changesOf(stock, QuantityChangeMother.exitOf(2)), List.of(stock),
+				StockChangesMother.exitOf(stock, 2), List.of(stock),
 				InstantMother.fixedClock()).value();
 
 		// When it is mapped to an entity

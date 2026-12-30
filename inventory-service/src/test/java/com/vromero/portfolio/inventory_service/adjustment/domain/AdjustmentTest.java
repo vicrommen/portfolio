@@ -31,7 +31,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustedStockMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.UpdatedAtMother;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
@@ -47,8 +47,7 @@ class AdjustmentTest {
 	void adjustChangesTheUnitsOfEveryStockAndIsConfirmed() {
 		// Given 5 units that enter a stock, and 2 that leave another one
 		AdjustmentId id = AdjustmentIdMother.random();
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5),
-				second, QuantityChangeMother.exitOf(2));
+		StockChanges changes = StockChangesMother.of(first, 5, second, -2);
 
 		// When the stocks are adjusted
 		Adjustment adjustment = Adjustment.adjust(id, changes, List.of(first, second), clock).value();
@@ -62,7 +61,7 @@ class AdjustmentTest {
 	@Test
 	void adjustEmitsAdjustmentApplied() {
 		// Given some units that enter a stock
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5));
+		StockChanges changes = StockChangesMother.of(first, 5);
 
 		// When the stock is adjusted
 		Result<Adjustment, AdjustmentEvent> result = Adjustment.adjust(AdjustmentIdMother.random(), changes,
@@ -76,8 +75,7 @@ class AdjustmentTest {
 	void reserveSetsApartTheUnitsOfEveryStockAndIsPending() {
 		// Given some units that leave two stocks
 		AdjustmentId id = AdjustmentIdMother.random();
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(4),
-				second, QuantityChangeMother.exitOf(2));
+		StockChanges changes = StockChangesMother.of(first, -4, second, -2);
 
 		// When they are reserved
 		Adjustment adjustment = Adjustment.reserve(id, changes, List.of(first, second), clock).value();
@@ -91,7 +89,7 @@ class AdjustmentTest {
 	@Test
 	void reserveEmitsAdjustmentReserved() {
 		// Given some units that leave a stock
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(4));
+		StockChanges changes = StockChangesMother.exitOf(first, 4);
 
 		// When they are reserved
 		Result<Adjustment, AdjustmentEvent> result = Adjustment.reserve(AdjustmentIdMother.random(), changes,
@@ -105,8 +103,7 @@ class AdjustmentTest {
 	void isRejectedWhenOnlyOneStockHasEnoughUnits() {
 		// Given more units than one of the two stocks has
 		AdjustmentId id = AdjustmentIdMother.random();
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(1),
-				second, QuantityChangeMother.exitOf(6));
+		StockChanges changes = StockChangesMother.of(first, -1, second, -6);
 
 		// When they are adjusted or reserved
 		// Then the whole adjustment is rejected
@@ -118,8 +115,7 @@ class AdjustmentTest {
 	void isRejectedWhenAProductHasNoStock() {
 		// Given the changes of two products
 		AdjustmentId id = AdjustmentIdMother.random();
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(1),
-				second, QuantityChangeMother.exitOf(1));
+		StockChanges changes = StockChangesMother.of(first, -1, second, -1);
 
 		// When only one of them has a stock
 		// Then the adjustment is rejected, naming the other product
@@ -225,28 +221,28 @@ class AdjustmentTest {
 	@Test
 	void acceptsTheSameChangesAsARepeatedOperation() {
 		// Given an adjustment that was already applied
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5));
+		StockChanges changes = StockChangesMother.of(first, 5);
 		Adjustment adjustment = Adjustment.adjust(AdjustmentIdMother.random(), changes, List.of(first), clock).value();
 
 		// When the same changes are requested with its id
 		// Then they are accepted
 		assertThatCode(() -> adjustment
-				.validateSameChanges(AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5))))
+				.validateSameChanges(StockChangesMother.of(first, 5)))
 				.doesNotThrowAnyException();
 	}
 
 	@Test
 	void rejectsOtherChangesAsAConflictingOperation() {
 		// Given an adjustment that was already applied
-		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5));
+		StockChanges changes = StockChangesMother.of(first, 5);
 		Adjustment adjustment = Adjustment.adjust(AdjustmentIdMother.random(), changes, List.of(first), clock).value();
 
 		// When other units, or another product, are requested with its id
 		// Then they are rejected as a conflict
 		assertRejectedAsConflicting(adjustment.id(), () -> adjustment
-				.validateSameChanges(AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(6))));
+				.validateSameChanges(StockChangesMother.of(first, 6)));
 		assertRejectedAsConflicting(adjustment.id(), () -> adjustment
-				.validateSameChanges(AdjustmentMother.changesOf(second, QuantityChangeMother.entryOf(5))));
+				.validateSameChanges(StockChangesMother.of(second, 5)));
 	}
 
 	@Test

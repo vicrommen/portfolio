@@ -7,12 +7,11 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
-import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentApplied;
+import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
@@ -30,7 +29,7 @@ class AdjustmentAppliedOutboxEventMapperTest {
 		// Given 2 units of a stock that leave it at once
 		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
 		Result<Adjustment, AdjustmentEvent> applied = Adjustment.adjust(AdjustmentIdMother.random(),
-				AdjustmentMother.changesOf(stock, QuantityChangeMother.exitOf(2)), List.of(stock),
+				StockChangesMother.exitOf(stock, 2), List.of(stock),
 				InstantMother.fixedClock());
 
 		// When its event is translated

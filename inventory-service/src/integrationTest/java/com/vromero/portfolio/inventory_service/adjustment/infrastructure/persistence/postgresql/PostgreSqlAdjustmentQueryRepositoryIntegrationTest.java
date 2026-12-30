@@ -25,7 +25,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.StockQueryRepository
 import com.vromero.portfolio.inventory_service.stock.domain.StockRepository;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
@@ -150,7 +150,7 @@ class PostgreSqlAdjustmentQueryRepositoryIntegrationTest extends AbstractIntegra
 		return transaction.execute(status -> {
 			List<Stock> locked = stockQueryRepository.findByIdsForUpdate(Set.of(stock.id()));
 			return adjustmentRepository.save(Adjustment.reserve(AdjustmentIdMother.random(),
-					AdjustmentMother.changesOf(stock, QuantityChangeMother.exitOf(units)), locked,
+					StockChangesMother.exitOf(stock, units), locked,
 					InstantMother.fixedClock()).value());
 		});
 	}

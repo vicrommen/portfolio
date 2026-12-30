@@ -9,8 +9,7 @@ import org.junit.jupiter.api.Test;
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
@@ -22,8 +21,7 @@ class AdjustmentResponseAssemblerTest {
 		Stock first = StockMother.withUnits(StockMother.random(), 10, 3);
 		Stock second = StockMother.withUnits(StockMother.random(), 5, 0);
 		Adjustment adjustment = Adjustment.adjust(AdjustmentIdMother.random(),
-				AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5), second,
-						QuantityChangeMother.exitOf(2)),
+				StockChangesMother.of(first, 5, second, -2),
 				List.of(first, second), InstantMother.fixedClock()).value();
 
 		// When its response is built
