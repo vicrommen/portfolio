@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -75,7 +76,17 @@ public final class StockChanges {
 
 	/** The change of the given stock, which must be of one of the products. */
 	public QuantityChange changeOf(Stock stock) {
-		return changesByProduct.get(stock.id());
+		return changeOf(stock.id());
+	}
+
+	/** The change of the given product, which must be one of those that change. */
+	public QuantityChange changeOf(ProductId productId) {
+		return changesByProduct.get(productId);
+	}
+
+	/** Runs the action with each product and its change. */
+	public void forEach(BiConsumer<ProductId, QuantityChange> action) {
+		changesByProduct.forEach(action);
 	}
 
 	/**
@@ -84,8 +95,17 @@ public final class StockChanges {
 	 * @throws StockNotFoundException with the products without stock, if there are any
 	 */
 	public void validateEveryProductHasStock(List<Stock> stocks) {
+		validateEveryProductIsIn(stocks.stream().map(Stock::id).toList());
+	}
+
+	/**
+	 * Validates that every product is among the given ones, which have a stock.
+	 *
+	 * @throws StockNotFoundException with the products without stock, if there are any
+	 */
+	public void validateEveryProductIsIn(List<ProductId> productsWithStock) {
 		Set<ProductId> missing = new LinkedHashSet<>(changesByProduct.keySet());
-		stocks.forEach(stock -> missing.remove(stock.id()));
+		productsWithStock.forEach(missing::remove);
 		if (!missing.isEmpty()) {
 			throw new StockNotFoundException(missing);
 		}

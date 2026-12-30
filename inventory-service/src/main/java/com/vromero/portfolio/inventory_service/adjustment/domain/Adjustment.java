@@ -3,24 +3,19 @@ package com.vromero.portfolio.inventory_service.adjustment.domain;
 import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonNull;
 
 import java.time.Clock;
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.function.BiFunction;
 
-import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
+import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Aggregate;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
-import com.vromero.portfolio.shared_kernel.domain.list.Lists;
 
 import io.soabase.recordbuilder.core.RecordBuilder;
 
@@ -35,7 +30,7 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * Invariants:
  * <ul>
  * <li>Every part is mandatory except the version.</li>
- * <li>There is at least one change, and every product with a change has its stock.</li>
+ * <li>Every product with a change has its stock.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
  * <li>The version is {@code null} until the adjustment is stored. It is only carried, never compared or
  * incremented here (ADR-0036).</li>
@@ -44,11 +39,11 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * Adjustments are equal by identity: two instances with the same id are the same adjustment, whatever their
  * state.
  *
- * @param changes the change of each product: positive when units enter, negative when they leave
+ * @param changes the change of each product, at least one
  * @param stocks the stocks of those products
  */
 @RecordBuilder
-public record Adjustment(AdjustmentId id, AdjustmentStatus status, Map<ProductId, QuantityChange> changes,
+public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges changes,
 		List<AdjustedStock> stocks, CreatedAt createdAt, UpdatedAt updatedAt, Version version)
 		implements Aggregate<AdjustmentId>, AdjustmentBuilder.With {
 
@@ -66,10 +61,8 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, Map<ProductId
 		requireNonNull(ValueUtils.of(STOCKS, stocks));
 		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
 		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
-		Lists.requireNotEmpty(ValueUtils.of(CHANGES, new ArrayList<>(changes.keySet())));
-		changes = Map.copyOf(changes);
 		stocks = List.copyOf(stocks);
-		validateEveryProductHasStock(changes.keySet(), stocks);
+		changes.validateEveryProductIsIn(stocks.stream().map(AdjustedStock::productId).toList());
 		updatedAt.validateNotBefore(createdAt);
 	}
 
@@ -83,7 +76,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, Map<ProductId
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException if
 	 * more units of a product enter than its stock can hold
 	 */
-	public static Adjustment adjust(AdjustmentId id, Map<ProductId, QuantityChange> changes, List<Stock> stocks,
+	public static Adjustment adjust(AdjustmentId id, StockChanges changes, List<Stock> stocks,
 			Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
 		return create(id, AdjustmentStatus.CONFIRMED, changes, stocks, AdjustedStock::adjust, clock);
@@ -99,7 +92,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, Map<ProductId
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException if there are
 	 * more units of a product than the available ones
 	 */
-	public static Adjustment reserve(AdjustmentId id, Map<ProductId, QuantityChange> changes, List<Stock> stocks,
+	public static Adjustment reserve(AdjustmentId id, StockChanges changes, List<Stock> stocks,
 			Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
 		return create(id, AdjustmentStatus.PENDING, changes, stocks, AdjustedStock::reserve, clock);
@@ -124,7 +117,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, Map<ProductId
 	}
 
 	private static Adjustment create(AdjustmentId id, AdjustmentStatus status,
-			Map<ProductId, QuantityChange> changes, List<Stock> stocks,
+			StockChanges changes, List<Stock> stocks,
 			BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation, Clock clock) {
 		CreatedAt createdAt = CreatedAt.now(clock);
 		Adjustment unapplied = new Adjustment(id, status, changes, stocks.stream().map(AdjustedStock::of).toList(),
@@ -146,16 +139,8 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, Map<ProductId
 	/** The stocks after applying the operation to each one, with the change of its product. */
 	private List<AdjustedStock> changeStocks(BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation) {
 		return stocks.stream()
-				.map(stock -> operation.apply(stock, changes.get(stock.productId())))
+				.map(stock -> operation.apply(stock, changes.changeOf(stock.productId())))
 				.toList();
-	}
-
-	private static void validateEveryProductHasStock(Set<ProductId> productIds, List<AdjustedStock> stocks) {
-		Set<ProductId> missing = new LinkedHashSet<>(productIds);
-		stocks.forEach(stock -> missing.remove(stock.productId()));
-		if (!missing.isEmpty()) {
-			throw new StockNotFoundException(missing);
-		}
 	}
 
 	@Override

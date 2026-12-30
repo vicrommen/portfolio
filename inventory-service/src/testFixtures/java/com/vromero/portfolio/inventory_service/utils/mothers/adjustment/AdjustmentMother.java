@@ -7,13 +7,12 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustedStock;
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatus;
-import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
+import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.CreatedAtMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.UpdatedAtMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
@@ -34,7 +33,7 @@ public final class AdjustmentMother {
 	/** A stored pending adjustment, created in the past, of units that leave the stock, already reserved there. */
 	public static Adjustment pendingExitOf(int units, AdjustedStock stock) {
 		return new Adjustment(AdjustmentIdMother.random(), AdjustmentStatus.PENDING,
-				Map.of(stock.productId(), QuantityChangeMother.exitOf(units)), List.of(stock),
+				StockChanges.exitsOf(Map.of(stock.productId().value(), units)), List.of(stock),
 				CreatedAtMother.at(InstantMother.past()), UpdatedAtMother.at(InstantMother.past()),
 				VersionMother.stored());
 	}
@@ -51,7 +50,7 @@ public final class AdjustmentMother {
 				adjustment.updatedAt(), adjustment.version());
 	}
 
-	public static Adjustment withChanges(Adjustment adjustment, Map<ProductId, QuantityChange> changes) {
+	public static Adjustment withChanges(Adjustment adjustment, StockChanges changes) {
 		return new Adjustment(adjustment.id(), adjustment.status(), changes, adjustment.stocks(),
 				adjustment.createdAt(),
 				adjustment.updatedAt(), adjustment.version());
@@ -74,14 +73,15 @@ public final class AdjustmentMother {
 	}
 
 	/** The change of a single stock. */
-	public static Map<ProductId, QuantityChange> changesOf(Stock stock, QuantityChange change) {
-		return Map.of(stock.id(), change);
+	public static StockChanges changesOf(Stock stock, QuantityChange change) {
+		return StockChanges.of(Map.of(stock.id().value(), change.value()));
 	}
 
 	/** The changes of two stocks. */
-	public static Map<ProductId, QuantityChange> changesOf(Stock first, QuantityChange firstChange, Stock second,
+	public static StockChanges changesOf(Stock first, QuantityChange firstChange, Stock second,
 			QuantityChange secondChange) {
-		return Map.of(first.id(), firstChange, second.id(), secondChange);
+		return StockChanges.of(
+				Map.of(first.id().value(), firstChange.value(), second.id().value(), secondChange.value()));
 	}
 
 }

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
-import java.util.Map;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
@@ -15,11 +14,10 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatu
 import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.inventory_service.utils.assertions.stock.UpdatedAtAssertions;
-import com.vromero.portfolio.shared_kernel.utils.assertions.ListsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
 
@@ -33,7 +31,7 @@ public final class AdjustmentAssertions {
 
 	/** It is new, created and updated at the expected moment, and without a version. */
 	public static void assertCreatedFrom(AdjustmentId id, AdjustmentStatus status,
-			Map<ProductId, QuantityChange> changes, Instant now, Adjustment actual) {
+			StockChanges changes, Instant now, Adjustment actual) {
 		assertThat(actual.id()).isEqualTo(id);
 		assertThat(actual.status()).isEqualTo(status);
 		assertThat(actual.changes()).isEqualTo(changes);
@@ -108,10 +106,6 @@ public final class AdjustmentAssertions {
 
 	public static void assertRejectedAsMissing(String part, ThrowingCallable creation) {
 		ValidationsAssertions.assertRejectedAsNull(part, creation);
-	}
-
-	public static void assertRejectedAsWithoutChanges(ThrowingCallable creation) {
-		ListsAssertions.assertRejectedAsEmpty("changes", creation);
 	}
 
 }

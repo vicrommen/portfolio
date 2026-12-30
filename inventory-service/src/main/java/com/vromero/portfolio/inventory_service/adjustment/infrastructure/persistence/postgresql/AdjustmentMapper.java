@@ -1,7 +1,6 @@
 package com.vromero.portfolio.inventory_service.adjustment.infrastructure.persistence.postgresql;
 
 import java.util.List;
-import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -10,8 +9,8 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatus;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.ReservedQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
@@ -46,9 +45,8 @@ final class AdjustmentMapper {
 	}
 
 	static Adjustment toDomain(AdjustmentEntity entity) {
-		Map<ProductId, QuantityChange> changes = entity.getChanges().stream()
-				.collect(Collectors.toMap(change -> ProductId.of(change.getId().productId()),
-						change -> QuantityChange.of(change.getChange())));
+		StockChanges changes = StockChanges.of(entity.getChanges().stream()
+				.collect(Collectors.toMap(change -> change.getId().productId(), AdjustmentChangeEntity::getChange)));
 		List<AdjustedStock> stocks = entity.getChanges().stream()
 				.map(change -> toAdjustedStock(change.getStock()))
 				.toList();

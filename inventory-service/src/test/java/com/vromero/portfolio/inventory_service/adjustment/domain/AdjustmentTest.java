@@ -7,22 +7,19 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.adjustmen
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsNotPending;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsUpdatedBeforeCreated;
-import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsWithoutChanges;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsWithoutStock;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertSameAdjustment;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertStockUnits;
 
 import java.time.Clock;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustedStockMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
@@ -42,7 +39,7 @@ class AdjustmentTest {
 	void adjustChangesTheUnitsOfEveryStockAndIsConfirmed() {
 		// Given 5 units that enter a stock, and 2 that leave another one
 		AdjustmentId id = AdjustmentIdMother.random();
-		Map<ProductId, QuantityChange> changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5),
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5),
 				second, QuantityChangeMother.exitOf(2));
 
 		// When the stocks are adjusted
@@ -58,7 +55,7 @@ class AdjustmentTest {
 	void reserveSetsApartTheUnitsOfEveryStockAndIsPending() {
 		// Given some units that leave two stocks
 		AdjustmentId id = AdjustmentIdMother.random();
-		Map<ProductId, QuantityChange> changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(4),
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(4),
 				second, QuantityChangeMother.exitOf(2));
 
 		// When they are reserved
@@ -74,7 +71,7 @@ class AdjustmentTest {
 	void isRejectedWhenOnlyOneStockHasEnoughUnits() {
 		// Given more units than one of the two stocks has
 		AdjustmentId id = AdjustmentIdMother.random();
-		Map<ProductId, QuantityChange> changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(1),
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(1),
 				second, QuantityChangeMother.exitOf(6));
 
 		// When they are adjusted or reserved
@@ -87,7 +84,7 @@ class AdjustmentTest {
 	void isRejectedWhenAProductHasNoStock() {
 		// Given the changes of two products
 		AdjustmentId id = AdjustmentIdMother.random();
-		Map<ProductId, QuantityChange> changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(1),
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.exitOf(1),
 				second, QuantityChangeMother.exitOf(1));
 
 		// When only one of them has a stock
@@ -184,16 +181,6 @@ class AdjustmentTest {
 		// Then it is rejected
 		assertRejectedAsUpdatedBeforeCreated(before, adjustment.createdAt(),
 				() -> AdjustmentMother.withUpdatedAt(adjustment, before));
-	}
-
-	@Test
-	void rejectsAnAdjustmentWithoutChanges() {
-		// Given an adjustment
-		Adjustment adjustment = AdjustmentMother.random();
-
-		// When it has no changes
-		// Then it is rejected
-		assertRejectedAsWithoutChanges(() -> AdjustmentMother.withChanges(adjustment, Map.of()));
 	}
 
 }
