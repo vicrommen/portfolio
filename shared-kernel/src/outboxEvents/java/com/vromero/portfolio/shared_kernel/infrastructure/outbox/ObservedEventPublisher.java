@@ -9,11 +9,11 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.DomainEvent;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 
 /**
- * Decorates the adapter of the {@link EventPublisher} port: publishes the events with the adapter, and
- * then notifies the {@link EventPublisherObserver}s of each one. The observers do not depend on how the adapter
+ * Decorates the adapter of the {@link EventPublisher} port: publishes each event with the adapter, and
+ * then notifies the {@link EventPublisherObserver}s. The observers do not depend on how the adapter
  * stores the events, and the adapter does not know about them.
  * <p>
- * If the adapter rejects any event, none is notified.
+ * An event that the adapter rejects is not notified.
  * <p>
  * It is the bean of the port, so it requires the transaction of the caller, as the port requires
  * (ADR-0078): the adapter it creates is not a bean, and its own {@code @Transactional} is not applied.
@@ -34,21 +34,9 @@ public class ObservedEventPublisher implements EventPublisher {
 	 */
 	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
-	public void publishAll(List<? extends DomainEvent> events) {
-		adapter.publishAll(events);
-		events.forEach(event -> observers.forEach(observer -> observer.published(event)));
-	}
-
-	/**
-	 * Overridden only to require the transaction: the proxy of Spring does not see the call that the inherited
-	 * method makes to {@link #publishAll}.
-	 *
-	 * @throws org.springframework.transaction.IllegalTransactionStateException if there is no transaction
-	 */
-	@Override
-	@Transactional(propagation = Propagation.MANDATORY)
 	public void publish(DomainEvent event) {
-		EventPublisher.super.publish(event);
+		adapter.publish(event);
+		observers.forEach(observer -> observer.published(event));
 	}
 
 }

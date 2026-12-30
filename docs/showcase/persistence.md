@@ -127,14 +127,14 @@ Every aggregate carries a version. A change is only saved if the stored version 
 
 ### Overview
 
-Every movement of a product changes the same row, its stock. With optimistic locking alone, most of the simultaneous adjustments of a popular product would be rejected, although they are compatible: "3 units leave" is as valid after another movement as before it, while there are units left. So an adjustment locks the rows of its stocks when it loads them, and simultaneous ones wait for each other instead of failing.
+Every adjustment of a product changes the same row, its stock. With optimistic locking alone, most of the simultaneous adjustments of a popular product would be rejected, although they are compatible: "3 units leave" is as valid after another adjustment as before it, while there are units left. So an adjustment locks the rows of its stocks when it loads them, and simultaneous ones wait for each other instead of failing.
 
 ### Where it is used
 
 - [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/StockJpaRepository.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/StockJpaRepository.java): the query with `PESSIMISTIC_WRITE`.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java): the use case that locks the stocks, in a transaction with a time limit.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/adjust/AdjustStocks.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/adjust/AdjustStocks.java): the use case that locks the stocks, in a transaction with a time limit.
 - [inventory-service/src/integrationTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/PostgreSqlStockQueryRepositoryIntegrationTest.java](../../inventory-service/src/integrationTest/java/com/vromero/portfolio/inventory_service/stock/infrastructure/persistence/postgresql/PostgreSqlStockQueryRepositoryIntegrationTest.java): only the stocks found are locked.
-- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java): simultaneous adjustments, and a stock that stays locked.
+- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/adjustment/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/adjustment/AdjustStocksEndToEndTest.java): simultaneous adjustments, and a stock that stays locked.
 
 ### How it is used
 

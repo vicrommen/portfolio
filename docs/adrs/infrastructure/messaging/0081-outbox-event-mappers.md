@@ -12,7 +12,7 @@ Domain events are never published as they are: infrastructure maps each one to a
 
 - Each domain event has its own mapper, a Spring bean that implements `OutboxEventMapper<E>` (shared kernel, `outbox-events` feature): `eventType()` returns the class of the event it translates, and `toOutboxEvent(E)` returns the row of the outbox.
 - The publisher chooses the mapper by the type of the event it publishes. It fails when it is created if two mappers declare the same event, and when it publishes an event that no mapper translates: both are programming errors (`IllegalStateException`).
-- The mappers of an aggregate extend a base class, `<Aggregate>EventMapper<E extends <Aggregate>Event>`, whose `toOutboxEvent` is `final`: it fills the aggregate type, the id of the aggregate, the moment of the event and writes the payload as JSON. Each mapper only provides its type ([ADR-0082](0082-integration-event-types.md)) and its payload ([ADR-0083](0083-integration-event-payloads.md)).
+- The mappers of an aggregate extend a base class, `<Aggregate>EventMapper<E extends <Aggregate>Event>`, whose `toOutboxEvent` is `final`: it fills the aggregate type, the id of the aggregate, the moment of the event and writes the payload as JSON. Each mapper only provides its type ([ADR-0082](0082-integration-event-types.md)) and its payload ([ADR-0083](0083-integration-event-payloads.md)). If every event of the aggregate has the same payload, the base class builds it, and each mapper only provides its type.
 - Mappers live in the persistence adapter of their aggregate (`infrastructure/persistence/<technology>/`), named `<Event>OutboxEventMapper`, and are package-private.
 
 ## Consequences

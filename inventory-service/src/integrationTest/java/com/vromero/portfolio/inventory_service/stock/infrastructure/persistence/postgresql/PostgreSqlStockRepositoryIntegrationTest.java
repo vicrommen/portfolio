@@ -5,7 +5,6 @@ import static com.vromero.portfolio.shared_kernel.utils.assertions.VersionAssert
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -18,9 +17,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockRepository;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductNameMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 
@@ -51,45 +48,12 @@ class PostgreSqlStockRepositoryIntegrationTest extends AbstractIntegrationTest {
 		// Given a stored stock
 		Stock saved = stockRepository.save(register());
 
-		// When it is adjusted and saved again
-		Stock adjusted = stockRepository.save(adjust(saved));
+		// When it is renamed and saved again
+		Stock renamed = stockRepository.save(rename(saved));
 
 		// Then it is returned with the next version, as it is stored
-		assertCreatedFrom(saved.version().value() + 1, adjusted.version());
-		assertSameState(adjusted, stored(saved));
-	}
-
-	@Test
-	void savesSeveralStocksAndReturnsThemInTheSameOrder() {
-		// Given a stored stock that has been adjusted, and a new one
-		Stock adjusted = adjust(stockRepository.save(register()));
-		Stock registered = register();
-
-		// When both are saved
-		List<Stock> saved = stockRepository.saveAll(List.of(adjusted, registered));
-
-		// Then each one is returned with its new version, as it is stored
-		assertThat(saved).containsExactly(adjusted, registered);
-		assertCreatedFrom(adjusted.version().value() + 1, saved.getFirst().version());
-		assertCreatedFrom(0, saved.getLast().version());
-		assertSameState(saved.getFirst(), stored(adjusted));
-		assertSameState(saved.getLast(), stored(registered));
-	}
-
-	@Test
-	void savesNoneWhenOneWasChangedByAnotherOperation() {
-		// Given two stored stocks, one of them already changed by another operation
-		Stock first = stockRepository.save(register());
-		Stock second = stockRepository.save(register());
-		Stock changed = stockRepository.save(adjust(second));
-
-		// When a change of both is saved
-		List<Stock> changes = List.of(adjust(first), adjust(second));
-
-		// Then it is rejected as a version conflict, and both are left as they were
-		assertThatThrownBy(() -> stockRepository.saveAll(changes)).isInstanceOf(OptimisticLockingFailureException.class);
-		assertSameState(first, stored(first));
-		assertSameState(changed, stored(second));
+		assertCreatedFrom(saved.version().value() + 1, renamed.version());
+		assertSameState(renamed, stored(saved));
 	}
 
 	@Test
@@ -147,10 +111,10 @@ class PostgreSqlStockRepositoryIntegrationTest extends AbstractIntegrationTest {
 	void rejectsAStockChangedByAnotherOperation() {
 		// Given a stored stock, loaded by two operations, that one of them has already changed
 		Stock saved = stockRepository.save(register());
-		stockRepository.save(adjust(saved));
+		stockRepository.save(rename(saved));
 
 		// When the other one saves its own change
-		Stock outdated = adjust(saved);
+		Stock outdated = rename(saved);
 
 		// Then it is rejected as a version conflict
 		assertThatThrownBy(() -> stockRepository.save(outdated)).isInstanceOf(OptimisticLockingFailureException.class);
@@ -170,8 +134,8 @@ class PostgreSqlStockRepositoryIntegrationTest extends AbstractIntegrationTest {
 		return Stock.register(ProductIdMother.random(), ProductNameMother.random(), InstantMother.fixedClock()).value();
 	}
 
-	private static Stock adjust(Stock stock) {
-		return stock.adjust(StockMovementMother.of(stock, QuantityChangeMother.random())).value();
+	private static Stock rename(Stock stock) {
+		return stock.rename(ProductNameMother.withValue("Renamed product"), InstantMother.fixedClock()).value();
 	}
 
 	private Stock stored(Stock stock) {

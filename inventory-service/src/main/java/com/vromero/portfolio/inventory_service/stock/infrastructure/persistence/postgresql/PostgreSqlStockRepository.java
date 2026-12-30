@@ -1,6 +1,5 @@
 package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence.postgresql;
 
-import java.util.List;
 import java.util.Optional;
 
 import org.springframework.stereotype.Repository;
@@ -23,9 +22,8 @@ class PostgreSqlStockRepository implements StockRepository {
 
 	@Override
 	@Transactional
-	public List<Stock> saveAll(List<Stock> stocks) {
-		List<StockEntity> entities = stocks.stream().map(StockMapper::toEntity).toList();
-		return stockJpaRepository.saveAllAndFlush(entities).stream().map(StockMapper::toDomain).toList();
+	public Stock save(Stock stock) {
+		return StockMapper.toDomain(stockJpaRepository.saveAndFlush(StockMapper.toEntity(stock)));
 	}
 
 	@Override

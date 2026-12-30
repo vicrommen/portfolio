@@ -15,7 +15,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
 | Search orders | `GET /api/v1/orders?status[eq]=PENDING&sort=createdAt,desc` | `200` with a page of orders, without `ETag` |
 | Change its shipping address | `PATCH /api/v1/orders/{id}/shipping-address` with `If-Match` | `200` with the new `ETag` |
 | Request its cancellation | `POST /api/v1/orders/{id}/cancel` with `If-Match` | `200` with the new `ETag` |
-| Adjust the stocks of several products | `POST /api/v1/stocks/adjustments` with `Idempotency-Key` | `200` with the stocks, without `ETag` |
+| Adjust the stocks of several products | `POST /api/v1/stocks/adjustments` with `Idempotency-Key` | `200` with the adjustment and its `ETag` |
 | Get the stock of a product | `GET /api/v1/stocks/{productId}` | `200` with `ETag`, or `304` with `If-None-Match` |
 | Search stocks | `GET /api/v1/stocks?productName[contains]=shoes&sort=quantity,desc` | `200` with a page of stocks, without `ETag` |
 | Create a product | `POST /api/v1/products` | `201` with `Location` and `ETag` |
@@ -205,7 +205,7 @@ If-Match: "3"
 
 ### Overview
 
-An adjustment of stock is relative ("3 units leave"), so applying it twice moves the units twice, and a client that gets no response cannot know whether it was applied. The client sends a UUID of its own in `Idempotency-Key`, one per operation, and the same one to retry it: a repeated request changes nothing and answers the stocks as they are, even if there are no units left. The same key with other units is a conflict (`409`), and an adjustment that takes too long is rolled back and answered with `503`, so it can be retried with the same key.
+An adjustment of stock is relative ("3 units leave"), so applying it twice moves the units twice, and a client that gets no response cannot know whether it was applied. The client sends a UUID of its own in `Idempotency-Key`, one per operation, and the same one to retry it: a repeated request changes nothing and answers the adjustment already applied, even if there are no units left. The same key with other units is a conflict (`409`), and an adjustment that takes too long is rolled back and answered with `503`, so it can be retried with the same key.
 
 ```http
 POST /api/v1/stocks/adjustments
@@ -217,14 +217,14 @@ Idempotency-Key: 5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76
 ### Where it is used
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java): reads the header, and rejects a missing or malformed one.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/api/rest/adjust/AdjustStocksController.java): the endpoint, which passes the key as the id of the movements.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java): recognizes a repeated operation by its id.
-- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/AdjustStocksEndToEndTest.java): a repeated request, two simultaneous ones, and the retry after a `503`.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java): the endpoint, which passes the key as the id of the adjustment.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/adjust/AdjustStocks.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/adjust/AdjustStocks.java): recognizes a repeated operation by its id.
+- [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/adjustment/AdjustStocksEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/adjustment/AdjustStocksEndToEndTest.java): a repeated request, two simultaneous ones, and the retry after a `503`.
 
 ### How it is used
 
-- The key is not stored apart: it is the id of the movements that the operation stores, so the operation and the proof that it was applied are committed together.
-- The use case looks for those movements once it has the stocks locked ([Pessimistic locking](persistence.md#pessimistic-locking)), so two simultaneous requests with the same key are applied once: the second one waits, and then finds the movements of the first one.
+- The key is not stored apart: it is the id of the adjustment that the operation stores, so the operation and the proof that it was applied are committed together.
+- The use case looks for that adjustment once it has the stocks locked ([Pessimistic locking](persistence.md#pessimistic-locking)), so two simultaneous requests with the same key are applied once: the second one waits, and then finds the adjustment of the first one.
 - `PersistenceExceptionHandler` answers `503` with `server.timeout` in every microservice when a transaction exceeds its time limit.
 
 ### How to verify
@@ -234,7 +234,7 @@ Idempotency-Key: 5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76
    ```bash
    PRODUCT=$(cat /proc/sys/kernel/random/uuid)
    docker compose exec -T inventory-service-db psql -U "$INVENTORY_SERVICE_DB_USER" -d inventory_service \
-     -c "INSERT INTO stocks (product_id, product_name, quantity, created_at, updated_at, version) VALUES ('$PRODUCT', 'Running shoes', 0, now(), now(), 0)"
+     -c "INSERT INTO stocks (product_id, product_name, quantity, reserved, created_at, updated_at, version) VALUES ('$PRODUCT', 'Running shoes', 0, 0, now(), now(), 0)"
    ```
 
    Expected: `INSERT 0 1`.
@@ -249,9 +249,9 @@ Idempotency-Key: 5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76
    adjust $KEY 5
    ```
 
-   Expected: `200` with `"quantity":5`.
-3. Send the same request again, `adjust $KEY 5`. Expected: `200` with `"quantity":5` and the same `updatedAt`: it was not applied again.
-4. Use the key for another change, `adjust $KEY 6`. Expected: `409` with `"code":"stock.conflicting-movement"`.
+   Expected: `200` with the adjustment: the key as its `id`, `"status":"CONFIRMED"` and `"change":5`.
+3. Send the same request again, `adjust $KEY 5`. Expected: `200` with the same adjustment, also its `createdAt`: it was not applied again.
+4. Use the key for another change, `adjust $KEY 6`. Expected: `409` with `"code":"adjustment.conflicting"`.
 5. Get the stock: `curl -i http://localhost:8081/api/v1/stocks/$PRODUCT -H "Authorization: Bearer $TOKEN"`. Expected: `200` with `ETag: "1"` and `"quantity":5`: only the first request changed it.
 6. Get it again with the ETag you have, adding `-H 'If-None-Match: "1"'`. Expected: `304` without a body.
 
@@ -311,8 +311,8 @@ A search receives its filters, sorts and page in the query string, with one synt
 
    ```bash
    docker compose exec -T inventory-service-db psql -U "$INVENTORY_SERVICE_DB_USER" -d inventory_service \
-     -c "INSERT INTO stocks (product_id, product_name, quantity, created_at, updated_at, version) VALUES
-         (gen_random_uuid(), 'Trail backpack', 3, now(), now(), 0), (gen_random_uuid(), 'City backpack', 8, now(), now(), 0)"
+     -c "INSERT INTO stocks (product_id, product_name, quantity, reserved, created_at, updated_at, version) VALUES
+         (gen_random_uuid(), 'Trail backpack', 3, 0, now(), now(), 0), (gen_random_uuid(), 'City backpack', 8, 0, now(), now(), 0)"
    curl -g "http://localhost:8081/api/v1/stocks?productName[contains]=BACKPACK&sort=quantity,desc" -H "Authorization: Bearer $TOKEN"
    ```
 
@@ -372,7 +372,7 @@ Every value of the APIs has one JSON type, in requests and responses alike. Deci
 
 - [ADR-0048: ETags and conditional requests](../adrs/infrastructure/api/rest/0048-etags-and-conditional-requests.md)
 - [ADR-0107: Idempotency keys](../adrs/infrastructure/api/rest/0107-idempotency-keys.md)
-- [inventory-service ADR-0004: Movement ids chosen by the client](../../inventory-service/docs/adrs/architecture/0004-movement-ids-chosen-by-the-client.md)
+- [inventory-service ADR-0004: Adjustment ids chosen by the caller](../../inventory-service/docs/adrs/architecture/0004-adjustment-ids-chosen-by-the-caller.md)
 - [ADR-0036: Optimistic locking](../adrs/architecture/0036-optimistic-locking.md)
 - [ADR-0046: API error responses](../adrs/infrastructure/api/rest/0046-api-error-responses.md)
 - [ADR-0047: REST API conventions](../adrs/infrastructure/api/rest/0047-rest-api-conventions.md)

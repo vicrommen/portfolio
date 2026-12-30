@@ -228,9 +228,9 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 
 - [0001 - Stock identified by its product](inventory-service/docs/adrs/architecture/0001-stock-identified-by-its-product.md)
 - [0002 - Stock registration](inventory-service/docs/adrs/architecture/0002-stock-registration.md)
-- [0003 - Stock movements stored apart](inventory-service/docs/adrs/architecture/0003-stock-movements-stored-apart.md)
-- [0004 - Movement ids chosen by the client](inventory-service/docs/adrs/architecture/0004-movement-ids-chosen-by-the-client.md)
-- [0005 - Stock movement repositories](inventory-service/docs/adrs/architecture/0005-stock-movement-repositories.md)
+- [0003 - Stock units changed by adjustments](inventory-service/docs/adrs/architecture/0003-stock-units-changed-by-adjustments.md)
+- [0004 - Adjustment ids chosen by the caller](inventory-service/docs/adrs/architecture/0004-adjustment-ids-chosen-by-the-caller.md)
+- [0005 - Adjustments stored with the units of their stocks](inventory-service/docs/adrs/architecture/0005-adjustments-stored-with-the-units-of-their-stocks.md)
 - [0006 - Pessimistic locking of stock adjustments](inventory-service/docs/adrs/architecture/0006-pessimistic-locking-of-stock-adjustments.md)
 
 ### catalog-service
