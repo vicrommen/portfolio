@@ -6,8 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustedStock;
+import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentNotAnExitException;
 import com.vromero.portfolio.inventory_service.adjustment.domain.InsufficientStockException;
-import com.vromero.portfolio.inventory_service.adjustment.domain.MovementNotAnExitException;
 import com.vromero.portfolio.inventory_service.adjustment.domain.StockQuantityLimitExceededException;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
@@ -66,7 +66,7 @@ public final class AdjustedStockAssertions {
 	}
 
 	public static void assertRejectedAsNotAnExit(ThrowingCallable operation) {
-		assertThatThrownBy(operation).isInstanceOf(MovementNotAnExitException.class);
+		assertThatThrownBy(operation).isInstanceOf(AdjustmentNotAnExitException.class);
 	}
 
 }

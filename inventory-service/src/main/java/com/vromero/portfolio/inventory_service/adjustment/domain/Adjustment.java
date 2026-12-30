@@ -94,7 +94,7 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	 * Emits {@link AdjustmentReserved}.
 	 *
 	 * @throws StockNotFoundException if any product has no stock
-	 * @throws MovementNotAnExitException if the units of a product enter
+	 * @throws AdjustmentNotAnExitException if the units of a product enter
 	 * @throws InsufficientStockException if there are more units of a product than the available ones
 	 */
 	public static Result<Adjustment, AdjustmentEvent> reserve(AdjustmentId id, StockChanges changes,

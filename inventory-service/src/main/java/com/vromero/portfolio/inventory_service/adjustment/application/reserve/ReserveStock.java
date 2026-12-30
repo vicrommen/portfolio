@@ -72,7 +72,7 @@ public class ReserveStock {
 	 * command was already processed
 	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if an id or some units are missing
 	 * or invalid, or there are no products
-	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.MovementNotAnExitException if some
+	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentNotAnExitException if some
 	 * units are negative
 	 * @throws com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException if any product has no
 	 * stock

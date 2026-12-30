@@ -55,7 +55,7 @@ public final class AdjustmentAssertions {
 	public static void assertRejectedAsConflicting(AdjustmentId id, ThrowingCallable operation) {
 		assertThatThrownBy(operation)
 				.isInstanceOf(ConflictingAdjustmentException.class)
-				.hasMessage("movement " + id + " was already applied with other products or units");
+				.hasMessage("adjustment " + id + " was already applied with other products or units");
 	}
 
 	/** It is the original adjustment in the expected status, updated at the expected moment. */

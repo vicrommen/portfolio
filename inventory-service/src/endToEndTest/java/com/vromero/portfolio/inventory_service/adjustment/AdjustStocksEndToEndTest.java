@@ -188,7 +188,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		ResponseSpec response = adjust(key.toString(), AdjustStocksRequestMother.of(change(stock, 6)));
 
 		// Then it is rejected as a conflict, and the stock is not changed
-		assertAnswers(AdjustmentProblemDetailMother.conflictingMovement(key, ADJUSTMENTS), response);
+		assertAnswers(AdjustmentProblemDetailMother.conflicting(key, ADJUSTMENTS), response);
 		assertSameState(afterFirst, stored(stock));
 	}
 
@@ -205,7 +205,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 				AdjustStocksRequestMother.of(change(stock, 5), change(another, 5)));
 
 		// Then it is rejected as a conflict, and the other stock is not changed
-		assertAnswers(AdjustmentProblemDetailMother.conflictingMovement(key, ADJUSTMENTS), response);
+		assertAnswers(AdjustmentProblemDetailMother.conflicting(key, ADJUSTMENTS), response);
 		assertSameState(another, stored(another));
 	}
 

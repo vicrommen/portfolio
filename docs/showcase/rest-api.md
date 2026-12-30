@@ -251,7 +251,7 @@ Idempotency-Key: 5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76
 
    Expected: `200` with `"quantity":5`.
 3. Send the same request again, `adjust $KEY 5`. Expected: `200` with `"quantity":5` and the same `updatedAt`: it was not applied again.
-4. Use the key for another change, `adjust $KEY 6`. Expected: `409` with `"code":"stock.conflicting-movement"`.
+4. Use the key for another change, `adjust $KEY 6`. Expected: `409` with `"code":"adjustment.conflicting"`.
 5. Get the stock: `curl -i http://localhost:8081/api/v1/stocks/$PRODUCT -H "Authorization: Bearer $TOKEN"`. Expected: `200` with `ETag: "1"` and `"quantity":5`: only the first request changed it.
 6. Get it again with the ETag you have, adding `-H 'If-None-Match: "1"'`. Expected: `304` without a body.
 

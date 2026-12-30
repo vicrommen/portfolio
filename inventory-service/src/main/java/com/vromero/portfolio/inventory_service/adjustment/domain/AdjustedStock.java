@@ -64,12 +64,12 @@ public record AdjustedStock(ProductId productId, Quantity quantity, ReservedQuan
 	/**
 	 * Reserves the units that leave: they stay in stock, but are no longer available.
 	 *
-	 * @throws MovementNotAnExitException if the units enter: only those that leave are reserved
+	 * @throws AdjustmentNotAnExitException if the units enter: only those that leave are reserved
 	 * @throws InsufficientStockException if there are more units than the available ones
 	 */
 	AdjustedStock reserve(QuantityChange change) {
 		if (!change.isExit()) {
-			throw new MovementNotAnExitException(change);
+			throw new AdjustmentNotAnExitException(change);
 		}
 		validateAvailable(change);
 		return new AdjustedStock(productId, quantity, reserved.reserve(change));

@@ -31,9 +31,9 @@ public final class AdjustmentProblemDetailMother {
 	}
 
 	/** The id of the operation was already used with other products or units. */
-	public static ProblemDetail conflictingMovement(UUID movementId, String instance) {
-		return ProblemDetailMother.of(HttpStatus.CONFLICT, "stock.conflicting-movement",
-				"movement " + movementId + " was already applied with other products or units", instance);
+	public static ProblemDetail conflicting(UUID adjustmentId, String instance) {
+		return ProblemDetailMother.of(HttpStatus.CONFLICT, "adjustment.conflicting",
+				"adjustment " + adjustmentId + " was already applied with other products or units", instance);
 	}
 
 	/** The request adjusts the stock of the same product more than once. */
