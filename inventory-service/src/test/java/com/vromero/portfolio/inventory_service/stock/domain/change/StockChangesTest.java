@@ -40,6 +40,22 @@ class StockChangesTest {
 	}
 
 	@Test
+	void holdsTheUnitsThatLeaveAsNegativeChanges() {
+		// When the changes of 2 units that leave a stock are created
+		StockChanges changes = StockChangesMother.exitOf(first, 2);
+
+		// Then its change is negative
+		assertHasChange(-2, first, changes);
+	}
+
+	@Test
+	void rejectsMissingUnitsThatLeave() {
+		// When the changes of units that leave are created with a product without them
+		// Then they are rejected
+		assertRejectedAsNull("change", () -> StockChanges.exitsOf(StockChangesMother.withoutChange()));
+	}
+
+	@Test
 	void rejectsMissingChanges() {
 		// When they are created from nothing
 		// Then they are rejected

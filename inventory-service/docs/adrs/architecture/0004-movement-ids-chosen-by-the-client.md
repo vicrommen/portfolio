@@ -20,6 +20,7 @@ Root ADR-0018 makes the services generate the identifiers of their own entities,
   - None: the operation is new, and it is applied.
   - The same products and units: it is a repetition. The stocks are returned as they are, and nothing is stored or published.
   - Other products or units: the id was used for another operation, and it is rejected with a `ConflictingMovementException`.
+- The movements of a reservation have the id of the order that asks for it. The use case does not search them: a repeated command is detected by the inbox ([root ADR-0111](../../../../docs/adrs/architecture/0111-transactional-inbox.md)).
 
 ## Consequences
 

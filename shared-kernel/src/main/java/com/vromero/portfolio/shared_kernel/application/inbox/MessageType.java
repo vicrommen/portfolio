@@ -9,6 +9,9 @@ package com.vromero.portfolio.shared_kernel.application.inbox;
 public enum MessageType {
 
 	/** Something that happened in another microservice. */
-	EVENT
+	EVENT,
+
+	/** Something that another microservice asks this one to do. */
+	COMMAND
 
 }

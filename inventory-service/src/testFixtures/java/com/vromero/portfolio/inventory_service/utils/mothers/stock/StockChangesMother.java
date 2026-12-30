@@ -25,6 +25,11 @@ public final class StockChangesMother {
 		return StockChanges.of(Map.of(first.id().value(), firstChange, second.id().value(), secondChange));
 	}
 
+	/** The change of some units that leave a single stock. */
+	public static StockChanges exitOf(Stock stock, int units) {
+		return StockChanges.exitsOf(Map.of(stock.id().value(), units));
+	}
+
 	/** Raw changes with one whose product is missing. */
 	public static Map<UUID, Integer> withoutProduct() {
 		return Collections.singletonMap(null, 1);

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
@@ -42,13 +43,28 @@ public final class StockChanges {
 	 * product or its change is missing or invalid
 	 */
 	public static StockChanges of(Map<UUID, Integer> changes) {
+		return of(changes, QuantityChange::of);
+	}
+
+	/**
+	 * The changes of the given units leaving the stocks, by the id of their product. The units are positive
+	 * numbers.
+	 *
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if there are no units, or a
+	 * product or its units are missing or invalid
+	 */
+	public static StockChanges exitsOf(Map<UUID, Integer> units) {
+		return of(units, leaving -> QuantityChange.of(-leaving));
+	}
+
+	private static StockChanges of(Map<UUID, Integer> changes, Function<Integer, QuantityChange> toChange) {
 		Validations.requireNonNull(ValueUtils.of(CHANGES, changes));
 		Lists.requireNotEmpty(ValueUtils.of(CHANGES, new ArrayList<>(changes.keySet())));
 
 		Map<ProductId, QuantityChange> changesByProduct = new LinkedHashMap<>();
 		changes.forEach((productId, change) -> changesByProduct.put(
 				Validations.requireNonNull(ValueUtils.of(PRODUCT_ID, ProductId.of(productId))),
-				Validations.requireNonNull(ValueUtils.of(CHANGE, QuantityChange.of(change)))));
+				Validations.requireNonNull(ValueUtils.of(CHANGE, ValueUtils.ofNullable(change, toChange)))));
 		return new StockChanges(changesByProduct);
 	}
 
