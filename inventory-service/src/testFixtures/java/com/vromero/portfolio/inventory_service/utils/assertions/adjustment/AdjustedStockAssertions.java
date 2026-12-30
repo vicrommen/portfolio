@@ -7,6 +7,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustedStock;
 import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
+import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
@@ -26,6 +27,13 @@ public final class AdjustedStockAssertions {
 		assertThat(actual.productId()).isEqualTo(original.productId());
 		assertThat(actual.quantity().value()).isEqualTo(expectedQuantity);
 		assertThat(actual.reserved().value()).isEqualTo(expectedReserved);
+	}
+
+	/** It is of the same product as the stock, with the same units. */
+	public static void assertCreatedFrom(Stock stock, AdjustedStock actual) {
+		assertThat(actual.productId()).isEqualTo(stock.id());
+		assertThat(actual.quantity()).isEqualTo(stock.quantity());
+		assertThat(actual.reserved()).isEqualTo(stock.reserved());
 	}
 
 	public static void assertAvailable(int expected, AdjustedStock actual) {

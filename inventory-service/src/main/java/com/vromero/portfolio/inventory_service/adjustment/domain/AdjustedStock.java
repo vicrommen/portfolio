@@ -4,6 +4,7 @@ import static com.vromero.portfolio.shared_kernel.domain.Validations.requireNonN
 
 import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQuantityLimitExceededException;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementNotAnExitException;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.AvailableQuantity;
@@ -37,6 +38,11 @@ public record AdjustedStock(ProductId productId, Quantity quantity, ReservedQuan
 		requireNonNull(ValueUtils.of(QUANTITY, quantity));
 		requireNonNull(ValueUtils.of(RESERVED, reserved));
 		reserved.validateNotAbove(quantity);
+	}
+
+	/** The given stock as an adjustment sees it. */
+	static AdjustedStock of(Stock stock) {
+		return new AdjustedStock(stock.id(), stock.quantity(), stock.reserved());
 	}
 
 	/** The units that can be taken from the stock: those it has without the reserved ones. */

@@ -1,7 +1,9 @@
 package com.vromero.portfolio.inventory_service.utils.assertions.adjustment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
 import java.util.Map;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -9,8 +11,14 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatus;
+import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatusNotAllowedException;
+import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.StockNotFoundException;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
+import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
+import com.vromero.portfolio.inventory_service.utils.assertions.stock.UpdatedAtAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ListsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValidationsAssertions;
 import com.vromero.portfolio.shared_kernel.utils.assertions.ValueObjectAssertions;
@@ -23,11 +31,58 @@ public final class AdjustmentAssertions {
 	private AdjustmentAssertions() {
 	}
 
+	/** It is new, created and updated at the expected moment, and without a version. */
 	public static void assertCreatedFrom(AdjustmentId id, AdjustmentStatus status,
-			Map<ProductId, QuantityChange> changes, Adjustment actual) {
+			Map<ProductId, QuantityChange> changes, Instant now, Adjustment actual) {
 		assertThat(actual.id()).isEqualTo(id);
 		assertThat(actual.status()).isEqualTo(status);
 		assertThat(actual.changes()).isEqualTo(changes);
+		assertThat(actual.createdAt().value()).isEqualTo(now);
+		assertThat(actual.updatedAt().value()).isEqualTo(now);
+		assertThat(actual.version()).isNull();
+	}
+
+	/** It is the original adjustment in the expected status, updated at the expected moment. */
+	public static void assertChangedTo(AdjustmentStatus status, Instant now, Adjustment original,
+			Adjustment actual) {
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.status()).isEqualTo(status);
+		assertThat(actual.changes()).isEqualTo(original.changes());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+		assertThat(actual.updatedAt().value()).isEqualTo(now);
+		assertThat(actual.version()).isEqualTo(original.version());
+	}
+
+	public static void assertRejectedAsUpdatedBeforeCreated(UpdatedAt updatedAt, CreatedAt createdAt,
+			ThrowingCallable creation) {
+		UpdatedAtAssertions.assertRejectedAsBeforeCreation(updatedAt, createdAt, creation);
+	}
+
+	/** The stock of the product, among those of the adjustment, has the expected units. */
+	public static void assertStockUnits(ProductId productId, int expectedQuantity, int expectedReserved,
+			Adjustment actual) {
+		assertThat(actual.stocks()).filteredOn(stock -> stock.productId().equals(productId))
+				.singleElement()
+				.satisfies(stock -> {
+					assertThat(stock.quantity().value()).isEqualTo(expectedQuantity);
+					assertThat(stock.reserved().value()).isEqualTo(expectedReserved);
+				});
+	}
+
+	public static void assertRejectedAsWithoutStock(ProductId productId, ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOf(StockNotFoundException.class)
+				.hasMessage("stock does not exist for products: " + productId);
+	}
+
+	public static void assertRejectedAsInsufficient(ThrowingCallable operation) {
+		assertThatThrownBy(operation).isInstanceOf(InsufficientStockException.class);
+	}
+
+	public static void assertRejectedAsNotPending(AdjustmentStatus status, ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOf(AdjustmentStatusNotAllowedException.class)
+				.hasMessage("adjustment must be in status PENDING, but was " + status);
 	}
 
 	/** Both are the same adjustment, whatever their state. */

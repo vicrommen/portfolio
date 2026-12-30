@@ -2,6 +2,7 @@ package com.vromero.portfolio.inventory_service.adjustment.domain;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustedStockAssertions.assertAnotherStock;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustedStockAssertions.assertAvailable;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustedStockAssertions.assertCreatedFrom;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustedStockAssertions.assertRejectedAsInsufficient;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustedStockAssertions.assertRejectedAsLimitExceeded;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustedStockAssertions.assertRejectedAsMissing;
@@ -11,12 +12,26 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.adjustmen
 
 import org.junit.jupiter.api.Test;
 
+import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustedStockMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 
 class AdjustedStockTest {
+
+	@Test
+	void isCreatedFromAStock() {
+		// Given a stock of 10 units, 3 of them reserved
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+
+		// When it is seen as an adjusted stock
+		AdjustedStock adjusted = AdjustedStock.of(stock);
+
+		// Then it is of the same product, with the same units
+		assertCreatedFrom(stock, adjusted);
+	}
 
 	@Test
 	void hasAvailableTheUnitsThatAreNotReserved() {
