@@ -5,7 +5,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityCha
 import com.vromero.portfolio.shared_kernel.domain.BusinessRuleViolationException;
 
 /**
- * Raised when more units leave the stock of a product than it has. Carries the product, the units
+ * Raised when more units leave the stock of a product than it has available. Carries the product, the units
  * available and the rejected change, so that callers can read them without parsing the message.
  */
 public class InsufficientStockException extends BusinessRuleViolationException {
@@ -28,7 +28,7 @@ public class InsufficientStockException extends BusinessRuleViolationException {
 		return productId;
 	}
 
-	/** The units in stock, which are not enough. */
+	/** The units in stock that are not reserved, which are not enough. */
 	public Quantity available() {
 		return available;
 	}

@@ -34,7 +34,8 @@ public interface StockQueryRepository {
 	 * of the product (ADR-0039). Each stock is rebuilt with its stored version and without events. The
 	 * criteria has already been accepted by the white list of its search (ADR-0062), so its fields are
 	 * searchable and its values valid; they are named as the parts of the stock ({@code productId},
-	 * {@code productName}, {@code quantity}, {@code createdAt}, {@code updatedAt}).
+	 * {@code productName}, {@code quantity}, {@code createdAt}, {@code updatedAt}), except {@code quantity},
+	 * which is the units available ({@link Stock#available}), without the reserved ones.
 	 */
 	Page<Stock> search(ValidatedCriteria criteria);
 

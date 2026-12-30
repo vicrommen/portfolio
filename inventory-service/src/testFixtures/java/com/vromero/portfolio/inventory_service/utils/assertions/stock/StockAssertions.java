@@ -43,6 +43,7 @@ public final class StockAssertions {
 		assertThat(actual.id()).isEqualTo(productId);
 		assertThat(actual.productName()).isEqualTo(productName);
 		assertThat(actual.quantity().value()).isZero();
+		assertThat(actual.reserved().value()).isZero();
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 		assertThat(actual.updatedAt().value()).isEqualTo(now);
 		assertThat(actual.version()).isNull();
@@ -56,6 +57,7 @@ public final class StockAssertions {
 		assertThat(actual.id().value()).isEqualTo(expectedProductId);
 		assertThat(actual.productName().value()).isEqualTo(expectedName);
 		assertThat(actual.quantity().value()).isZero();
+		assertThat(actual.reserved().value()).isZero();
 		assertThat(actual.updatedAt().value()).isEqualTo(actual.createdAt().value());
 	}
 
@@ -99,6 +101,7 @@ public final class StockAssertions {
 		assertThat(renamed.updatedAt().value()).isEqualTo(now);
 		assertThat(renamed.id()).isEqualTo(original.id());
 		assertThat(renamed.quantity()).isEqualTo(original.quantity());
+		assertThat(renamed.reserved()).isEqualTo(original.reserved());
 		assertThat(renamed.createdAt()).isEqualTo(original.createdAt());
 		assertThat(renamed.version()).isEqualTo(original.version());
 	}
@@ -113,6 +116,7 @@ public final class StockAssertions {
 		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
 		assertThat(actual.id()).isEqualTo(original.id());
 		assertThat(actual.quantity()).isEqualTo(original.quantity());
+		assertThat(actual.reserved()).isEqualTo(original.reserved());
 		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
 	}
 
@@ -138,6 +142,7 @@ public final class StockAssertions {
 		assertThat(adjusted.updatedAt().value()).isEqualTo(movement.createdAt().value());
 		assertThat(adjusted.id()).isEqualTo(original.id());
 		assertThat(adjusted.productName()).isEqualTo(original.productName());
+		assertThat(adjusted.reserved()).isEqualTo(original.reserved());
 		assertThat(adjusted.createdAt()).isEqualTo(original.createdAt());
 		assertThat(adjusted.version()).isEqualTo(original.version());
 	}
@@ -152,6 +157,7 @@ public final class StockAssertions {
 		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
 		assertThat(actual.id()).isEqualTo(original.id());
 		assertThat(actual.productName()).isEqualTo(original.productName());
+		assertThat(actual.reserved()).isEqualTo(original.reserved());
 		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
 	}
 
@@ -178,15 +184,15 @@ public final class StockAssertions {
 						+ stock.id());
 	}
 
-	/** The operation is rejected because the stock has fewer units than those that leave. */
+	/** The operation is rejected because the stock has fewer units available than those that leave. */
 	public static void assertRejectedAsInsufficient(Stock stock, StockMovement movement,
 			ThrowingCallable operation) {
 		assertThatThrownBy(operation).isInstanceOfSatisfying(InsufficientStockException.class, exception -> {
 			assertThat(exception.code()).isEqualTo(InsufficientStockException.CODE);
 			assertThat(exception.productId()).isEqualTo(stock.id());
-			assertThat(exception.available()).isEqualTo(stock.quantity());
+			assertThat(exception.available()).isEqualTo(stock.available());
 			assertThat(exception.change()).isEqualTo(movement.change());
-		}).hasMessage("stock of product " + stock.id() + " has " + stock.quantity()
+		}).hasMessage("stock of product " + stock.id() + " has " + stock.available()
 				+ " units, so it cannot be changed by " + movement.change());
 	}
 
@@ -222,6 +228,7 @@ public final class StockAssertions {
 		assertThat(actual.id()).isEqualTo(expected.id());
 		assertThat(actual.productName()).isEqualTo(expected.productName());
 		assertThat(actual.quantity()).isEqualTo(expected.quantity());
+		assertThat(actual.reserved()).isEqualTo(expected.reserved());
 		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
 		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt());
 		assertThat(actual.version()).isEqualTo(expected.version());

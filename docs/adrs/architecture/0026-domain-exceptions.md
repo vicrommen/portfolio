@@ -48,6 +48,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `InvalidPostalCodeException`         | order-service | `value.invalid-postal-code`                     |
   | `UnsupportedCountryException`        | order-service | `value.unsupported-country`                     |
   | `UpdatedBeforeCreatedException`      | order-service, inventory-service, catalog-service | `value.updated-before-created`                  |
+  | `ReservedAboveQuantityException`     | inventory-service                                 | `value.reserved-above-quantity`                 |
   | `ConflictingOrderLinesException`     | order-service | `value.conflicting-lines`                       |
   | `OrderTotalMismatchException`        | order-service | `value.total-mismatch`                          |
   | `TooManyProductsException`           | order-service | `value.too-many-products`                       |

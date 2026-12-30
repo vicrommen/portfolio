@@ -3,6 +3,8 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence
 import java.time.Instant;
 import java.util.UUID;
 
+import org.hibernate.annotations.Formula;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -31,6 +33,13 @@ class StockEntity {
 	@Column(nullable = false)
 	private Integer quantity;
 
+	@Column(nullable = false)
+	private Integer reserved;
+
+	/** The units that are not reserved, calculated by the database. Only for searches, which filter and sort by it. */
+	@Formula("quantity - reserved")
+	private Integer available;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -44,11 +53,12 @@ class StockEntity {
 	protected StockEntity() {
 	}
 
-	public StockEntity(UUID id, String productName, Integer quantity, Instant createdAt, Instant updatedAt,
-			Long version) {
+	public StockEntity(UUID id, String productName, Integer quantity, Integer reserved, Instant createdAt,
+			Instant updatedAt, Long version) {
 		this.id = id;
 		this.productName = productName;
 		this.quantity = quantity;
+		this.reserved = reserved;
 		this.createdAt = createdAt;
 		this.updatedAt = updatedAt;
 		this.version = version;
@@ -64,6 +74,10 @@ class StockEntity {
 
 	public Integer getQuantity() {
 		return quantity;
+	}
+
+	public Integer getReserved() {
+		return reserved;
 	}
 
 	public Instant getCreatedAt() {

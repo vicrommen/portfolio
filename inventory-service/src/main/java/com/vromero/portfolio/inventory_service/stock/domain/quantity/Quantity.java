@@ -57,6 +57,15 @@ public final class Quantity extends Value<Integer> {
 		return new Quantity(Math.addExact(value(), change.value()));
 	}
 
+	/**
+	 * This quantity without the units reserved, which are never more than it has.
+	 *
+	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if there are more units reserved
+	 */
+	public Quantity without(ReservedQuantity reserved) {
+		return new Quantity(value() - reserved.value());
+	}
+
 	@Override
 	protected void validate() {
 		Validations.requireNonNull(this);

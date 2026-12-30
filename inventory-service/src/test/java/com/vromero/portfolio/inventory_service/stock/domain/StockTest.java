@@ -1,5 +1,7 @@
 package com.vromero.portfolio.inventory_service.stock.domain;
 
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.QuantityAssertions.assertHasValue;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.ReservedQuantityAssertions.assertRejectedAsAboveQuantity;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjusted;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAdjustedEvent;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertAnotherStock;
@@ -212,6 +214,32 @@ class StockTest {
 	}
 
 	@Test
+	void rejectsMissingReserved() {
+		// When a stock is rebuilt without its reserved units
+		// Then it is rejected
+		assertRejectedAsMissing("reserved", () -> StockMother.withReserved(StockMother.random(), null));
+	}
+
+	@Test
+	void rejectsMoreUnitsReservedThanInStock() {
+		// When a stock of 3 units is rebuilt with 4 reserved
+		// Then it is rejected
+		assertRejectedAsAboveQuantity(4, 3, () -> StockMother.withUnits(StockMother.random(), 3, 4));
+	}
+
+	@Test
+	void hasAvailableTheUnitsThatAreNotReserved() {
+		// Given a stock of 10 units, 3 of them reserved
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+
+		// When its available units are read
+		Quantity available = stock.available();
+
+		// Then there are 7
+		assertHasValue(7, available);
+	}
+
+	@Test
 	void rejectsMissingCreatedAt() {
 		// When a stock is rebuilt without creation moment
 		// Then it is rejected
@@ -297,6 +325,30 @@ class StockTest {
 
 		// When it is adjusted
 		// Then it is rejected as insufficient
+		assertRejectedAsInsufficient(stock, movement, () -> stock.adjust(movement));
+	}
+
+	@Test
+	void adjustRemovesEveryAvailableUnit() {
+		// Given a stock of 10 units, 3 of them reserved, and a movement of the other 7 that leave
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.exitOf(7));
+
+		// When the stock is adjusted by the movement
+		Result<Stock, StockEvent> result = stock.adjust(movement);
+
+		// Then only the reserved ones are left
+		assertAdjusted(stock, QuantityMother.of(3), movement, result);
+	}
+
+	@Test
+	void adjustRejectsReservedUnitsLeaving() {
+		// Given a stock of 10 units, 3 of them reserved, and a movement of 8 that leave
+		Stock stock = StockMother.withUnits(StockMother.random(), 10, 3);
+		StockMovement movement = StockMovementMother.of(stock, QuantityChangeMother.exitOf(8));
+
+		// When it is adjusted
+		// Then it is rejected as insufficient, with the 7 available
 		assertRejectedAsInsufficient(stock, movement, () -> stock.adjust(movement));
 	}
 

@@ -383,6 +383,20 @@ class SearchStocksEndToEndTest extends AbstractEndToEndTest {
 	}
 
 	@Test
+	void filtersAndSortsByTheUnitsThatAreNotReserved() {
+		// Given a stock of 20 units with 19 reserved, another of 10 with 4 reserved and another of 5
+		store(StockMother.withUnits(E, 20, 19));
+		Stock sixAvailable = store(StockMother.withUnits(C, 10, 4));
+		Stock fiveAvailable = store(B);
+
+		// When the stocks of at least 5 units are searched, those with more units first
+		ResponseSpec response = search("quantity[gte]=5&sort=quantity,desc");
+
+		// Then only the available units count, and are the ones answered
+		assertAnswersPage(firstWithAll(DEFAULT_SIZE, sixAvailable, fiveAvailable), response);
+	}
+
+	@Test
 	void answersAnEmptyPageWhenThereAreNoStocks() {
 		// When the stocks are searched
 		ResponseSpec response = search("");

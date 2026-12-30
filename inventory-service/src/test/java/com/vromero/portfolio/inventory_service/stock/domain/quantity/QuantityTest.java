@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.ReservedQuantityMother;
 
 class QuantityTest {
 
@@ -162,6 +163,18 @@ class QuantityTest {
 		// When one unit enters
 		// Then it does not exceed it
 		assertNotExceededBy(QuantityChangeMother.entryOf(1), quantity);
+	}
+
+	@Test
+	void hasFewerUnitsWithoutTheReservedOnes() {
+		// Given a quantity of 10
+		Quantity quantity = QuantityMother.of(10);
+
+		// When 3 reserved units are left out
+		Quantity available = quantity.without(ReservedQuantityMother.of(3));
+
+		// Then there are 7
+		assertHasValue(7, available);
 	}
 
 	@Test

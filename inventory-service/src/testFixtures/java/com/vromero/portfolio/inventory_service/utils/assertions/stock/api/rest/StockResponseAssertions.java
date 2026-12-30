@@ -28,7 +28,7 @@ public final class StockResponseAssertions {
 		assertThat(actual).isNotNull();
 		assertThat(actual.productId()).isEqualTo(expected.id().value());
 		assertThat(actual.productName()).isEqualTo(expected.productName().value());
-		assertThat(actual.quantity()).isEqualTo(expected.quantity().value());
+		assertThat(actual.quantity()).isEqualTo(expected.available().value());
 		assertThat(actual.createdAt()).isEqualTo(expected.createdAt().value());
 		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt().value());
 	}

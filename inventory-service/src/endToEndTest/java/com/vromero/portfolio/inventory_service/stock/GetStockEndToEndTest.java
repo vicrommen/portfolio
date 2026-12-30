@@ -51,6 +51,22 @@ class GetStockEndToEndTest extends AbstractEndToEndTest {
 	}
 
 	@Test
+	void answersOnlyTheUnitsThatAreNotReserved() {
+		// Given a stock of 10 units, 3 of them reserved
+		Stock stock = StockMother.withVersion(StockMother.withUnits(StockMother.random(), 10, 3), null);
+		stockRepository.save(stock);
+
+		// When it is requested
+		ResponseSpec response = get(stock.id().value());
+
+		// Then its quantity is the 7 available, and the reserved ones are not mentioned
+		response.expectStatus().isOk()
+				.expectBody()
+				.jsonPath("$.quantity").isEqualTo(7)
+				.jsonPath("$.reserved").doesNotExist();
+	}
+
+	@Test
 	void answersNotModifiedWhenTheClientHasTheCurrentVersion() {
 		// Given a stock already read by the client, with its ETag
 		Stock stored = storedStock();

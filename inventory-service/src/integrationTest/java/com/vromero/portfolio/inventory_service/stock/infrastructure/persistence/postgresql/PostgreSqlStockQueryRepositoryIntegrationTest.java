@@ -215,6 +215,19 @@ class PostgreSqlStockQueryRepositoryIntegrationTest extends AbstractIntegrationT
 				.containsExactlyInAnyOrderElementsOf(numbers(expected));
 	}
 
+	@Test
+	void filtersByTheAvailableUnits() {
+		// Given a stock of 10 units with 8 reserved, and another one of 5 without reservations
+		store(StockMother.withUnits(StockMother.random(), 10, 8));
+		Stock withMoreAvailable = storeWithUnits(5);
+
+		// When those with more than 2 units are searched
+		Page<Stock> page = search(StockFilterMother.byQuantities(FilterOperator.GT, List.of(2)));
+
+		// Then only the one with 5 available is found
+		assertThat(page.items()).containsExactly(withMoreAvailable);
+	}
+
 	@ParameterizedTest
 	@CsvSource({
 			"GT, 2, 1",

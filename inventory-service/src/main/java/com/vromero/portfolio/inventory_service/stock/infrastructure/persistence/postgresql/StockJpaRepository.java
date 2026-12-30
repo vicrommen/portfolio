@@ -33,9 +33,9 @@ interface StockJpaRepository extends JpaRepository<StockEntity, UUID> {
 	// Native: ON CONFLICT ignores a duplicate without an error, which would abort the transaction.
 	@Modifying
 	@Query(value = """
-			insert into stocks (product_id, product_name, quantity, created_at, updated_at, version)
-			values (:#{#stock.id}, :#{#stock.productName}, :#{#stock.quantity}, :#{#stock.createdAt},
-			        :#{#stock.updatedAt}, 0)
+			insert into stocks (product_id, product_name, quantity, reserved, created_at, updated_at, version)
+			values (:#{#stock.id}, :#{#stock.productName}, :#{#stock.quantity}, :#{#stock.reserved},
+			        :#{#stock.createdAt}, :#{#stock.updatedAt}, 0)
 			on conflict (product_id) do nothing
 			""", nativeQuery = true)
 	int insertIfAbsent(StockEntity stock);

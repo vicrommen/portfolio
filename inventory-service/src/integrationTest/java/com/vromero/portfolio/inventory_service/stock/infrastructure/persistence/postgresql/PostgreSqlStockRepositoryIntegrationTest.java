@@ -59,6 +59,19 @@ class PostgreSqlStockRepositoryIntegrationTest extends AbstractIntegrationTest {
 	}
 
 	@Test
+	void savesTheReservedUnits() {
+		// Given a new stock of 10 units, 3 of them reserved
+		Stock stock = StockMother.withUnits(register(), 10, 3);
+
+		// When it is saved
+		Stock saved = stockRepository.save(stock);
+
+		// Then both quantities are returned and stored as they were
+		assertSameState(StockMother.withVersion(stock, saved.version()), saved);
+		assertSameState(saved, stored(stock));
+	}
+
+	@Test
 	void rejectsANewStockOfAProductThatAlreadyHasOne() {
 		// Given a new stock that has already been saved
 		Stock stock = register();

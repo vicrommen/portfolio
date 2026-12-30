@@ -27,6 +27,8 @@ final class SearchStocksWhiteList {
 	/**
 	 * The bounds of a creation or update range are not moments of a stock, and may be in the future, so
 	 * they are validated as restored moments.
+	 * <p>
+	 * The quantity is the units available, the only ones that clients know.
 	 */
 	private static final SearchableFields INSTANCE = SearchableFields.of(
 			SearchableField.filterable("productId", ValueParser.uuid(ProductId::of), EQ, IN),

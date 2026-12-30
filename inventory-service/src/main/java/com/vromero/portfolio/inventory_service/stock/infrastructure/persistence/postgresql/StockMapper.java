@@ -4,6 +4,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.ReservedQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
@@ -26,14 +27,15 @@ final class StockMapper {
 
 	static StockEntity toEntity(Stock stock) {
 		return new StockEntity(stock.id().value(), stock.productName().value(), stock.quantity().value(),
-				stock.createdAt().value(), stock.updatedAt().value(),
+				stock.reserved().value(), stock.createdAt().value(), stock.updatedAt().value(),
 				ValueUtils.ofNullable(stock.version(), Version::value));
 	}
 
 	static Stock toDomain(StockEntity entity) {
 		return new Stock(ProductId.of(entity.getId()), ProductName.of(entity.getProductName()),
-				Quantity.of(entity.getQuantity()), CreatedAt.restore(entity.getCreatedAt()),
-				UpdatedAt.restore(entity.getUpdatedAt()), Version.of(entity.getVersion()));
+				Quantity.of(entity.getQuantity()), ReservedQuantity.of(entity.getReserved()),
+				CreatedAt.restore(entity.getCreatedAt()), UpdatedAt.restore(entity.getUpdatedAt()),
+				Version.of(entity.getVersion()));
 	}
 
 }

@@ -13,6 +13,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.MovementOfA
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.product.ProductName;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.ReservedQuantity;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
@@ -34,6 +35,7 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * Invariants:
  * <ul>
  * <li>Every part is mandatory except the version.</li>
+ * <li>The units reserved are not more than the units in stock, as validated by {@link ReservedQuantity}.</li>
  * <li>The last update is not before the creation, as validated by {@link UpdatedAt}.</li>
  * <li>The version is {@code null} until the stock is stored. The stock carries it without comparing
  * or incrementing it: new stocks have none, {@link #adjust} keeps it, and the persistence adapters set
@@ -43,13 +45,14 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * state.
  */
 @RecordBuilder
-public record Stock(ProductId id, ProductName productName, Quantity quantity, CreatedAt createdAt, UpdatedAt updatedAt,
-		Version version)
+public record Stock(ProductId id, ProductName productName, Quantity quantity, ReservedQuantity reserved,
+		CreatedAt createdAt, UpdatedAt updatedAt, Version version)
 		implements Aggregate<ProductId>, StockBuilder.With {
 
 	private static final String PRODUCT_ID = "productId";
 	private static final String PRODUCT_NAME = "productName";
 	private static final String QUANTITY = "quantity";
+	private static final String RESERVED = "reserved";
 	private static final String CREATED_AT = "createdAt";
 	private static final String UPDATED_AT = "updatedAt";
 	private static final String MOVEMENT = "movement";
@@ -58,8 +61,10 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 		requireNonNull(ValueUtils.of(PRODUCT_ID, id));
 		requireNonNull(ValueUtils.of(PRODUCT_NAME, productName));
 		requireNonNull(ValueUtils.of(QUANTITY, quantity));
+		requireNonNull(ValueUtils.of(RESERVED, reserved));
 		requireNonNull(ValueUtils.of(CREATED_AT, createdAt));
 		requireNonNull(ValueUtils.of(UPDATED_AT, updatedAt));
+		reserved.validateNotAbove(quantity);
 		updatedAt.validateNotBefore(createdAt);
 	}
 
@@ -76,7 +81,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 		Objects.requireNonNull(clock, "clock must not be null");
 		CreatedAt createdAt = CreatedAt.now(clock);
 		UpdatedAt updatedAt = UpdatedAt.of(createdAt.value(), clock);
-		Stock stock = new Stock(productId, productName, Quantity.zero(), createdAt, updatedAt, null);
+		Stock stock = new Stock(productId, productName, Quantity.zero(), ReservedQuantity.zero(), createdAt,
+				updatedAt, null);
 		return Result.changed(stock, StockRegistered.of(stock));
 	}
 
@@ -112,6 +118,11 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 		return Result.changed(renamed, StockRenamed.of(renamed));
 	}
 
+	/** The units that can be taken from the stock: those it has without the reserved ones. */
+	public Quantity available() {
+		return quantity.without(reserved);
+	}
+
 	/**
 	 * Adjusts the units in stock by the given movement, which adds the units that enter and removes
 	 * those that leave, and updates the stock at the moment of the movement. Emits
@@ -124,7 +135,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 	 * check by its id that the movement is new.
 	 *
 	 * @throws MovementOfAnotherProductException if the movement is of another product
-	 * @throws InsufficientStockException if more units leave than the stock has
+	 * @throws InsufficientStockException if more units leave than the stock has available: the
+	 * reserved ones cannot leave
 	 * @throws StockQuantityLimitExceededException if more units enter than the stock can hold
 	 */
 	public Result<Stock, StockEvent> adjust(StockMovement movement) {
@@ -132,8 +144,8 @@ public record Stock(ProductId id, ProductName productName, Quantity quantity, Cr
 		if (!id.equals(movement.productId())) {
 			throw new MovementOfAnotherProductException(id, movement.productId());
 		}
-		if (!quantity.covers(movement.change())) {
-			throw new InsufficientStockException(id, quantity, movement.change());
+		if (!available().covers(movement.change())) {
+			throw new InsufficientStockException(id, available(), movement.change());
 		}
 		if (quantity.isExceededBy(movement.change())) {
 			throw new StockQuantityLimitExceededException(id, quantity, movement.change());
