@@ -128,7 +128,8 @@ public final class AdjustmentAssertions {
 
 	public static void assertRejectedAsNotPending(AdjustmentStatus status, ThrowingCallable operation) {
 		assertThatThrownBy(operation)
-				.isInstanceOf(AdjustmentStatusNotAllowedException.class)
+				.isInstanceOfSatisfying(AdjustmentStatusNotAllowedException.class,
+						exception -> assertThat(exception.code()).isEqualTo("adjustment.status-not-allowed"))
 				.hasMessage("adjustment must be in status PENDING, but was " + status);
 	}
 

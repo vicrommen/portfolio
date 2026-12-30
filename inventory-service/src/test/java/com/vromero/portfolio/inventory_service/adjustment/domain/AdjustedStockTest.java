@@ -149,7 +149,7 @@ class AdjustedStockTest {
 
 		// When a unit that enters is reserved
 		// Then it is rejected
-		assertRejectedAsNotAnExit(() -> stock.reserve(QuantityChangeMother.entryOf(1)));
+		assertRejectedAsNotAnExit(1, () -> stock.reserve(QuantityChangeMother.entryOf(1)));
 	}
 
 	@Test
@@ -162,6 +162,18 @@ class AdjustedStockTest {
 
 		// Then they are neither in stock nor reserved
 		assertUnits(stock, 8, 1, updated);
+	}
+
+	@Test
+	void confirmTakesEveryUnitWhenAllOfThemAreReserved() {
+		// Given a stock of 10 units, all of them reserved
+		AdjustedStock stock = AdjustedStockMother.withUnits(10, 10);
+
+		// When all of them are confirmed
+		AdjustedStock updated = stock.confirm(QuantityChangeMother.exitOf(10));
+
+		// Then the stock has no units, and none reserved
+		assertUnits(stock, 0, 0, updated);
 	}
 
 	@Test

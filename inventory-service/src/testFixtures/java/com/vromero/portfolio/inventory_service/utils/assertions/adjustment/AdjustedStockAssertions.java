@@ -65,8 +65,11 @@ public final class AdjustedStockAssertions {
 		assertThatThrownBy(operation).isInstanceOf(StockQuantityLimitExceededException.class);
 	}
 
-	public static void assertRejectedAsNotAnExit(ThrowingCallable operation) {
-		assertThatThrownBy(operation).isInstanceOf(AdjustmentNotAnExitException.class);
+	public static void assertRejectedAsNotAnExit(int change, ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOfSatisfying(AdjustmentNotAnExitException.class,
+						exception -> assertThat(exception.code()).isEqualTo("adjustment.not-an-exit"))
+				.hasMessage("adjustment must have a negative change, but was " + change);
 	}
 
 }
