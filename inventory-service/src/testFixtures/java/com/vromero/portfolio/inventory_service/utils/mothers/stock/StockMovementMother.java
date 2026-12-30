@@ -8,6 +8,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMoveme
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 /**
@@ -20,11 +21,11 @@ public final class StockMovementMother {
 	private StockMovementMother() {
 	}
 
-	/** A confirmed movement of some units of a product, created now. */
+	/** A confirmed movement of some units of a product, created now and never stored. */
 	public static StockMovement random() {
 		return new StockMovement(StockMovementIdMother.random(), ProductIdMother.random(),
 				QuantityChangeMother.random(), StockMovementStatus.CONFIRMED,
-				CreatedAtMother.at(InstantMother.now()), UpdatedAtMother.at(InstantMother.now()));
+				CreatedAtMother.at(InstantMother.now()), UpdatedAtMother.at(InstantMother.now()), null);
 	}
 
 	/** A confirmed movement of the product of the given stock, created now. */
@@ -39,32 +40,37 @@ public final class StockMovementMother {
 
 	public static StockMovement withId(StockMovement movement, StockMovementId id) {
 		return new StockMovement(id, movement.productId(), movement.change(), movement.status(),
-				movement.createdAt(), movement.updatedAt());
+				movement.createdAt(), movement.updatedAt(), movement.version());
 	}
 
 	public static StockMovement withProductId(StockMovement movement, ProductId productId) {
 		return new StockMovement(movement.id(), productId, movement.change(), movement.status(),
-				movement.createdAt(), movement.updatedAt());
+				movement.createdAt(), movement.updatedAt(), movement.version());
 	}
 
 	public static StockMovement withChange(StockMovement movement, QuantityChange change) {
 		return new StockMovement(movement.id(), movement.productId(), change, movement.status(),
-				movement.createdAt(), movement.updatedAt());
+				movement.createdAt(), movement.updatedAt(), movement.version());
 	}
 
 	public static StockMovement withStatus(StockMovement movement, StockMovementStatus status) {
 		return new StockMovement(movement.id(), movement.productId(), movement.change(), status,
-				movement.createdAt(), movement.updatedAt());
+				movement.createdAt(), movement.updatedAt(), movement.version());
 	}
 
 	public static StockMovement withCreatedAt(StockMovement movement, CreatedAt createdAt) {
 		return new StockMovement(movement.id(), movement.productId(), movement.change(), movement.status(),
-				createdAt, movement.updatedAt());
+				createdAt, movement.updatedAt(), movement.version());
 	}
 
 	public static StockMovement withUpdatedAt(StockMovement movement, UpdatedAt updatedAt) {
 		return new StockMovement(movement.id(), movement.productId(), movement.change(), movement.status(),
-				movement.createdAt(), updatedAt);
+				movement.createdAt(), updatedAt, movement.version());
+	}
+
+	public static StockMovement withVersion(StockMovement movement, Version version) {
+		return new StockMovement(movement.id(), movement.productId(), movement.change(), movement.status(),
+				movement.createdAt(), movement.updatedAt(), version);
 	}
 
 }

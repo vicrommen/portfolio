@@ -12,6 +12,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMoveme
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.CreatedAtMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 
 class StockMovementMapperTest {
 
@@ -37,6 +38,19 @@ class StockMovementMapperTest {
 		StockMovement rebuilt = StockMovementMapper.toDomain(StockMovementMapper.toEntity(movement));
 
 		// Then both moments are kept
+		assertSameState(movement, rebuilt);
+	}
+
+	@Test
+	void keepsTheVersionOfAStoredMovement() {
+		// Given a stored movement
+		StockMovement movement = StockMovementMother.withVersion(StockMovementMother.random(),
+				VersionMother.stored());
+
+		// When it is mapped to an entity and back
+		StockMovement rebuilt = StockMovementMapper.toDomain(StockMovementMapper.toEntity(movement));
+
+		// Then it keeps its version
 		assertSameState(movement, rebuilt);
 	}
 
@@ -71,7 +85,7 @@ class StockMovementMapperTest {
 		// Given a stored movement of zero units
 		StockMovementEntity stored = StockMovementMapper.toEntity(StockMovementMother.random());
 		StockMovementEntity entity = new StockMovementEntity(stored.getId(), QuantityChangeMother.zero(),
-				stored.getStatus(), stored.getCreatedAt(), stored.getUpdatedAt());
+				stored.getStatus(), stored.getCreatedAt(), stored.getUpdatedAt(), stored.getVersion());
 
 		// When it is rebuilt
 		// Then it is rejected because of the change

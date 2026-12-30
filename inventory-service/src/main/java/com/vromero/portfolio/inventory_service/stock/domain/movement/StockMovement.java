@@ -11,25 +11,30 @@ import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityCha
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.CreatedAt;
 import com.vromero.portfolio.inventory_service.stock.domain.timestamp.UpdatedAt;
 import com.vromero.portfolio.shared_kernel.domain.ValueUtils;
+import com.vromero.portfolio.shared_kernel.domain.aggregate.Version;
 
 /**
  * Units of a product that entered or left its stock: an entity of the {@link Stock} aggregate, which
  * applies it with {@link Stock#adjust} or {@link Stock#reserve}, so that the recorded units are always the applied ones.
  * <p>
  * The stock does not hold its movements: they grow without limit and none of its rules needs them, so
- * they are stored apart. A movement is not an aggregate: it has no version and emits no events, since
+ * they are stored apart. A movement is not an aggregate: it emits no events, since
  * the event of the stock already records it.
  * <p>
  * Immutable. Its units, its product and its creation never change, so a mistake is corrected with another
  * movement. Only its status does, once: a pending movement is confirmed or cancelled, and
- * the last update tells when. Every part is mandatory, and the last update is not before the creation.
+ * the last update tells when. Every part is mandatory except the version, and the last update is not
+ * before the creation.
+ * <p>
+ * The version is {@code null} until the movement is stored. The movement carries it without comparing or
+ * incrementing it, and the persistence adapters set the stored one (ADR-0036).
  * <p>
  * Movements are equal by identity, which is the product and the id: an operation on several products
  * makes one movement per product, all of them with the same id. Two movements of the same units are
  * different facts.
  */
 public record StockMovement(StockMovementId id, ProductId productId, QuantityChange change,
-		StockMovementStatus status, CreatedAt createdAt, UpdatedAt updatedAt) {
+		StockMovementStatus status, CreatedAt createdAt, UpdatedAt updatedAt, Version version) {
 
 	private static final String MOVEMENT_ID = "movementId";
 	private static final String PRODUCT_ID = "productId";
@@ -73,7 +78,7 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 	private static StockMovement create(StockMovementId id, ProductId productId, QuantityChange change,
 			StockMovementStatus status, Clock clock) {
 		CreatedAt createdAt = CreatedAt.now(clock);
-		return new StockMovement(id, productId, change, status, createdAt, UpdatedAt.of(createdAt));
+		return new StockMovement(id, productId, change, status, createdAt, UpdatedAt.of(createdAt), null);
 	}
 
 	/**
@@ -99,7 +104,7 @@ public record StockMovement(StockMovementId id, ProductId productId, QuantityCha
 	private StockMovement leavePendingTo(StockMovementStatus newStatus, Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
 		validateStatus(StockMovementStatus.PENDING);
-		return new StockMovement(id, productId, change, newStatus, createdAt, UpdatedAt.now(clock));
+		return new StockMovement(id, productId, change, newStatus, createdAt, UpdatedAt.now(clock), version);
 	}
 
 	/**

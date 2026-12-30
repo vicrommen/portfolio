@@ -61,6 +61,7 @@ public final class StockMovementAssertions {
 		assertThat(actual.change()).isEqualTo(expected.change());
 		assertThat(actual.status()).isEqualTo(expected.status());
 		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
+		assertThat(actual.version()).isEqualTo(expected.version());
 		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt());
 	}
 
@@ -73,6 +74,12 @@ public final class StockMovementAssertions {
 		assertThat(actual.productId()).isEqualTo(original.productId());
 		assertThat(actual.change()).isEqualTo(original.change());
 		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+		assertThat(actual.version()).isEqualTo(original.version());
+	}
+
+	/** The movement has never been stored. */
+	public static void assertHasNoVersion(StockMovement actual) {
+		assertThat(actual.version()).isNull();
 	}
 
 	/** Both are the same movement, whatever their data: movements are equal by identity. */

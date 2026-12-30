@@ -21,8 +21,8 @@ Root ADR-0035 gives repositories to aggregates only. This service deviates from 
 - `cancel` lowers only the reserved units, so they are available again. It accepts the same movements as `confirm`.
 - All of them reject the movement of another product. `adjust` and `reserve` reject more units than the available ones, and take the moment of the update from the movement, which is created with them. `confirm` and `cancel` take it from the clock, since their movement was created when the units were reserved.
 - The stock does not hold its movements. They are stored apart, through a repository of their own.
-- A movement does not implement `Aggregate`: it has no version, returns no `Result` and emits no event. The stock emits the event, `StockAdjusted`, `StockReserved`, `StockReservationConfirmed` or `StockReservationCancelled`, which carries the id of the movement.
-- The product, the change and the creation moment of a movement never change, so a mistake is corrected with another movement. Its status changes at most once, from `PENDING`: `confirm(clock)` and `cancel(clock)` return the movement in its new status, updated at the current moment of the clock. The caller applies the pending movement to the stock and stores the one returned.
+- A movement does not implement `Aggregate`: it returns no `Result` and emits no event. The stock emits the event, `StockAdjusted`, `StockReserved`, `StockReservationConfirmed` or `StockReservationCancelled`, which carries the id of the movement.
+- The product, the change and the creation moment of a movement never change, so a mistake is corrected with another movement. Its status changes at most once, from `PENDING`: `confirm(clock)` and `cancel(clock)` return the movement in its new status, updated at the current moment of the clock. Since it changes, it has a version, like an aggregate (root ADR-0036). The caller applies the pending movement to the stock and stores the one returned.
 
 ## Consequences
 

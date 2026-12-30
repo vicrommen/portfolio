@@ -244,8 +244,7 @@ class PostgreSqlStockMovementQueryRepositoryIntegrationTest extends AbstractInte
 	}
 
 	private StockMovement store(StockMovement movement) {
-		stockMovementRepository.save(movement);
-		return movement;
+		return stockMovementRepository.save(movement);
 	}
 
 	/** Stores a movement of the stock with the id of the given one, as in an operation on both. */

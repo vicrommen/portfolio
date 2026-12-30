@@ -7,12 +7,14 @@ package com.vromero.portfolio.inventory_service.stock.domain.movement;
 public interface StockMovementRepository {
 
 	/**
-	 * Stores a new movement. A movement never changes, so it is only inserted: it returns nothing,
-	 * since the stored movement is the given one.
+	 * Stores the movement and returns it as stored, with its new version (ADR-0036). A movement without a
+	 * version is stored as a new one; any other movement replaces the stored one.
 	 * <p>
-	 * If a movement of the same product with the same id is already stored, which is kept as it is, or its product has no
-	 * stored stock, it fails with the exception of the persistence technology.
+	 * If the movement is not at its stored version (it was confirmed or cancelled since it was loaded, or a
+	 * movement of the same product with the same id is already stored while this one has no version), the stored
+	 * one is kept as it is and it fails with the exception of the persistence technology. So it does if its
+	 * product has no stored stock.
 	 */
-	void save(StockMovement movement);
+	StockMovement save(StockMovement movement);
 
 }

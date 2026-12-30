@@ -8,7 +8,8 @@ import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMoveme
 
 /**
  * PostgreSQL (JPA) adapter of the {@link StockMovementRepository} write port (ADR-0035). It flushes the
- * insert, so a movement that is rejected by the database fails here, not when the transaction ends.
+ * changes, so the returned movement has its new version, and one that is rejected by the database fails here, not
+ * when the transaction ends.
  */
 @Repository
 class PostgreSqlStockMovementRepository implements StockMovementRepository {
@@ -21,8 +22,9 @@ class PostgreSqlStockMovementRepository implements StockMovementRepository {
 
 	@Override
 	@Transactional
-	public void save(StockMovement movement) {
-		stockMovementJpaRepository.saveAndFlush(StockMovementMapper.toEntity(movement));
+	public StockMovement save(StockMovement movement) {
+		StockMovementEntity saved = stockMovementJpaRepository.saveAndFlush(StockMovementMapper.toEntity(movement));
+		return StockMovementMapper.toDomain(saved);
 	}
 
 }

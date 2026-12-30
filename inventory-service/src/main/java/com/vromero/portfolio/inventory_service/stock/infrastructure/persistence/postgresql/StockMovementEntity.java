@@ -2,12 +2,11 @@ package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence
 
 import java.time.Instant;
 
-import org.springframework.data.domain.Persistable;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 /**
  * Row of the {@code stock_movements} table: the persistence form of a
@@ -15,13 +14,13 @@ import jakarta.persistence.Table;
  * holds plain values without logic and never leaves the adapter; {@link StockMovementMapper} translates
  * it to and from the movement.
  * <p>
- * Rows are only inserted, never updated, so the entity has no version, and it is always new
- * ({@link Persistable}): Spring Data inserts it directly ({@code persist}) instead of looking it up by
- * its id first ({@code merge}), which would overwrite a stored movement with the same id.
+ * The version is {@code null} for a movement that has never been stored, so it is inserted, and Hibernate checks
+ * and increments it on every update (ADR-0036). Without it, Spring Data would take every movement as a stored
+ * one, since its id is always set, and a new one would overwrite the stored one with the same id.
  */
 @Entity
 @Table(name = "stock_movements")
-class StockMovementEntity implements Persistable<StockMovementEntityId> {
+class StockMovementEntity {
 
 	@EmbeddedId
 	private StockMovementEntityId id;
@@ -38,28 +37,25 @@ class StockMovementEntity implements Persistable<StockMovementEntityId> {
 	@Column(name = "updated_at", nullable = false)
 	private Instant updatedAt;
 
+	@Version
+	private Long version;
+
 	/** Required by JPA. */
 	protected StockMovementEntity() {
 	}
 
 	public StockMovementEntity(StockMovementEntityId id, Integer change, String status, Instant createdAt,
-			Instant updatedAt) {
+			Instant updatedAt, Long version) {
 		this.id = id;
 		this.change = change;
 		this.status = status;
 		this.createdAt = createdAt;
 		this.updatedAt = updatedAt;
+		this.version = version;
 	}
 
-	@Override
 	public StockMovementEntityId getId() {
 		return id;
-	}
-
-	/** Always {@code true}: a movement is only inserted, never updated. */
-	@Override
-	public boolean isNew() {
-		return true;
 	}
 
 	public Integer getChange() {
@@ -76,6 +72,10 @@ class StockMovementEntity implements Persistable<StockMovementEntityId> {
 
 	public Instant getUpdatedAt() {
 		return updatedAt;
+	}
+
+	public Long getVersion() {
+		return version;
 	}
 
 }

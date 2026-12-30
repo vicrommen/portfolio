@@ -1,7 +1,7 @@
 -- Stock aggregate: one row per product, identified by the id of its product.
 --
 -- Its movements are part of the aggregate but grow without limit, so they are stored in a table of
--- their own. They are only inserted, never updated: no version. The foreign key can exist because both
+-- their own. Only their status is updated, once, so they have a version too. The foreign key can exist because both
 -- tables belong to the same aggregate: a movement always belongs to a stock that is already stored.
 --
 -- The invariants (for example, that the quantity is not below zero) are validated by the domain, when
@@ -30,6 +30,7 @@ CREATE TABLE stock_movements (
     status          VARCHAR(30) NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL,
     updated_at      TIMESTAMPTZ NOT NULL,
+    version         BIGINT      NOT NULL,
     PRIMARY KEY (product_id, id)
 );
 

@@ -4,6 +4,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertChangedTo;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsConfirmed;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsPending;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertHasNoVersion;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsNotAnExit;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertRejectedAsNotInStatus;
@@ -26,6 +27,7 @@ import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovement
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.UpdatedAtMother;
 import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.VersionMother;
 
 class StockMovementTest {
 
@@ -41,6 +43,7 @@ class StockMovementTest {
 
 		// Then it holds them, is confirmed and was created now
 		assertCreatedAsConfirmed(id, productId, change, InstantMother.now(), movement);
+		assertHasNoVersion(movement);
 	}
 
 	@Test
@@ -55,6 +58,7 @@ class StockMovementTest {
 
 		// Then it holds them, is pending and was created now
 		assertCreatedAsPending(id, productId, change, InstantMother.now(), movement);
+		assertHasNoVersion(movement);
 	}
 
 	@Test
@@ -205,9 +209,9 @@ class StockMovementTest {
 
 	@Test
 	void confirmChangesOnlyTheStatusAndTheLastUpdate() {
-		// Given a pending movement, created before now
-		StockMovement movement = StockMovementMother.withCreatedAt(pending(QuantityChangeMother.exitOf(1)),
-				CreatedAtMother.random());
+		// Given a stored pending movement, created before now
+		StockMovement movement = StockMovementMother.withVersion(StockMovementMother
+				.withCreatedAt(pending(QuantityChangeMother.exitOf(1)), CreatedAtMother.random()), VersionMother.stored());
 
 		// When it is confirmed now
 		StockMovement confirmed = movement.confirm(InstantMother.fixedClock());
@@ -230,9 +234,9 @@ class StockMovementTest {
 
 	@Test
 	void cancelChangesOnlyTheStatusAndTheLastUpdate() {
-		// Given a pending movement, created before now
-		StockMovement movement = StockMovementMother.withCreatedAt(pending(QuantityChangeMother.exitOf(1)),
-				CreatedAtMother.random());
+		// Given a stored pending movement, created before now
+		StockMovement movement = StockMovementMother.withVersion(StockMovementMother
+				.withCreatedAt(pending(QuantityChangeMother.exitOf(1)), CreatedAtMother.random()), VersionMother.stored());
 
 		// When it is cancelled now
 		StockMovement cancelled = movement.cancel(InstantMother.fixedClock());

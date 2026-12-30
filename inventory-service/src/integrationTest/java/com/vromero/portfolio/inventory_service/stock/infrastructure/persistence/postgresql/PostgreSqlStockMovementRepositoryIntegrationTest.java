@@ -1,20 +1,24 @@
 package com.vromero.portfolio.inventory_service.stock.infrastructure.persistence.postgresql;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertSameState;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 
 import com.vromero.portfolio.inventory_service.AbstractIntegrationTest;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockRepository;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
 import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementRepository;
+import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementStatus;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityChangeMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementMother;
+import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
 
 class PostgreSqlStockMovementRepositoryIntegrationTest extends AbstractIntegrationTest {
 
@@ -33,24 +37,54 @@ class PostgreSqlStockMovementRepositoryIntegrationTest extends AbstractIntegrati
 		StockMovement movement = StockMovementMother.of(storeStock(), QuantityChangeMother.exitOf(2));
 
 		// When it is saved
-		stockMovementRepository.save(movement);
+		StockMovement saved = stockMovementRepository.save(movement);
 
-		// Then it is stored as it was
-		assertSameState(movement, stored(movement));
+		// Then it is returned with its version, and stored as it was
+		assertThat(saved.version()).isNotNull();
+		assertSameState(StockMovementMother.withVersion(movement, saved.version()), saved);
+		assertSameState(saved, stored(movement));
+	}
+
+	@Test
+	void savesAConfirmedMovementAndReturnsTheNewVersion() {
+		// Given a stored pending movement
+		StockMovement pending = stockMovementRepository.save(StockMovementMother.pendingExitOf(storeStock(), 1));
+
+		// When it is confirmed and saved again
+		StockMovement confirmed = stockMovementRepository.save(pending.confirm(InstantMother.fixedClock()));
+
+		// Then it is returned with the next version, and stored as confirmed
+		assertThat(confirmed.version().value()).isEqualTo(pending.version().value() + 1);
+		assertThat(confirmed.status()).isEqualTo(StockMovementStatus.CONFIRMED);
+		assertSameState(confirmed, stored(pending));
+	}
+
+	@Test
+	void rejectsAMovementThatWasChangedSinceItWasLoadedAndKeepsTheStoredOne() {
+		// Given a pending movement that was confirmed after another operation loaded it
+		StockMovement loaded = stockMovementRepository.save(StockMovementMother.pendingExitOf(storeStock(), 1));
+		StockMovement confirmed = stockMovementRepository.save(loaded.confirm(InstantMother.fixedClock()));
+
+		// When the other operation cancels it
+		// Then it is rejected as a conflict, and it is still confirmed
+		StockMovement cancelled = loaded.cancel(InstantMother.fixedClock());
+		assertThatThrownBy(() -> stockMovementRepository.save(cancelled))
+				.isInstanceOf(OptimisticLockingFailureException.class);
+		assertSameState(confirmed, stored(loaded));
 	}
 
 	@Test
 	void rejectsAMovementWhoseIdIsAlreadyStoredAndKeepsTheStoredOne() {
 		// Given a stored movement, and another one of the same product with its id but other units
 		StockMovement movement = StockMovementMother.of(storeStock(), QuantityChangeMother.entryOf(5));
-		stockMovementRepository.save(movement);
+		StockMovement saved = stockMovementRepository.save(movement);
 		StockMovement sameId = StockMovementMother.withChange(movement, QuantityChangeMother.entryOf(3));
 
 		// When the other one is saved
 		// Then it is rejected by the primary key, and the stored one is not overwritten
 		assertThatThrownBy(() -> stockMovementRepository.save(sameId))
 				.isInstanceOf(DataIntegrityViolationException.class);
-		assertSameState(movement, stored(movement));
+		assertSameState(saved, stored(movement));
 	}
 
 	@Test
@@ -61,12 +95,12 @@ class PostgreSqlStockMovementRepositoryIntegrationTest extends AbstractIntegrati
 				.withId(StockMovementMother.of(storeStock(), QuantityChangeMother.exitOf(2)), first.id());
 
 		// When both are saved
-		stockMovementRepository.save(first);
-		stockMovementRepository.save(second);
+		StockMovement savedFirst = stockMovementRepository.save(first);
+		StockMovement savedSecond = stockMovementRepository.save(second);
 
 		// Then each one is stored as it was
-		assertSameState(first, stored(first));
-		assertSameState(second, stored(second));
+		assertSameState(savedFirst, stored(first));
+		assertSameState(savedSecond, stored(second));
 	}
 
 	@Test
