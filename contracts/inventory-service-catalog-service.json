@@ -16,7 +16,7 @@
         "encoded": false
       },
       "description": "a product.created.v1 event",
-      "key": "",
+      "key": "ff9517e0",
       "matchingRules": {
         "body": {
           "$.name": {
@@ -53,6 +53,60 @@
         "contentType": "application/json",
         "eventType": "product.created.v1",
         "id": "b8eb2460-6c1f-4d0e-9a57-3f1f0c9b7a11"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event.productupdated.v1.ProductUpdatedPayloadContractTest.readsTheProductAndItsNewName(List)"
+      },
+      "contents": {
+        "content": {
+          "name": "Trail running shoes",
+          "productId": "70892977-35f2-4769-8a45-0c7dc98ff618"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a product.updated.v1 event",
+      "key": "4642136d",
+      "matchingRules": {
+        "body": {
+          "$.name": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          },
+          "$.productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "contentType": "application/json",
+        "eventType": "product.updated.v1",
+        "id": "5d3c1c0e-2f6b-4b1a-8f0d-6a7e9c2b4d18"
       },
       "pending": false,
       "type": "Asynchronous/Messages"

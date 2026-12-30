@@ -3,6 +3,7 @@ package com.vromero.portfolio.catalog_service.product.infrastructure.persistence
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestTemplate;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import com.vromero.portfolio.catalog_service.product.domain.Product;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductCreated;
 import com.vromero.portfolio.catalog_service.product.domain.event.ProductEvent;
+import com.vromero.portfolio.catalog_service.product.domain.event.ProductUpdated;
 import com.vromero.portfolio.catalog_service.product.infrastructure.api.rest.AvailableProductResponseAssembler;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.DescriptionMother;
 import com.vromero.portfolio.catalog_service.utils.mothers.product.PriceMother;
@@ -61,6 +63,16 @@ class ProductEventsContractTest {
 				PriceMother.random(), InstantMother.fixedClock());
 		return message(new ProductCreatedOutboxEventMapper(jsonMapper)
 				.toOutboxEvent((ProductCreated) created.event().orElseThrow()));
+	}
+
+	@PactVerifyProvider("a product.updated.v1 event")
+	MessageAndMetadata productUpdated() {
+		Product product = ProductMother.random();
+		Result<Product, ProductEvent> updated = product.update(product.version(),
+				Optional.of(ProductNameMother.other()), Optional.empty(), Optional.empty(), Optional.empty(),
+				InstantMother.fixedClock());
+		return message(new ProductUpdatedOutboxEventMapper(jsonMapper)
+				.toOutboxEvent((ProductUpdated) updated.event().orElseThrow()));
 	}
 
 	/** The answer of {@code GET /api/v1/available-products}, with the JSON types of the API (ADR-0053). */

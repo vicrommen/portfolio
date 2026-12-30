@@ -184,7 +184,7 @@ Contract tests close that gap without running both services together. The consum
 
 ### How it is used
 
-- The contract covers the `product.created.v1` event. It only has the headers and members that inventory-service reads, so catalog-service can change the others, such as the price, freely.
+- The contract covers the `product.created.v1` and `product.updated.v1` events. It only has the headers and members that inventory-service reads, so catalog-service can change the others, such as the price, freely.
 - Another contract covers the page of available products that order-service reads from the API of catalog-service, with only the id, the name and the price.
 - Values are checked by their type or format, except the type of the event, which is exact.
 - The producer builds the message with a real event of the domain and its real outbox mapper, never by hand.
@@ -211,7 +211,7 @@ Docker is not needed.
    ./gradlew contractTest
    ```
 
-   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/contractTest/index.html` lists `inventory-service - a product.created.v1 event`.
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/contractTest/index.html` lists `inventory-service - a product.created.v1 event` and `inventory-service - a product.updated.v1 event`.
 
 3. Rename a member that the consumer reads:
 
