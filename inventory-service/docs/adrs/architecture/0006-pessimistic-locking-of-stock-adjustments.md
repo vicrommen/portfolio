@@ -20,6 +20,7 @@ Root ADR-0036 detects concurrent changes with the version of the aggregate, and 
 - The transaction of an adjustment lasts at most 2 seconds, including the wait for the locked stocks, which by default has no limit. A longer one fails and is rolled back. The limit is set in the use case, with `@Transactional(timeout = 2)`, and the API answers it with a `503` (root ADR-0046).
 - `Stock.adjust` does not receive the version the client read: the client asks for a relative change, which does not depend on the quantity it saw.
 - Only adjustments lock the stock. Reads that do not change it never do.
+- The write repository of the stocks has a `saveAll`, which sends the rows of several products to the database in one go, so that saving them does not take a round trip per product while they are locked. `save` only calls it with a single one.
 - The stock still has a version, like every aggregate, and `save` still checks it.
 
 ## Consequences

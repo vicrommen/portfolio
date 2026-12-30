@@ -10,6 +10,11 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          # Rows of the same table that are saved together are sent to the database in one go, up to this number.
+          batch_size: 50
   # Migrations older than the last applied one are rejected (ADR-0034).
   flyway:
     out-of-order: false
