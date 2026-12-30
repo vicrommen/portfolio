@@ -73,6 +73,11 @@ public final class AdjustmentMother {
 				adjustment.createdAt(), updatedAt, adjustment.version());
 	}
 
+	/** The change of a single stock. */
+	public static Map<ProductId, QuantityChange> changesOf(Stock stock, QuantityChange change) {
+		return Map.of(stock.id(), change);
+	}
+
 	/** The changes of two stocks. */
 	public static Map<ProductId, QuantityChange> changesOf(Stock first, QuantityChange firstChange, Stock second,
 			QuantityChange secondChange) {

@@ -53,6 +53,18 @@ public final class AdjustmentAssertions {
 		assertThat(actual.version()).isEqualTo(original.version());
 	}
 
+	/** Every part is the same, except the version, which is the expected one. */
+	public static void assertStoredAs(Adjustment expected, long expectedVersion, Adjustment actual) {
+		assertThat(actual.id()).isEqualTo(expected.id());
+		assertThat(actual.status()).isEqualTo(expected.status());
+		assertThat(actual.changes()).isEqualTo(expected.changes());
+		assertThat(actual.stocks()).usingRecursiveFieldByFieldElementComparator()
+				.containsExactlyInAnyOrderElementsOf(expected.stocks());
+		assertThat(actual.createdAt()).isEqualTo(expected.createdAt());
+		assertThat(actual.updatedAt()).isEqualTo(expected.updatedAt());
+		assertThat(actual.version().value()).isEqualTo(expectedVersion);
+	}
+
 	public static void assertRejectedAsUpdatedBeforeCreated(UpdatedAt updatedAt, CreatedAt createdAt,
 			ThrowingCallable creation) {
 		UpdatedAtAssertions.assertRejectedAsBeforeCreation(updatedAt, createdAt, creation);

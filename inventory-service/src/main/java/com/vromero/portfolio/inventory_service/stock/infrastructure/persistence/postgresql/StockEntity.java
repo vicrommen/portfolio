@@ -68,6 +68,13 @@ public class StockEntity {
 		this.version = version;
 	}
 
+	/** Changes the units, as an adjustment leaves them. The row is updated when the transaction is flushed. */
+	public void changeUnits(Integer newQuantity, Integer newReserved, Instant newUpdatedAt) {
+		this.quantity = newQuantity;
+		this.reserved = newReserved;
+		this.updatedAt = newUpdatedAt;
+	}
+
 	public UUID getId() {
 		return id;
 	}
