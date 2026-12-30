@@ -4,6 +4,8 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.stock.Sto
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -95,12 +97,12 @@ class PostgreSqlStockMovementRepositoryIntegrationTest extends AbstractIntegrati
 				.withId(StockMovementMother.of(storeStock(), QuantityChangeMother.exitOf(2)), first.id());
 
 		// When both are saved
-		StockMovement savedFirst = stockMovementRepository.save(first);
-		StockMovement savedSecond = stockMovementRepository.save(second);
+		List<StockMovement> saved = stockMovementRepository.saveAll(List.of(first, second));
 
-		// Then each one is stored as it was
-		assertSameState(savedFirst, stored(first));
-		assertSameState(savedSecond, stored(second));
+		// Then each one is returned in the same order, as it is stored
+		assertThat(saved).containsExactly(first, second);
+		assertSameState(saved.getFirst(), stored(first));
+		assertSameState(saved.getLast(), stored(second));
 	}
 
 	@Test

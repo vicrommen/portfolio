@@ -16,7 +16,7 @@ A movement is not an aggregate, but it is stored on its own and its status chang
 - `search(ProductId, ValidatedCriteria)` receives the product first, so movements are never searched without it. The product is not a field of the criteria: the adapter adds it as a filter to the validated criteria, as root ADR-0062 defines.
 - `findById(ProductId, StockMovementId)` receives the product too, since the movements of an operation on several products share their id ([ADR-0004](0004-movement-ids-chosen-by-the-client.md)).
 - `findByIds(Set<ProductId>, StockMovementId)` returns the movements of an operation on those products in a single query, which uses the primary key.
-- `save(StockMovement)` works like the one of an aggregate, with the version of the movement ([root ADR-0036](../../../../docs/adrs/architecture/0036-optimistic-locking.md)): without a version it is inserted, and with one it is updated only if it is still the stored one. It returns the movement with its new version.
+- `saveAll(List<StockMovement>)` stores the movements of an operation in one go, and `save` only calls it with a single movement. It works like the one of an aggregate, with the version of the movement ([root ADR-0036](../../../../docs/adrs/architecture/0036-optimistic-locking.md)): without a version it is inserted, and with one it is updated only if it is still the stored one. It returns the movements with their new versions, in the same order.
 - A new movement whose product and id are already stored is rejected by the database, and the stored one is kept.
 
 ## Consequences
