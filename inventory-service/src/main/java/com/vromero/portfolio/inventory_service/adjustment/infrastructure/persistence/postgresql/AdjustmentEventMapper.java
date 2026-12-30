@@ -1,6 +1,7 @@
 package com.vromero.portfolio.inventory_service.adjustment.infrastructure.persistence.postgresql;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -12,8 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Base of the mappers of the events of the adjustment into rows of the outbox: fills what every event of the
- * adjustment shares (the aggregate type, its id and the moment it happened) and writes the payload as JSON. Each
- * subclass provides only the type of its event and its payload.
+ * adjustment shares (the aggregate type, its id and the moment it happened) and writes the payload as JSON. The
+ * payload is the same for every event, so each subclass provides only the type of its event.
  *
  * @param <E> type of the event of the adjustment it translates
  */
@@ -40,11 +41,16 @@ abstract class AdjustmentEventMapper<E extends AdjustmentEvent> implements Outbo
 	 */
 	protected abstract String type();
 
-	/** The integration event published for the given event, written as JSON. */
-	protected abstract Object payload(E event);
+	/** The integration event published for the given event: the adjustment and the change of each product. */
+	private Map<String, Object> payload(E event) {
+		Map<String, Object> payload = new LinkedHashMap<>();
+		payload.put("adjustmentId", event.adjustmentId().value());
+		payload.put("changes", changesOf(event));
+		payload.put("occurredAt", event.occurredAt());
+		return payload;
+	}
 
-	/** The change of each product of the event, sent in the same way by every event. */
-	protected final List<Map<String, Object>> changesOf(E event) {
+	private List<Map<String, Object>> changesOf(E event) {
 		List<Map<String, Object>> changes = new ArrayList<>();
 		event.changes().forEach((productId, change) -> changes
 				.add(Map.of("productId", productId.value(), "change", change.value())));

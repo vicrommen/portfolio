@@ -1,8 +1,5 @@
 package com.vromero.portfolio.inventory_service.adjustment.infrastructure.persistence.postgresql;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 import org.springframework.stereotype.Component;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentConfirmed;
@@ -28,15 +25,6 @@ class AdjustmentConfirmedOutboxEventMapper extends AdjustmentEventMapper<Adjustm
 	@Override
 	protected String type() {
 		return "adjustment.confirmed.v1";
-	}
-
-	@Override
-	protected Object payload(AdjustmentConfirmed event) {
-		Map<String, Object> payload = new LinkedHashMap<>();
-		payload.put("adjustmentId", event.adjustmentId().value());
-		payload.put("changes", changesOf(event));
-		payload.put("occurredAt", event.occurredAt());
-		return payload;
 	}
 
 }
