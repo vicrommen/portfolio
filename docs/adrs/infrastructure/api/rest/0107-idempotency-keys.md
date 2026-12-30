@@ -22,7 +22,7 @@ A client that gets no response cannot know whether its request was applied, so i
 - `IdempotencyKeys` only checks that the key is a UUID. The value object of the id decides which UUIDs are valid, such as only those of version 4, and its rejection is translated to the name of the header with `@DomainName` ([ADR-0070](0070-domain-names-in-request-paths.md)).
 - The key is stored as the id of what the operation creates, in the same transaction. There is no separate table of keys nor of responses.
 - The use case, not the API, recognizes a repeated operation:
-  - The same key and data change nothing, and are answered with the status of a success and the current state of the resources, not with a copy of the first response.
+  - The same key and data change nothing, and are answered with the status of a success and what the operation created, as it is now, not with a copy of the first response.
   - The same key with other data is a conflict, answered with a `409` and the code of its domain exception.
 
 ## Consequences
@@ -30,7 +30,7 @@ A client that gets no response cannot know whether its request was applied, so i
 - A client can retry a request after a timeout or a `503` without applying it twice.
 - An operation and the proof that it was applied are committed together: there is never one without the other.
 - Keys do not expire: they last as long as what the operation created.
-- A retry can answer a state later than the one left by its operation, if others changed the resources in between.
+- A retry can answer a state later than the one left by its operation, if what it created changed in between.
 - Clients have to generate a key per operation, and keep it until they get an answer.
 - Only operations that store something identified by the key can use it, and each use case has to look for that id.
 
@@ -40,11 +40,11 @@ A client that gets no response cannot know whether its request was applied, so i
 
 ```java
 @PostMapping("/stocks/adjustments")
-public StocksResponse adjust(
+public ResponseEntity<AdjustmentResponse> adjust(
         @RequestHeader(name = IdempotencyKeys.HEADER, required = false)
-        @DomainName(origin = "movementId", target = IdempotencyKeys.HEADER) String idempotencyKey,
+        @DomainName(origin = "adjustmentId", target = IdempotencyKeys.HEADER) String idempotencyKey,
         @RequestBody AdjustStocksRequest request) {
-    UUID movementId = IdempotencyKeys.fromHeader(idempotencyKey);
+    UUID adjustmentId = IdempotencyKeys.fromHeader(idempotencyKey);
     ...
 }
 ```
@@ -69,14 +69,14 @@ Idempotency-Key: 9329b908-5f6c-49a0-a949-f4e7c3c62fdd      -> applied twice
 ### Bad: The key in the body
 
 ```json
-{ "movementId": "5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76", "adjustments": [] }
+{ "adjustmentId": "5f6ff88b-a76f-4a2b-94f6-4b082c7b1a76", "adjustments": [] }
 ```
 
 ## Real world examples
 
 - [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/api/rest/IdempotencyKeys.java): reads the header and rejects a missing or malformed one.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java): passes the key as the id of the movements.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/application/adjust/AdjustStocks.java): recognizes a repeated operation, and a key used for another one.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/api/rest/adjust/AdjustStocksController.java): passes the key as the id of the adjustment.
+- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/adjust/AdjustStocks.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/adjust/AdjustStocks.java): recognizes a repeated operation, and a key used for another one.
 
 ## Related ADRs
 
@@ -84,4 +84,4 @@ Idempotency-Key: 9329b908-5f6c-49a0-a949-f4e7c3c62fdd      -> applied twice
 - [ADR-0046: API error responses](0046-api-error-responses.md)
 - [ADR-0047: REST API conventions](0047-rest-api-conventions.md)
 - [ADR-0070: Domain names in request paths](0070-domain-names-in-request-paths.md)
-- [inventory-service ADR-0004: Movement ids chosen by the client](../../../../../inventory-service/docs/adrs/architecture/0004-movement-ids-chosen-by-the-client.md)
+- [inventory-service ADR-0004: Adjustment ids chosen by the caller](../../../../../inventory-service/docs/adrs/architecture/0004-adjustment-ids-chosen-by-the-caller.md)
