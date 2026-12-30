@@ -128,6 +128,17 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 		return leavePendingTo(AdjustmentStatus.CANCELLED, AdjustedStock::cancel, AdjustmentCancelled::of, clock);
 	}
 
+	/**
+	 * Validates that an operation requested with the id of this adjustment is the same one, repeated.
+	 *
+	 * @throws ConflictingAdjustmentException if it has other products or units
+	 */
+	public void validateSameChanges(StockChanges requested) {
+		if (!changes.equals(requested)) {
+			throw new ConflictingAdjustmentException(id);
+		}
+	}
+
 	private static Adjustment create(AdjustmentId id, AdjustmentStatus status,
 			StockChanges changes, List<Stock> stocks,
 			BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation, Clock clock) {

@@ -15,6 +15,10 @@ import jakarta.persistence.LockModeType;
  */
 interface AdjustmentJpaRepository extends JpaRepository<AdjustmentEntity, UUID> {
 
+	/** The adjustment with its changes and the rows of their stocks. */
+	@Query("select a from AdjustmentEntity a join fetch a.changes c join fetch c.stock where a.id = :id")
+	Optional<AdjustmentEntity> findWithStocksById(UUID id);
+
 	/** The adjustment with its changes, with its row locked. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select a from AdjustmentEntity a join fetch a.changes where a.id = :id")

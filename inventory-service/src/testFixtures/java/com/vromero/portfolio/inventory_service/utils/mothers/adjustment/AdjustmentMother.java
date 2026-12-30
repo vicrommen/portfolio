@@ -2,11 +2,13 @@ package com.vromero.portfolio.inventory_service.utils.mothers.adjustment;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustedStock;
 import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatus;
+import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
@@ -70,6 +72,12 @@ public final class AdjustmentMother {
 	public static Adjustment withUpdatedAt(Adjustment adjustment, UpdatedAt updatedAt) {
 		return new Adjustment(adjustment.id(), adjustment.status(), adjustment.changes(), adjustment.stocks(),
 				adjustment.createdAt(), updatedAt, adjustment.version());
+	}
+
+	/** The given changes, by product. */
+	public static StockChanges changesOf(Map<ProductId, Integer> changes) {
+		return StockChanges.of(changes.entrySet().stream()
+				.collect(Collectors.toMap(change -> change.getKey().value(), Map.Entry::getValue)));
 	}
 
 	/** The change of a single stock. */

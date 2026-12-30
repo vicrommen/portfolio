@@ -1,10 +1,10 @@
 package com.vromero.portfolio.inventory_service.stock;
 
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertStoredAsApplied;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.api.rest.AdjustmentResponseAssertions.assertRepresents;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.outbox.AdjustmentOutboxEventAssertions.assertPublishedAsApplied;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertStoredAsAdjusted;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockMovementAssertions.assertCreatedAsConfirmed;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.api.rest.StocksResponseAssertions.assertRepresents;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox.StockOutboxEventAssertions.assertPublishedAsAdjusted;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertAnswers;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -35,23 +36,25 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.vromero.portfolio.inventory_service.AbstractEndToEndTest;
+import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
+import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
+import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentQueryRepository;
+import com.vromero.portfolio.inventory_service.adjustment.infrastructure.api.rest.AdjustmentResponse;
+import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQueryRepository;
 import com.vromero.portfolio.inventory_service.stock.domain.StockRepository;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovement;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementId;
-import com.vromero.portfolio.inventory_service.stock.domain.movement.StockMovementQueryRepository;
-import com.vromero.portfolio.inventory_service.stock.domain.quantity.QuantityChange;
-import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.StocksResponse;
 import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksChangeRequest;
 import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksRequest;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksChangeRequestMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksRequestMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.StockProblemDetailMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.ProductIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.QuantityMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementIdMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.StockProblemDetailMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksChangeRequestMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksRequestMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventEntity;
 import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailMother;
 
@@ -59,7 +62,7 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.api.rest.ProblemDetailM
  * Use case: the stocks of several products are adjusted, {@code POST /api/v1/stocks/adjustments}
  * (ADR-0051).
  * <p>
- * Every behaviour a client can observe: the stocks answered and stored with their movements and events,
+ * Every behaviour a client can observe: the adjustment answered and stored, with its event and its stocks,
  * a repeated operation, also a simultaneous one, all the adjustments or none, and every rejection. The
  * stocks are stored directly, since no endpoint registers them.
  */
@@ -74,7 +77,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	private StockQueryRepository stockQueryRepository;
 
 	@Autowired
-	private StockMovementQueryRepository stockMovementQueryRepository;
+	private AdjustmentQueryRepository adjustmentQueryRepository;
 
 	@Autowired
 	private PlatformTransactionManager transactionManager;
@@ -83,85 +86,80 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	private JdbcTemplate jdbcTemplate;
 
 	@Test
-	void adjustsTheStockOfAProductAndAnswersIt() {
+	void adjustsTheStockOfAProductAndAnswersTheAdjustment() {
 		// Given a stock of 3 units
 		Stock stock = storedStock(3);
-		UUID key = StockMovementIdMother.validValue();
-		List<OutboxEventEntity> events = eventsOf(stock);
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When 5 units enter
-		StocksResponse response = adjusted(key, change(stock, 5));
+		AdjustmentResponse response = adjusted(key, change(stock, 5));
 
-		// Then it is stored with 8 units, and answered as stored
+		// Then it is stored with 8 units
 		Stock stored = stored(stock);
 		assertStoredAsAdjusted(stock, 8, stored);
-		assertRepresents(List.of(stored), response);
 
-		// And its movement is stored, with the key as its id, and its event published
-		assertMovementStoredAndPublished(key, 5, stored, events);
+		// And the adjustment is stored, with the key as its id, answered as stored, and its event published
+		assertRepresents(storedAdjustment(key), response);
+		assertAdjustmentStoredAndPublished(key, Map.of(stock.id(), 5), stored);
 	}
 
 	@Test
-	void adjustsTheStocksOfSeveralProductsAndAnswersThemSortedByProduct() {
+	void adjustsTheStocksOfSeveralProductsAndAnswersASingleAdjustment() {
 		// Given two stocks of 3 units
 		List<Stock> stocks = storedStocksSortedByProduct(3);
 		Stock first = stocks.getFirst();
 		Stock second = stocks.getLast();
-		UUID key = StockMovementIdMother.validValue();
-		List<OutboxEventEntity> eventsOfFirst = eventsOf(first);
-		List<OutboxEventEntity> eventsOfSecond = eventsOf(second);
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When every unit of the second one leaves and one unit enters the first one, in that order
-		StocksResponse response = adjusted(key, change(second, -3), change(first, 1));
+		AdjustmentResponse response = adjusted(key, change(second, -3), change(first, 1));
 
-		// Then both are stored, and answered sorted by product
+		// Then both are stored
 		Stock storedFirst = stored(first);
 		Stock storedSecond = stored(second);
 		assertStoredAsAdjusted(first, 4, storedFirst);
 		assertStoredAsAdjusted(second, 0, storedSecond);
-		assertRepresents(List.of(storedFirst, storedSecond), response);
 
-		// And each one has its movement, with the same id, and its event
-		assertMovementStoredAndPublished(key, 1, storedFirst, eventsOfFirst);
-		assertMovementStoredAndPublished(key, -3, storedSecond, eventsOfSecond);
+		// And a single adjustment is stored and answered, with a single event, with the changes of both
+		assertRepresents(storedAdjustment(key), response);
+		assertAdjustmentStoredAndPublished(key, Map.of(first.id(), 1, second.id(), -3), storedFirst);
 	}
 
 	@Test
 	void changesNothingWhenTheSameRequestIsRepeated() {
 		// Given an adjustment that left a stock without units, and a client that did not get the response
 		Stock stock = storedStock(3);
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 		adjusted(key, change(stock, -3));
 		Stock afterFirst = stored(stock);
-		List<OutboxEventEntity> events = eventsOf(stock);
+		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(key);
 
 		// When it sends the same request again, with the same key
-		StocksResponse response = adjusted(key, change(stock, -3));
+		AdjustmentResponse response = adjusted(key, change(stock, -3));
 
-		// Then it is not rejected for lack of units: the stock is answered as it is, unchanged
+		// Then it is not rejected for lack of units: the stock is unchanged, and the first adjustment is answered
 		assertSameState(afterFirst, stored(stock));
-		assertRepresents(List.of(afterFirst), response);
+		assertRepresents(storedAdjustment(key), response);
 
 		// And no event is published
-		assertNothingPublished(events, eventsOf(stock));
+		assertNothingPublished(events, outboxEventReader.findByAggregateId(key));
 	}
 
 	@Test
 	void appliesTheSameRequestOnceWhenItIsSentTwiceAtTheSameTime() {
 		// Given a stock of 3 units
 		Stock stock = storedStock(3);
-		UUID key = StockMovementIdMother.validValue();
-		List<OutboxEventEntity> events = eventsOf(stock);
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When the same request is sent twice at the same time
-		List<StocksResponse> responses = atTheSameTime(stock, () -> adjusted(key, change(stock, 5)),
+		List<AdjustmentResponse> responses = atTheSameTime(stock, () -> adjusted(key, change(stock, 5)),
 				() -> adjusted(key, change(stock, 5)));
 
 		// Then it is applied once, and both get the same answer
 		Stock stored = stored(stock);
 		assertStoredAsAdjusted(stock, 8, stored);
-		assertThat(responses).hasSize(2).allSatisfy(response -> assertRepresents(List.of(stored), response));
-		assertMovementStoredAndPublished(key, 5, stored, events);
+		assertThat(responses).hasSize(2).allSatisfy(response -> assertRepresents(storedAdjustment(key), response));
+		assertAdjustmentStoredAndPublished(key, Map.of(stock.id(), 5), stored);
 	}
 
 	@Test
@@ -170,8 +168,8 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		Stock stock = storedStock(3);
 
 		// When two operations on it are sent at the same time, each one with its key
-		atTheSameTime(stock, () -> adjusted(StockMovementIdMother.validValue(), change(stock, 5)),
-				() -> adjusted(StockMovementIdMother.validValue(), change(stock, -2)));
+		atTheSameTime(stock, () -> adjusted(AdjustmentIdMother.validValue(), change(stock, 5)),
+				() -> adjusted(AdjustmentIdMother.validValue(), change(stock, -2)));
 
 		// Then none of them is rejected or lost
 		assertThat(stored(stock).quantity().value()).isEqualTo(6);
@@ -181,7 +179,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAKeyAlreadyUsedWithOtherUnits() {
 		// Given an adjustment of 5 units
 		Stock stock = storedStock(3);
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 		adjusted(key, change(stock, 5));
 		Stock afterFirst = stored(stock);
 
@@ -198,7 +196,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		// Given an adjustment of a product
 		Stock stock = storedStock(3);
 		Stock another = storedStock(3);
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 		adjusted(key, change(stock, 5));
 
 		// When its key is used for an adjustment of that product and another one
@@ -207,7 +205,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is rejected as a conflict, and the other stock is not changed
 		assertAnswers(StockProblemDetailMother.conflictingMovement(key, ADJUSTMENTS), response);
-		assertNotAdjusted(another, key);
+		assertSameState(another, stored(another));
 	}
 
 	@Test
@@ -216,7 +214,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		List<Stock> stocks = storedStocksSortedByProduct(3);
 		Stock enough = stocks.getFirst();
 		Stock insufficient = stocks.getLast();
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When 3 units of the first one leave, and 4 of the second one
 		ResponseSpec response = adjust(key.toString(),
@@ -232,7 +230,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	void rejectsMoreUnitsThanAStockCanHold() {
 		// Given a stock with the maximum of units
 		Stock stock = storedStock(Integer.MAX_VALUE);
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When one more enters
 		ResponseSpec response = adjust(key.toString(), AdjustStocksRequestMother.of(change(stock, 1)));
@@ -248,7 +246,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		// Given a stock, and a product without one
 		Stock stock = storedStock(3);
 		UUID unknown = ProductIdMother.validValue();
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When both are adjusted
 		ResponseSpec response = adjust(key.toString(), AdjustStocksRequestMother.of(change(stock, 5),
@@ -263,7 +261,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	void answersThatItCanBeRetriedWhenTheStockStaysLocked() {
 		// Given a stock locked by another transaction for longer than an adjustment can last
 		Stock stock = storedStock(3);
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When it is adjusted
 		ResponseSpec response = whileLocked(stock,
@@ -283,7 +281,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	void rejectsAnInvalidRequestNamingItsWrongPart(AdjustStocksRequest request, String expectedCode,
 			String expectedField, String expectedReason) {
 		// When stocks are adjusted by a request with a missing or invalid part
-		ResponseSpec response = adjust(StockMovementIdMother.validValue().toString(), request);
+		ResponseSpec response = adjust(AdjustmentIdMother.validValue().toString(), request);
 
 		// Then it is rejected, naming that part
 		assertAnswers(ProblemDetailMother.ofField(HttpStatus.BAD_REQUEST, expectedCode, expectedField,
@@ -315,7 +313,7 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	void rejectsARepeatedProduct() {
 		// Given a stock
 		Stock stock = storedStock(3);
-		UUID key = StockMovementIdMother.validValue();
+		UUID key = AdjustmentIdMother.validValue();
 
 		// When it is adjusted twice in the same request
 		ResponseSpec response = adjust(key.toString(),
@@ -344,8 +342,8 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void rejectsAnIdempotencyKeyThatIsNotOfVersion4NamingTheHeader() {
-		// Given a UUID that is not of version 4, as the ids of movements are
-		UUID key = StockMovementIdMother.nonVersion4Value();
+		// Given a UUID that is not of version 4, as the ids of adjustments are
+		UUID key = AdjustmentIdMother.nonVersion4Value();
 
 		// When stocks are adjusted with it
 		// Then it is rejected, naming the header
@@ -364,13 +362,13 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		return spec.body(request).exchange();
 	}
 
-	/** The answer to an adjustment that is accepted: {@code 200 OK}, as JSON and without an ETag. */
-	private StocksResponse adjusted(UUID key, AdjustStocksChangeRequest... changes) {
+	/** The answer to an adjustment that is accepted: {@code 200 OK}, as JSON and with the ETag of a new adjustment. */
+	private AdjustmentResponse adjusted(UUID key, AdjustStocksChangeRequest... changes) {
 		return adjust(key.toString(), AdjustStocksRequestMother.of(changes))
 				.expectStatus().isOk()
 				.expectHeader().contentType(MediaType.APPLICATION_JSON)
-				.expectHeader().doesNotExist("ETag")
-				.expectBody(StocksResponse.class)
+				.expectHeader().valueEquals("ETag", "\"0\"")
+				.expectBody(AdjustmentResponse.class)
 				.returnResult()
 				.getResponseBody();
 	}
@@ -400,24 +398,22 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 		return stockQueryRepository.findById(stock.id()).orElseThrow();
 	}
 
-	private List<OutboxEventEntity> eventsOf(Stock stock) {
-		return outboxEventReader.findByAggregateId(stock.id().value());
+	private Adjustment storedAdjustment(UUID key) {
+		return adjustmentQueryRepository.findById(AdjustmentId.of(key)).orElseThrow();
 	}
 
-	/** The movement with the key as its id is stored, and is the only one published since the given events. */
-	private void assertMovementStoredAndPublished(UUID key, int change, Stock stored,
-			List<OutboxEventEntity> eventsBefore) {
-		StockMovementId id = StockMovementId.of(key);
-		StockMovement movement = stockMovementQueryRepository.findById(stored.id(), id).orElseThrow();
-		assertCreatedAsConfirmed(id, stored.id(), QuantityChange.of(change), stored.updatedAt().value(), movement);
-		assertPublishedAsAdjusted(stored, movement, eventsBefore, eventsOf(stored));
+	/** The adjustment with the key as its id is stored, when the stock was updated, and published only once. */
+	private void assertAdjustmentStoredAndPublished(UUID key, Map<ProductId, Integer> changes, Stock stored) {
+		Adjustment adjustment = storedAdjustment(key);
+		assertStoredAsApplied(AdjustmentMother.changesOf(changes), stored.updatedAt().value(), adjustment);
+		assertPublishedAsApplied(adjustment, changes, outboxEventReader.findByAggregateId(key));
 	}
 
-	/** The stock is as it was first stored, without a movement of that key nor any event. */
+	/** The stock is as it was first stored, and there is no adjustment with that key nor any event of it. */
 	private void assertNotAdjusted(Stock stock, UUID key) {
 		assertSameState(stock, stored(stock));
-		assertThat(stockMovementQueryRepository.findById(stock.id(), StockMovementId.of(key))).isEmpty();
-		assertNothingPublished(List.of(), eventsOf(stock));
+		assertThat(adjustmentQueryRepository.findById(AdjustmentId.of(key))).isEmpty();
+		assertNothingPublished(List.of(), outboxEventReader.findByAggregateId(key));
 	}
 
 	/** Runs the action while another transaction has the stock locked. */
@@ -432,10 +428,10 @@ class AdjustStocksEndToEndTest extends AbstractEndToEndTest {
 	 * The answers to two requests that are really simultaneous: the stock is locked until both wait for it,
 	 * so that none of them ends before the other one starts.
 	 */
-	private List<StocksResponse> atTheSameTime(Stock stock, Supplier<StocksResponse> first,
-			Supplier<StocksResponse> second) {
-		List<CompletableFuture<StocksResponse>> requests = whileLocked(stock, () -> {
-			List<CompletableFuture<StocksResponse>> sent = List.of(CompletableFuture.supplyAsync(first),
+	private List<AdjustmentResponse> atTheSameTime(Stock stock, Supplier<AdjustmentResponse> first,
+			Supplier<AdjustmentResponse> second) {
+		List<CompletableFuture<AdjustmentResponse>> requests = whileLocked(stock, () -> {
+			List<CompletableFuture<AdjustmentResponse>> sent = List.of(CompletableFuture.supplyAsync(first),
 					CompletableFuture.supplyAsync(second));
 			waitForLockedTransactions(sent.size());
 			return sent;

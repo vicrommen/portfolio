@@ -29,6 +29,12 @@ class PostgreSqlAdjustmentQueryRepository implements AdjustmentQueryRepository {
 	}
 
 	@Override
+	@Transactional(readOnly = true)
+	public Optional<Adjustment> findById(AdjustmentId id) {
+		return adjustmentJpaRepository.findWithStocksById(id.value()).map(AdjustmentMapper::toDomain);
+	}
+
+	@Override
 	@Transactional(propagation = Propagation.MANDATORY)
 	public Optional<Adjustment> findByIdForUpdate(AdjustmentId id) {
 		Optional<AdjustmentEntity> adjustment = adjustmentJpaRepository.findByIdForUpdate(id.value());

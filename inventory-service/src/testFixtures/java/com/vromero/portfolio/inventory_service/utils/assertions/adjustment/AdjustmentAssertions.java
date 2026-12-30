@@ -11,6 +11,7 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.Adjustment;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatus;
 import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatusNotAllowedException;
+import com.vromero.portfolio.inventory_service.adjustment.domain.ConflictingAdjustmentException;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentEvent;
 import com.vromero.portfolio.inventory_service.stock.domain.InsufficientStockException;
 import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
@@ -40,6 +41,21 @@ public final class AdjustmentAssertions {
 		assertThat(actual.createdAt().value()).isEqualTo(now);
 		assertThat(actual.updatedAt().value()).isEqualTo(now);
 		assertThat(actual.version()).isNull();
+	}
+
+	/** It is stored for the first time, confirmed, with the expected changes, created and updated at that moment. */
+	public static void assertStoredAsApplied(StockChanges changes, Instant moment, Adjustment actual) {
+		assertThat(actual.status()).isEqualTo(AdjustmentStatus.CONFIRMED);
+		assertThat(actual.changes()).isEqualTo(changes);
+		assertThat(actual.createdAt().value()).isEqualTo(moment);
+		assertThat(actual.updatedAt().value()).isEqualTo(moment);
+		assertThat(actual.version().value()).isZero();
+	}
+
+	public static void assertRejectedAsConflicting(AdjustmentId id, ThrowingCallable operation) {
+		assertThatThrownBy(operation)
+				.isInstanceOf(ConflictingAdjustmentException.class)
+				.hasMessage("movement " + id + " was already applied with other products or units");
 	}
 
 	/** It is the original adjustment in the expected status, updated at the expected moment. */

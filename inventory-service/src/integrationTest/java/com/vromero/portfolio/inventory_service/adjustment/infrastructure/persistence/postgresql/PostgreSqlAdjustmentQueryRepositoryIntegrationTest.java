@@ -53,6 +53,30 @@ class PostgreSqlAdjustmentQueryRepositoryIntegrationTest extends AbstractIntegra
 	private PlatformTransactionManager transactionManager;
 
 	@Test
+	void findsAnAdjustmentWithoutLockingIt() {
+		// Given a stored reservation
+		Stock stock = storeStock();
+		Adjustment adjustment = storeReservation(stock, 2);
+
+		transaction.executeWithoutResult(status -> {
+			// When it is found without locking it, in a transaction that has not ended
+			Adjustment found = adjustmentQueryRepository.findById(adjustment.id()).orElseThrow();
+
+			// Then it is found as it was stored, and another transaction can lock it and its stock
+			assertStoredAs(adjustment, 0, found);
+			assertThat(canBeLocked("adjustments", "id", adjustment.id().value())).isTrue();
+			assertThat(canBeLocked("stocks", "product_id", stock.id().value())).isTrue();
+		});
+	}
+
+	@Test
+	void findsNothingWithoutLockingWhenTheAdjustmentIsNotStored() {
+		// When an adjustment that is not stored is searched
+		// Then nothing is found
+		assertThat(adjustmentQueryRepository.findById(AdjustmentIdMother.random())).isEmpty();
+	}
+
+	@Test
 	void findsAnAdjustmentWithItsStocksAsTheyAreNow() {
 		// Given a stored reservation of 2 units of a stock, which later has 1 more reserved by another one
 		Stock stock = storeStock();

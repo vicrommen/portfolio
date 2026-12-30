@@ -6,7 +6,6 @@ import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.verifyNoInteractions;
 
-import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Named;
@@ -23,12 +22,12 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
-import com.vromero.portfolio.inventory_service.stock.application.adjust.AdjustStocks;
+import com.vromero.portfolio.inventory_service.adjustment.application.adjust.AdjustStocks;
 import com.vromero.portfolio.inventory_service.stock.infrastructure.api.rest.adjust.AdjustStocksController;
 import com.vromero.portfolio.inventory_service.utils.containers.ContainerImages;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMother;
-import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementIdMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.stock.api.rest.adjust.AdjustStocksRequestMother;
+import com.vromero.portfolio.inventory_service.utils.mothers.stock.StockMovementIdMother;
 import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ApiRestAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.security.ApiSecurityAutoConfiguration;
 import com.vromero.portfolio.shared_kernel.infrastructure.time.ClockAutoConfiguration;
@@ -82,7 +81,7 @@ class KeycloakAccessTokenIntegrationTest {
 	@MethodSource("tokens")
 	void acceptsATokenIssuedByKeycloak(String accessToken) {
 		// Given the use case adjusts the stocks
-		given(adjustStocks.adjust(any(), anyMap())).willReturn(List.of(StockMother.random()));
+		given(adjustStocks.adjust(any(), anyMap())).willReturn(AdjustmentMother.random());
 
 		// When they are adjusted with an access token issued by Keycloak
 		// Then the request is accepted

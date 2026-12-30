@@ -8,6 +8,9 @@ import java.util.Optional;
  */
 public interface AdjustmentQueryRepository {
 
+	/** The adjustment with its stocks as they are now, or empty if it is not stored. Nothing is locked. */
+	Optional<Adjustment> findById(AdjustmentId id);
+
 	/**
 	 * The adjustment with its stocks as they are now, or empty if it is not stored. The adjustment is locked
 	 * first, and then its stocks, sorted by the id of their product, until the transaction of the caller ends:

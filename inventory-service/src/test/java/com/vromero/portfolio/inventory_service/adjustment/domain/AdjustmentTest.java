@@ -4,6 +4,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.adjustmen
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertChangedTo;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertCreatedFrom;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertEmits;
+import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsConflicting;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsInsufficient;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsMissing;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertRejectedAsNotPending;
@@ -12,6 +13,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.adjustmen
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertSameAdjustment;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertStockUnits;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.AdjustmentAssertions.assertUnchanged;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.time.Clock;
 import java.util.List;
@@ -218,6 +220,33 @@ class AdjustmentTest {
 		// When it is cancelled
 		// Then it is rejected because of its status
 		assertRejectedAsNotPending(AdjustmentStatus.CONFIRMED, () -> adjustment.cancel(clock));
+	}
+
+	@Test
+	void acceptsTheSameChangesAsARepeatedOperation() {
+		// Given an adjustment that was already applied
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5));
+		Adjustment adjustment = Adjustment.adjust(AdjustmentIdMother.random(), changes, List.of(first), clock).value();
+
+		// When the same changes are requested with its id
+		// Then they are accepted
+		assertThatCode(() -> adjustment
+				.validateSameChanges(AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5))))
+				.doesNotThrowAnyException();
+	}
+
+	@Test
+	void rejectsOtherChangesAsAConflictingOperation() {
+		// Given an adjustment that was already applied
+		StockChanges changes = AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(5));
+		Adjustment adjustment = Adjustment.adjust(AdjustmentIdMother.random(), changes, List.of(first), clock).value();
+
+		// When other units, or another product, are requested with its id
+		// Then they are rejected as a conflict
+		assertRejectedAsConflicting(adjustment.id(), () -> adjustment
+				.validateSameChanges(AdjustmentMother.changesOf(first, QuantityChangeMother.entryOf(6))));
+		assertRejectedAsConflicting(adjustment.id(), () -> adjustment
+				.validateSameChanges(AdjustmentMother.changesOf(second, QuantityChangeMother.entryOf(5))));
 	}
 
 	@Test
