@@ -13,4 +13,10 @@ import java.util.UUID;
  * @param payload what is asked for
  */
 public record Command<C>(UUID id, String type, String key, String replyTo, C payload) {
+
+	/** The same command with its payload in another form. */
+	public <T> Command<T> withPayload(T newPayload) {
+		return new Command<>(id, type, key, replyTo, newPayload);
+	}
+
 }

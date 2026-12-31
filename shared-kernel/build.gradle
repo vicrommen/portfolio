@@ -97,7 +97,7 @@ dependencies {
 	}
 	testFixturesCompileOnly libs.spring.data.jpa
 	testFixturesCompileOnly libs.jakarta.persistence.api
-	// Mothers of the commands. Compile only: the microservices that use them already require the feature, and the
+	// Mothers of the commands and reader of their replies. Compile only: the microservices that use them already require the feature, and the
 	// others must not get it.
 	testFixturesCompileOnly(project()) {
 		capabilities {
@@ -176,8 +176,25 @@ dependencies {
 
 	// The inbox port and the domain exceptions that reject a command.
 	commandsApi project()
-	// Compile only: the microservices that require the feature already have Spring transactions and SLF4J.
+	// Each command is registered in the inbox, and its reply carries its trace, as the events do.
+	commandsImplementation(project()) {
+		capabilities {
+			requireFeature('inbox')
+		}
+	}
+	commandsImplementation(project()) {
+		capabilities {
+			requireFeature('outbox-events')
+		}
+	}
+	commandsImplementation libs.spring.boot.autoconfigure
+	// Compile only: the microservices that require the feature already have JPA, Kafka, Jackson and SLF4J.
+	commandsCompileOnly libs.jakarta.persistence.api
+	commandsCompileOnly libs.hibernate.core
+	commandsCompileOnly libs.spring.data.jpa
 	commandsCompileOnly libs.spring.tx
+	commandsCompileOnly libs.spring.kafka
+	commandsCompileOnly libs.jackson.databind
 	commandsCompileOnly libs.slf4j.api
 }
 
@@ -199,6 +216,15 @@ testing {
 						requireFeature('resilience')
 					}
 				}
+				// Unit tests of the commands feature: the mapper of the replies, and the entity it builds.
+				implementation(project()) {
+					capabilities {
+						requireFeature('commands')
+					}
+				}
+				implementation libs.jakarta.persistence.api
+				implementation libs.hibernate.core
+				implementation libs.spring.data.jpa
 				implementation libs.resilience4j.core
 				implementation libs.context.propagation
 				implementation libs.spring.webmvc
@@ -263,6 +289,10 @@ testing {
 				implementation libs.flyway.database.postgresql
 				// Spans of known contexts, for the trace context stored with each event.
 				implementation libs.opentelemetry.api
+				// The messages of the commands, given to their listener without a broker, and their JSON.
+				implementation libs.spring.kafka
+				implementation libs.spring.boot.jackson
+				implementation libs.jackson.databind
 				// A meter registry, for the events counted by the publisher.
 				implementation libs.micrometer.core
 				runtimeOnly libs.postgresql
