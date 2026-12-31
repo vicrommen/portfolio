@@ -34,7 +34,13 @@ import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql
 @Import({ CommandsListenerIntegrationTest.Bindings.class, OutboxReplyReader.class })
 class CommandsListenerIntegrationTest extends AbstractIntegrationTest {
 
-	record RenamePayload(String name) {
+	record RenamePayload(String name) implements CommandPayload<RenameCommand> {
+
+		@Override
+		public RenameCommand toCommand() {
+			return new RenameCommand(name);
+		}
+
 	}
 
 	record RenameCommand(String newName) {
@@ -51,11 +57,6 @@ class CommandsListenerIntegrationTest extends AbstractIntegrationTest {
 		@Override
 		public Class<RenamePayload> payloadType() {
 			return RenamePayload.class;
-		}
-
-		@Override
-		public RenameCommand toCommand(RenamePayload payload) {
-			return new RenameCommand(payload.name());
 		}
 
 		@Override

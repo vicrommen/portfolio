@@ -36,10 +36,10 @@ class CommandsListener {
 		execute(command, commandBindings.get(command.type()));
 	}
 
-	private <P, C> void execute(Command<String> command, CommandBinding<P, C> binding) {
+	private <P extends CommandPayload<C>, C> void execute(Command<String> command, CommandBinding<P, C> binding) {
 		P payload = commandParser.payload(command, binding.payloadType());
 		try {
-			commandExecutor.execute(command.withPayload(binding.toCommand(payload)), binding.processor());
+			commandExecutor.execute(command.withPayload(payload.toCommand()), binding.processor());
 		}
 		catch (MessageAlreadyProcessedException repeated) {
 			log.debug("Command {} with key {} discarded: {}", command.type(), command.key(), repeated.getMessage());
