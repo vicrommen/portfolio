@@ -1,0 +1,2 @@
+com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxRepliesAutoConfiguration
+com.vromero.portfolio.shared_kernel.infrastructure.messaging.kafka.command.CommandsAutoConfiguration

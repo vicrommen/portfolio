@@ -27,12 +27,15 @@ repositories {
 // a separate variant so that only those microservices get it.
 // What the resilience patterns of the requests to other microservices need, published as a separate variant so
 // that only the microservices that make them get it (ADR-0124).
+// How the commands of other microservices are processed and replied to, published as a separate variant so that
+// only the microservices that receive them get it.
 sourceSets {
 	architectureFixtures
 	spring
 	outboxEvents
 	inbox
 	resilience
+	commands
 }
 
 java {
@@ -50,6 +53,9 @@ java {
 	}
 	registerFeature('resilience') {
 		usingSourceSet(sourceSets.resilience)
+	}
+	registerFeature('commands') {
+		usingSourceSet(sourceSets.commands)
 	}
 }
 
@@ -91,6 +97,13 @@ dependencies {
 	}
 	testFixturesCompileOnly libs.spring.data.jpa
 	testFixturesCompileOnly libs.jakarta.persistence.api
+	// Mothers of the commands and reader of their replies. Compile only: the microservices that use them already require the feature, and the
+	// others must not get it.
+	testFixturesCompileOnly(project()) {
+		capabilities {
+			requireFeature('commands')
+		}
+	}
 
 	architectureFixturesApi libs.archunit.junit5
 
@@ -160,6 +173,29 @@ dependencies {
 	resilienceImplementation libs.context.propagation
 	// Compile only: the microservices that require the feature already have Resilience4j.
 	resilienceCompileOnly libs.resilience4j.core
+
+	// The inbox port and the domain exceptions that reject a command.
+	commandsApi project()
+	// Each command is registered in the inbox, and its reply carries its trace, as the events do.
+	commandsImplementation(project()) {
+		capabilities {
+			requireFeature('inbox')
+		}
+	}
+	commandsImplementation(project()) {
+		capabilities {
+			requireFeature('outbox-events')
+		}
+	}
+	commandsImplementation libs.spring.boot.autoconfigure
+	// Compile only: the microservices that require the feature already have JPA, Kafka, Jackson and SLF4J.
+	commandsCompileOnly libs.jakarta.persistence.api
+	commandsCompileOnly libs.hibernate.core
+	commandsCompileOnly libs.spring.data.jpa
+	commandsCompileOnly libs.spring.tx
+	commandsCompileOnly libs.spring.kafka
+	commandsCompileOnly libs.jackson.databind
+	commandsCompileOnly libs.slf4j.api
 }
 
 testing {
@@ -180,6 +216,15 @@ testing {
 						requireFeature('resilience')
 					}
 				}
+				// Unit tests of the commands feature: the mapper of the replies, and the entity it builds.
+				implementation(project()) {
+					capabilities {
+						requireFeature('commands')
+					}
+				}
+				implementation libs.jakarta.persistence.api
+				implementation libs.hibernate.core
+				implementation libs.spring.data.jpa
 				implementation libs.resilience4j.core
 				implementation libs.context.propagation
 				implementation libs.spring.webmvc
@@ -222,6 +267,11 @@ testing {
 				}
 				implementation(project()) {
 					capabilities {
+						requireFeature('commands')
+					}
+				}
+				implementation(project()) {
+					capabilities {
 						requireFeature('spring')
 					}
 				}
@@ -239,6 +289,10 @@ testing {
 				implementation libs.flyway.database.postgresql
 				// Spans of known contexts, for the trace context stored with each event.
 				implementation libs.opentelemetry.api
+				// The messages of the commands, given to their listener without a broker, and their JSON.
+				implementation libs.spring.kafka
+				implementation libs.spring.boot.jackson
+				implementation libs.jackson.databind
 				// A meter registry, for the events counted by the publisher.
 				implementation libs.micrometer.core
 				runtimeOnly libs.postgresql
@@ -274,7 +328,7 @@ testing {
 
 // The architecture suite also analyzes the compiled unit and integration tests, to enforce the test naming
 // conventions (ADR-0024).
-// The spring, outboxEvents, inbox and resilience features are analyzed too, so the hexagonal rules apply to them.
+// The spring, outboxEvents, inbox, resilience and commands features are analyzed too, so the hexagonal rules apply to them.
 dependencies {
 	architectureTestRuntimeOnly sourceSets.test.output
 	architectureTestRuntimeOnly sourceSets.integrationTest.output
@@ -282,6 +336,7 @@ dependencies {
 	architectureTestRuntimeOnly sourceSets.outboxEvents.output
 	architectureTestRuntimeOnly sourceSets.inbox.output
 	architectureTestRuntimeOnly sourceSets.resilience.output
+	architectureTestRuntimeOnly sourceSets.commands.output
 }
 
 tasks.named('check') {

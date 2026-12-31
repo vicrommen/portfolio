@@ -11,6 +11,7 @@ jackson = { prefer = "3.1.8" }
 jakarta-servlet = { prefer = "6.1.0" }
 jakarta-persistence = { prefer = "3.2.0" }
 hibernate = { prefer = "7.4.15.Final" }
+spring-kafka = { prefer = "4.2.0" }
 spring-data = { prefer = "4.2.0" }
 opentelemetry = { prefer = "1.68.0" }
 # The release of the OpenTelemetry instrumentation built on the OpenTelemetry API above.
@@ -33,6 +34,7 @@ spring-boot-jackson = { module = "org.springframework.boot:spring-boot-jackson",
 spring-boot-tomcat = { module = "org.springframework.boot:spring-boot-tomcat", version.ref = "spring-boot" }
 spring-webmvc = { module = "org.springframework:spring-webmvc", version.ref = "spring-framework" }
 spring-tx = { module = "org.springframework:spring-tx", version.ref = "spring-framework" }
+spring-kafka = { module = "org.springframework.kafka:spring-kafka", version.ref = "spring-kafka" }
 spring-test = { module = "org.springframework:spring-test", version.ref = "spring-framework" }
 spring-security-config = { module = "org.springframework.security:spring-security-config", version.ref = "spring-security" }
 spring-security-web = { module = "org.springframework.security:spring-security-web", version.ref = "spring-security" }

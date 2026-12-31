@@ -16,7 +16,7 @@ All code, documentation, commit messages and comments are written in English.
   - `./gradlew architectureTest`: ArchUnit tests (`src/architectureTest`, `*ArchTest`). Also enforces the test suffixes (ADR-0024).
   - `./gradlew check`: all of them.
   - Object mothers and custom assertions live in `src/testFixtures`. Generic ones for shared kernel building blocks live in `shared-kernel/src/testFixtures` (ADR-0023).
-- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit, integration and architecture suites; the integration suite requires Docker). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019), `src/spring` the Spring Boot auto-configurations shared by the microservices, such as the clock (ADR-0057), `src/outboxEvents` the transactional outbox that a microservice requires to publish its events, with its migration (ADR-0080), `src/inbox` the inbox that it requires to process each message only once, with its migration (ADR-0112), and `src/resilience` what a microservice that uses Resilience4j requires to keep the access token and the trace of the caller in its threads (ADR-0124).
+- Shared kernel tests: `./gradlew check` from `shared-kernel/` (unit, integration and architecture suites; the integration suite requires Docker). Its `src/architectureFixtures` holds the ArchUnit rules applied by every Java project (ADR-0019), `src/spring` the Spring Boot auto-configurations shared by the microservices, such as the clock (ADR-0057), `src/outboxEvents` the transactional outbox that a microservice requires to publish its events, with its migration (ADR-0080), `src/inbox` the inbox that it requires to process each message only once, with its migration (ADR-0112), `src/commands` what it requires to receive the commands of other services and reply to them, with its migration (ADR-0125, ADR-0126), and `src/resilience` what a microservice that uses Resilience4j requires to keep the access token and the trace of the caller in its threads (ADR-0124).
 
 # README and showcase pages
 
@@ -98,6 +98,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0062 - Search field white lists](docs/adrs/architecture/application/0062-search-field-white-lists.md)
 - [0065 - Domain enums as application input](docs/adrs/architecture/application/0065-domain-enums-as-application-input.md)
 - [0101 - Use case logs](docs/adrs/architecture/application/0101-use-case-logs.md)
+- [0125 - Command processing](docs/adrs/architecture/application/0125-command-processing.md)
 
 #### infrastructure
 
@@ -159,6 +160,7 @@ Read every relevant ADR completely: Context, Decision, Consequences, Examples, R
 - [0083 - Integration event payloads](docs/adrs/infrastructure/messaging/0083-integration-event-payloads.md)
 - [0113 - Event processors](docs/adrs/infrastructure/messaging/0113-event-processors.md)
 - [0114 - Consumed event payloads](docs/adrs/infrastructure/messaging/0114-consumed-event-payloads.md)
+- [0126 - Command bindings](docs/adrs/infrastructure/messaging/0126-command-bindings.md)
 
 ##### infrastructure/messaging/kafka
 

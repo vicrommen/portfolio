@@ -16,11 +16,12 @@ An event also differs from a request in its version conflicts ([ADR-0036](../../
 
 | Failure | Retries | Then |
 |---------|---------|------|
-| It will always fail: the message cannot be read (`UnreadableEventException`) or the domain rejects it (`DomainException`) | None | Dead letter queue |
+| It will always fail: the message cannot be read (`UnreadableEventException`), it cannot be processed as a command (`UnprocessableCommandException`) or the domain rejects it (`DomainException`) | None | Dead letter queue |
 | Temporary: the database is not available, or another transaction got in the way, such as a version conflict | Without limit, waiting from 1 second, doubled each time, up to 1 minute | Processed when it succeeds |
 | Any other, such as an error of the code | 5, after 1, 2, 4, 8 and 16 seconds | Dead letter queue |
 
-- A repeated event is not a failure: it never reaches the error handler ([ADR-0113](../0113-event-processors.md)).
+- The same rules apply to the commands ([ADR-0126](../0126-command-bindings.md)).
+- A repeated message is not a failure, nor is a rejected command: they never reach the error handler ([ADR-0113](../0113-event-processors.md), [ADR-0125](../../../architecture/application/0125-command-processing.md)).
 - A retry runs the whole use case again, in a new transaction, so it loads the current state of the aggregate. Neither the use case nor the processor retries anything.
 - The rules are written once per microservice, in the error handler that Spring Boot applies to every listener (`EventErrorHandlerConfiguration`). A listener declares no rules of its own.
 - Dead letter queues are defined in [ADR-0117](0117-dead-letter-queues.md).
@@ -41,7 +42,8 @@ An event also differs from a request in its version conflicts ([ADR-0036](../../
 ```java
 DefaultErrorHandler errorHandler = new DefaultErrorHandler(deadLetterQueue, aFewTimes);
 errorHandler.setBackOffFunction((message, exception) -> isTemporary(exception) ? untilProcessed : aFewTimes);
-errorHandler.addNotRetryableExceptions(UnreadableEventException.class, DomainException.class);
+errorHandler.addNotRetryableExceptions(UnreadableEventException.class, UnprocessableCommandException.class,
+        DomainException.class);
 ```
 
 ### Bad: A failure swallowed by the listener

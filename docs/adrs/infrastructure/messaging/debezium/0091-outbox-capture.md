@@ -11,7 +11,7 @@ Debezium publishes the outbox of each microservice by reading the write-ahead lo
 ## Decision
 
 - Each microservice has one Debezium PostgreSQL connector for its outbox, `<microservice>-outbox`, with one task, the `pgoutput` plugin and its own replication slot (`<microservice>_outbox`, in snake_case).
-- It reads the outbox only: `table.include.list` is the outbox, and it uses the publication of the outbox migration ([ADR-0080](../../database/0080-outbox-table.md)) with `publication.autocreate.mode=disabled`.
+- It reads the outbox only: `table.include.list` is `outbox_events`, and also `outbox_replies` in a microservice that receives commands ([ADR-0126](../0126-command-bindings.md)), and it uses the publication of the outbox migration ([ADR-0080](../../database/0080-outbox-table.md)) with `publication.autocreate.mode=disabled`.
 - `topic.prefix` is the name of the microservice.
 - `snapshot.mode=when_needed`: the connector reads the whole outbox on its first start, and again when its stored position is no longer in the log; otherwise it continues from its position.
 - `heartbeat.interval.ms=10000`: the connector publishes a heartbeat every 10 seconds, so it confirms its position even when the outbox does not change. Its topic, `__debezium-heartbeat.<microservice>`, is declared with the other topics of the microservice ([ADR-0087](../kafka/0087-topic-declarations.md)), with one partition and a short retention.
@@ -21,6 +21,7 @@ Debezium publishes the outbox of each microservice by reading the write-ahead lo
 - Every event stored in the outbox is published, including those stored before the connector existed.
 - Reading the table again publishes every event again: consumers discard duplicates by the id of the event.
 - The log of the database does not grow because the outbox is quiet.
+- The rows of both tables are published in the order in which they were stored, so one that cannot be sent holds the ones behind it, whatever their table.
 - Without its heartbeat topic, the connector keeps retrying to publish its heartbeat, and the events wait behind it while the connector stays `RUNNING`.
 
 ## Examples
@@ -51,6 +52,7 @@ Debezium publishes the outbox of each microservice by reading the write-ahead lo
 ## Real world examples
 
 - [order-service/debezium/order-service-outbox.json](../../../../../order-service/debezium/order-service-outbox.json): the connector.
+- [inventory-service/debezium/inventory-service-outbox.json](../../../../../inventory-service/debezium/inventory-service-outbox.json): a connector of events and replies.
 - [order-service/kafka/topics/__debezium-heartbeat.order-service.properties](../../../../../order-service/kafka/topics/__debezium-heartbeat.order-service.properties): its heartbeat topic.
 
 ## Related ADRs
