@@ -15,6 +15,10 @@ import com.vromero.portfolio.shared_kernel.application.inbox.MessageAlreadyProce
  * <p>
  * A command already processed is discarded here, so it is never retried (ADR-0111). A rejected one is not a
  * failure: {@link CommandExecutor} replies to it.
+ * <p>
+ * Each environment sets how many threads process them, {@code commands.concurrency}, one by default. Each partition
+ * is read by one thread, so the commands with the same key keep their order, and those above the number of
+ * partitions stay idle.
  */
 class CommandsListener {
 
@@ -33,7 +37,7 @@ class CommandsListener {
 		this.commandExecutor = commandExecutor;
 	}
 
-	@KafkaListener(topics = "${spring.application.name}.commands")
+	@KafkaListener(topics = "${spring.application.name}.commands", concurrency = "${commands.concurrency:1}")
 	void listen(ConsumerRecord<String, String> message) {
 		Command<String> command = commandParser.parse(message);
 		replyTopics.validateExists(command.replyTo());

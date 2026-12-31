@@ -13,6 +13,7 @@ The connector of a microservice publishes its outbox in order ([ADR-0091](debezi
 ## Decision
 
 - The shared kernel has the listener of the commands, in its `commands` feature: a microservice declares none. It reads `<microservice>.commands`, once there is a binding.
+- Each environment sets how many threads of an instance process commands, with `commands.concurrency` (`COMMANDS_CONCURRENCY`), 1 by default. It does not change the listeners of events.
 - A message has a key, the headers `id`, `commandType` and `replyTo`, and its payload as JSON.
 - Each version of a command has a `CommandBinding`: a Spring bean with its type, a literal with the version (`commandType()`), the class of its payload (`payloadType()`) and the `CommandProcessor` of the application (`processor()`). Two bindings of the same command stop the application from starting.
 - The payload is a package-private record, `<Command>Payload`, that follows the rules of the consumed events ([ADR-0114](0114-consumed-event-payloads.md)). It implements `CommandPayload<C>`, whose `toCommand()` turns it into the payload of the application.
@@ -26,6 +27,8 @@ The connector of a microservice publishes its outbox in order ([ADR-0091](debezi
 ## Consequences
 
 - A new command is received by adding a package and its processor, without changing any class that exists.
+- Commands of different partitions are processed at the same time, and those with the same key keep their order.
+- The partitions of the topic are the limit: the threads of all the instances above that number stay idle. Each busy thread also uses a connection to the database.
 - An unknown command is never ignored, unlike an unknown event: it was addressed to this microservice.
 - An issuer with a wrong topic for its replies affects only its own commands.
 - The topic of the replies of an issuer must be created before it sends its first command.

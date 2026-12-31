@@ -374,6 +374,7 @@ No microservice sends this command yet: the steps below send it by hand.
 - One transaction: the command is registered in the inbox, its changes are made and its reply is stored in the table `outbox_replies`, or nothing is. Debezium publishes the reply.
 - Rejections are not failures: a command that breaks a business rule is answered with `reserve-stock.rejected.v1`, with a code and a message, and is not retried. It counts as processed, so it is not accepted later if it is delivered again.
 - What cannot be processed (an unreadable message, an unknown command, an invalid value) goes to the dead letter queue `<receiver>.commands.dlq`, without a reply.
+- Parallel processing: each environment sets how many commands an instance processes at the same time, with `COMMANDS_CONCURRENCY`, up to the partitions of the topic. The commands with the same key keep their order.
 - The topic for the reply is checked before the command is processed. The connector would retry a reply to a missing topic forever, holding every event behind it.
 
 ### How to verify
