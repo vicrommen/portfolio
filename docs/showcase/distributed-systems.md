@@ -339,7 +339,7 @@ The events of a partition are processed in order, so one that fails holds the on
    docker compose logs inventory-service --no-log-prefix | grep 'not processed'
    ```
 
-   Expected: `broken-1	{not json`, the message as it was sent, and an `ERROR` line, `Event 4f0c7a52-6d0e-4c53-9d57-2f1f6f5f1f10 of catalog-service.product.events, with key broken-1, ... not processed: sent to inventory-service.catalog-service.product.events.dlq`.
+   Expected: `broken-1	{not json`, the message as it was sent, and an `ERROR` line, `Message 4f0c7a52-6d0e-4c53-9d57-2f1f6f5f1f10 of catalog-service.product.events, with key broken-1, ... not processed: sent to inventory-service.catalog-service.product.events.dlq`.
 
 3. Stop the database of `inventory-service`, rename the product while it is down, and start it again:
 
