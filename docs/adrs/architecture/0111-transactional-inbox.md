@@ -15,8 +15,8 @@ Messages between services are delivered at least once: events reach the broker t
 - A message is identified by its id, given by its producer (for example, the `id` header of an event, [ADR-0092](../infrastructure/messaging/debezium/0092-outbox-message-format.md)), and its type, a constant of the enum `MessageType`. The type is the kind of message (`EVENT` or `COMMAND`), not the type of the event (`product.created.v1`).
 - Registering a message already processed throws a `MessageAlreadyProcessedException`, which rolls back the transaction. The transaction is rolled back even if the caller catches the exception inside it.
 - `MessageAlreadyProcessedException` is not a domain exception ([ADR-0026](0026-domain-exceptions.md)): receiving a message twice breaks no business rule.
-- The use case registers the message, in the transaction it already opens ([ADR-0044](application/0044-transactional-application-services.md)): the id of the message is its first parameter, and registering it is its first statement. Infrastructure never opens the transaction nor uses the inbox.
-- The infrastructure that calls the use case catches the exception, outside the transaction, and treats the message as consumed: it is never retried ([ADR-0113](../infrastructure/messaging/0113-event-processors.md)).
+- The use case of an event registers it, in the transaction it already opens ([ADR-0044](application/0044-transactional-application-services.md)): the id of the event is its first parameter, and registering it is its first statement. A command is registered by `CommandExecutor`, also in the application layer ([ADR-0125](application/0125-command-processing.md)). Infrastructure never opens the transaction nor uses the inbox.
+- The infrastructure that calls the application layer catches the exception, outside the transaction, and treats the message as consumed: it is never retried ([ADR-0113](../infrastructure/messaging/0113-event-processors.md)).
 - The observation of the use cases does not count the exception as an error ([ADR-0099](../infrastructure/observability/opentelemetry/0099-use-case-observations.md)).
 - The inbox never opens a transaction of its own (`@Transactional(propagation = MANDATORY)`): registering a message outside the transaction that processes it fails.
 - A message is registered before its changes are made, so that a repeated one is rejected without doing the work first.
@@ -32,7 +32,7 @@ Messages between services are delivered at least once: events reach the broker t
 - Only the changes of the database are protected: a call to another system made while the message is processed is not undone.
 - A microservice processes each message once, so everything it does with a message happens in the same transaction.
 - The inbox does not order the messages: one that arrives before another it depends on is not detected.
-- Every use case that processes messages repeats the registration, and cannot be called without the id of a message.
+- Every use case that processes events repeats the registration, and cannot be called without the id of an event.
 - The inbox grows with every message, without limit.
 
 ## Examples

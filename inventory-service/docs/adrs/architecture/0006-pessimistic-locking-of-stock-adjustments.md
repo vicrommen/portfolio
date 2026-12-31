@@ -17,7 +17,7 @@ Root ADR-0036 detects concurrent changes with the version of the aggregate, and 
 - The stocks are loaded with their locks in a single query, always sorted by the id of their product, whatever the order of the request. Two adjustments of the same products lock them in the same order, so they never block each other.
 - The query repository of the stocks offers this read as `findByIdsForUpdate`, apart from `findById`, which does not lock. The one of the adjustments offers `findByIdForUpdate`, which locks a stored adjustment first and then its stocks, in the same order. Both require the transaction of their caller, since without one the locks would be released at once.
 - The adjustment and the units of its stocks are stored in the same transaction ([ADR-0005](0005-adjustments-stored-with-the-units-of-their-stocks.md)).
-- The transaction of an adjustment lasts at most 2 seconds, including the wait for the locked stocks, which by default has no limit. A longer one fails and is rolled back. The limit is set in the use case, with `@Transactional(timeout = 2)`, and the API answers it with a `503` (root ADR-0046).
+- The transaction of an adjustment lasts at most 2 seconds, including the wait for the locked stocks, which by default has no limit. A longer one fails and is rolled back. `AdjustStocks` sets the limit with `@Transactional(timeout = 2)`, and the API answers it with a `503` (root ADR-0046). `ReserveStock` runs in the transaction of its command, which has the same limit (root ADR-0125).
 - `Adjustment.adjust` does not receive the version of the stocks that the client read: the client asks for a relative change, which does not depend on the quantity it saw.
 - Only these operations lock the stocks. Reads that do not change them never do.
 - The stock still has a version, like every aggregate. An adjustment increments it, so renaming a stock based on an older version still fails.
@@ -74,6 +74,7 @@ Adjustment.adjust(id, changes, stocks, expectedVersions, clock);   // rejected b
 - [Root ADR-0035: Repositories](../../../../docs/adrs/architecture/0035-repositories.md)
 - [Root ADR-0046: API error responses](../../../../docs/adrs/infrastructure/api/rest/0046-api-error-responses.md)
 - [Root ADR-0044: Transactional application services](../../../../docs/adrs/architecture/application/0044-transactional-application-services.md)
+- [Root ADR-0125: Command processing](../../../../docs/adrs/architecture/application/0125-command-processing.md)
 - [ADR-0001: Stock identified by its product](0001-stock-identified-by-its-product.md)
 - [ADR-0003: Stock units changed by adjustments](0003-stock-units-changed-by-adjustments.md)
 - [ADR-0004: Adjustment ids chosen by the caller](0004-adjustment-ids-chosen-by-the-caller.md)

@@ -10,11 +10,11 @@ An event that a consumer cannot process has to be kept somewhere to be reviewed,
 
 ## Decision
 
-- Each consumer has a dead letter queue for each topic it reads: a topic named `<consumer>.<source topic>.dlq`, where the consumer is its consumer group (for example, `inventory-service.catalog-service.product.events.dlq`). Like any other topic, its name starts with the microservice it belongs to: the one that failed, not the one that published the event.
+- Each consumer has a dead letter queue for each topic it reads: a topic named `<consumer>.<source topic>.dlq`, where the consumer is its consumer group (for example, `inventory-service.catalog-service.product.events.dlq`). Like any other topic, its name starts with the microservice it belongs to: the one that failed, not the one that published the event. A source topic that is already named after the consumer, such as that of its commands, only adds the suffix: `inventory-service.commands.dlq`.
 - The name is built from the topic of the failed message, so a new listener needs no code for it.
-- The consumer declares it in its own `kafka/topics/` folder, as the topics it publishes to ([ADR-0087](0087-topic-declarations.md)), with the partitions of the source topic and a retention of 30 days, longer than that of the source.
-- The message is sent as it was received: its key, its value and its headers, including the `id` of the event and its trace. The failure and the origin (topic, partition, offset) are added in the headers of Spring Kafka (`kafka_dlt-*`).
-- Once the message is in the queue, it is logged at `ERROR` with the id of the event, its key, its origin, the name of the queue and the stack trace. The payload is not logged, since it may carry personal data.
+- The consumer declares it in its own `kafka/topics/` folder, as its other topics ([ADR-0087](0087-topic-declarations.md)), with the partitions of the source topic and a retention of 30 days, longer than that of the source.
+- The message is sent as it was received: its key, its value and its headers, including its `id` and its trace. The failure and the origin (topic, partition, offset) are added in the headers of Spring Kafka (`kafka_dlt-*`).
+- Once the message is in the queue, it is logged at `ERROR` with the id of the message, its key, its origin, the name of the queue and the stack trace. The payload is not logged, since it may carry personal data.
 - If the message cannot be sent to the queue, it is not consumed: it is processed again.
 
 ## Consequences
@@ -26,11 +26,12 @@ An event that a consumer cannot process has to be kept somewhere to be reviewed,
 
 ## Examples
 
-### Good: The queue of a consumer
+### Good: The queues of a consumer
 
 ```text
 inventory-service/kafka/topics/
     inventory-service.catalog-service.product.events.dlq.properties
+    inventory-service.commands.dlq.properties
 ```
 
 ### Bad: A queue shared by every consumer of the topic

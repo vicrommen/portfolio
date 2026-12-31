@@ -82,7 +82,7 @@ Every change of an aggregate publishes its domain event to other services. Writi
 
 ### Overview
 
-The integration events are published to Apache Kafka. The development environment runs a real cluster of three nodes, in KRaft mode (no ZooKeeper), so replication behaves as in a real cluster: every topic is replicated three times, and a write is only acknowledged once two replicas have it. Topics are never created on demand: each microservice declares the topics it publishes to, and its dead letter queues, as files next to its code, and a one-shot service creates them before anything uses them.
+The integration events are published to Apache Kafka. The development environment runs a real cluster of three nodes, in KRaft mode (no ZooKeeper), so replication behaves as in a real cluster: every topic is replicated three times, and a write is only acknowledged once two replicas have it. Topics are never created on demand: each microservice declares its topics, and its dead letter queues, as files next to its code, and a one-shot service creates them before anything uses them.
 
 ### Where it is used
 
@@ -158,7 +158,7 @@ Debezium sends the events of the outbox to Kafka. It reads the write-ahead log o
 
 - Kafka Connect: one worker, in distributed mode, with the Debezium image. It stores its connectors, their positions and their status in compacted topics of its own, so connectors survive restarts, and more workers would share its tasks.
 - Connectors as code: each microservice declares its connectors as JSON files. `kafka-connect-init` registers them with `PUT /connectors/<name>/config`, which creates or updates them, once the microservices are healthy (their migrations create the publications), and fails unless each connector and its task reach `RUNNING`.
-- Capture: the connector reads only the outbox, through the publication `outbox_publication` that the outbox migration creates, with a replication slot of its own. `snapshot.mode=when_needed` publishes the rows already stored on its first start, and reads the table again if its position is ever lost from the log. A heartbeat every 10 seconds confirms its position even when no event is stored, so PostgreSQL can remove old log; it is published to its own declared topic, `__debezium-heartbeat.<microservice>`.
+- Capture: the connector reads only the outbox (and the replies to the [commands](#commands-between-microservices), in `inventory-service`), through the publication `outbox_publication` that the outbox migration creates, with a replication slot of its own. `snapshot.mode=when_needed` publishes the rows already stored on its first start, and reads the table again if its position is ever lost from the log. A heartbeat every 10 seconds confirms its position even when no event is stored, so PostgreSQL can remove old log; it is published to its own declared topic, `__debezium-heartbeat.<microservice>`.
 - Message: the router sends each row to `<microservice>.<aggregate_type>.events`, with `aggregate_id` as key, the payload as plain JSON (without the schema of Kafka Connect, keeping its `null` members) and the headers `id`, `eventType` and `occurredAt`.
 - Least privilege: Debezium connects with its own user, with `REPLICATION` and `SELECT` only, created when the database is created. Its password never reaches the connector configuration, which Kafka Connect stores in plain text: the connector says `${env:ORDER_SERVICE_DB_DEBEZIUM_PASSWORD}`, resolved by the worker, which only resolves the variables of Debezium credentials.
 
@@ -353,6 +353,86 @@ The events of a partition are processed in order, so one that fails holds the on
 
    Expected: `200`, since `catalog-service` does not depend on `inventory-service`, and then `{"productName":"Mountain shoes","quantity":0}`: the event waited for the database. The queue still has only `broken-1`. If the stock still has the old name, wait a little and read it again: the retries can be up to a minute apart. Stop everything with `docker compose down -v`.
 
+## Commands between microservices
+
+### Overview
+
+A command is a message that asks another microservice for a change and expects an answer, which an event does not. `inventory-service` receives `reserve-stock.v1`, to reserve units of several products, all of them or none. Asking for it with a message instead of a request means that the issuer does not wait with a request open, and that the command is not lost if `inventory-service` is down. Whatever happens to it, the changes of a command and its reply are stored together: a reply never tells something that did not happen.
+
+No microservice sends this command yet: the steps below send it by hand.
+
+### Where it is used
+
+- [shared-kernel/src/commands/](../../shared-kernel/src/commands): the `commands` feature of the shared kernel, required by a microservice that receives commands. [CommandExecutor.java](../../shared-kernel/src/commands/java/com/vromero/portfolio/shared_kernel/application/command/CommandExecutor.java) runs each command, and [CommandsListener.java](../../shared-kernel/src/commands/java/com/vromero/portfolio/shared_kernel/infrastructure/messaging/kafka/command/CommandsListener.java) reads them from their topic.
+- [ReserveStockProcessor.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/reserve/ReserveStockProcessor.java) and [ReserveStockBinding.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/messaging/kafka/command/reservestock/v1/ReserveStockBinding.java): what `inventory-service` adds for this command.
+- [inventory-service/debezium/inventory-service-outbox.json](../../inventory-service/debezium/inventory-service-outbox.json): the connector, which publishes the events and the replies.
+- [contracts/inventory-service-order-service.json](../../contracts/inventory-service-order-service.json): the contract of the command.
+
+### How it is used
+
+- Topics: a microservice reads all its commands from `<receiver>.commands`, and the replies to those it sends from `<issuer>.replies`. The command says where to reply in its header `replyTo`.
+- One transaction: the command is registered in the inbox, its changes are made and its reply is stored in the table `outbox_replies`, or nothing is. Debezium publishes the reply.
+- Rejections are not failures: a command that breaks a business rule is answered with `reserve-stock.rejected.v1`, with a code and a message, and is not retried. It counts as processed, so it is not accepted later if it is delivered again.
+- What cannot be processed (an unreadable message, an unknown command, an invalid value) goes to the dead letter queue `<receiver>.commands.dlq`, without a reply.
+- The topic for the reply is checked before the command is processed. The connector would retry a reply to a missing topic forever, holding every event behind it.
+
+### How to verify
+
+1. Run the end-to-end test of the command, with Docker running:
+
+   ```bash
+   cd inventory-service
+   ./gradlew endToEndTest --tests '*ReserveStockEndToEndTest'
+   ```
+
+   Expected: `BUILD SUCCESSFUL`. The report in `build/reports/tests/endToEndTest/index.html` lists, among others, `reservesNoneWhenOneHasNotEnoughUnitsAvailable`, `discardsARejectedCommandReceivedAgainOnceItCouldSucceed` and the reasons why a message goes to the dead letter queue.
+
+2. Start the whole system from the repository root (see [Running locally](../../README.md#running-locally)), wait for the connectors with `docker compose wait kafka-connect-init`, and keep an access token in `TOKEN`, as in steps 1 and 2 of [Security](security.md#how-to-verify). Then create a product with 5 units:
+
+   ```bash
+   PRODUCT=$(curl -s -X POST http://localhost:8082/api/v1/products -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+     -d '{"name": "Running shoes", "description": "Light shoes", "price": {"amount": "49.90", "currency": "EUR"}}' | jq -r .id)
+   sleep 5
+   curl -s -o /dev/null -w '%{http_code}\n' -X POST http://localhost:8081/api/v1/stocks/adjustments -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' -H "Idempotency-Key: $(uuidgen -r)" -d "{\"adjustments\": [{\"productId\": \"$PRODUCT\", \"change\": 5}]}"
+   ```
+
+   Expected: `200`.
+
+3. Define how to send a command, with its id, its units and the topic for its reply, and how to read a topic. Then reserve 2 units, twice with the same id, and 9 units with another one:
+
+   ```bash
+   reserve() {
+     echo "id:$1,commandType:reserve-stock.v1,replyTo:$3|order-1|{\"adjustmentId\": \"$(uuidgen -r)\", \"products\": [{\"productId\": \"$PRODUCT\", \"units\": $2}]}" \
+       | docker compose exec -T kafka-1 /opt/kafka/bin/kafka-console-producer.sh --bootstrap-server kafka-1:9092 \
+           --topic inventory-service.commands --reader-property parse.headers=true --reader-property parse.key=true \
+           --reader-property headers.delimiter='|' --reader-property key.separator='|'
+   }
+   messages() {
+     docker compose exec -T kafka-1 /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka-1:9092 --topic $1 \
+       --from-beginning --timeout-ms 5000 --formatter-property print.key=true --formatter-property print.headers=true 2>/dev/null
+   }
+   COMMAND=$(uuidgen -r)
+   reserve $COMMAND 2 order-service.replies
+   reserve $COMMAND 2 order-service.replies
+   reserve $(uuidgen -r) 9 order-service.replies
+   sleep 5; messages order-service.replies
+   ```
+
+   Expected: two messages with the key `order-1`, although three were sent: `replyType:reserve-stock.succeeded.v1` with `{}`, and `replyType:reserve-stock.rejected.v1` with `{"code":"stock.insufficient","message":"stock of product <PRODUCT> has 3 units, so it cannot be changed by -9"}`.
+
+4. Ask for the reply in a topic that does not exist, and then send a valid command:
+
+   ```bash
+   reserve $(uuidgen -r) 1 unknown-service.replies
+   reserve $(uuidgen -r) 1 order-service.replies
+   sleep 5; messages order-service.replies | grep -c replyType
+   messages inventory-service.commands.dlq | grep -ao 'replyTo:[a-z.-]*'
+   docker compose logs inventory-service --no-log-prefix | grep -m1 'Caused by.*UnprocessableCommandException'
+   ```
+
+   Expected: `3`, since the valid command was answered, then `replyTo:unknown-service.replies`, the only message in the dead letter queue, and `The topic for the reply, unknown-service.replies, does not exist`. Stop everything with `docker compose down -v`.
+
 ## Requests between microservices
 
 ### Overview
@@ -470,3 +550,5 @@ The catalog is the source of truth of the names and prices of the products, so a
 - [ADR-0115: Consumer configuration](../adrs/infrastructure/messaging/kafka/0115-consumer-configuration.md)
 - [ADR-0116: Failed events](../adrs/infrastructure/messaging/kafka/0116-failed-events.md)
 - [ADR-0117: Dead letter queues](../adrs/infrastructure/messaging/kafka/0117-dead-letter-queues.md)
+- [ADR-0125: Command processing](../adrs/architecture/application/0125-command-processing.md)
+- [ADR-0126: Command bindings](../adrs/infrastructure/messaging/0126-command-bindings.md)

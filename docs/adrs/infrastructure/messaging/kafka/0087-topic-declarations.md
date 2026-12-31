@@ -6,14 +6,14 @@ Accepted
 
 ## Context
 
-The Kafka cluster of development does not create topics on demand ([ADR-0085](0085-kafka-cluster-for-development.md)), so every topic must be created explicitly. The topics a microservice publishes to change with its code, and belong to it like its migrations. Their names follow [ADR-0086](0086-topic-naming.md).
+The Kafka cluster of development does not create topics on demand ([ADR-0085](0085-kafka-cluster-for-development.md)), so every topic must be created explicitly. The topics of a microservice change with its code, and belong to it like its migrations. Their names follow [ADR-0086](0086-topic-naming.md).
 
 ## Decision
 
-- Each microservice declares the topics it publishes to, including the dead letter queues of the topics it consumes ([ADR-0117](0117-dead-letter-queues.md)), in `<microservice>/kafka/topics/`, one properties file per topic, named after it (`<topic>.properties`):
+- Each microservice declares the topics named after it ([ADR-0086](0086-topic-naming.md)): those of its events, its commands and its replies, and its dead letter queues ([ADR-0117](0117-dead-letter-queues.md)). They live in `<microservice>/kafka/topics/`, one properties file per topic, named after the topic (`<topic>.properties`):
   - `partitions` and `replication.factor`, required: the shape of the topic.
   - Any other key is a topic configuration (for example, `cleanup.policy` or `retention.ms`).
-  - The topics it only consumes are not declared here: they belong to the microservice that publishes to them.
+  - The topics of other microservices are not declared here, even if it publishes to them or reads them: events are declared by who publishes them, and commands and replies by who reads them.
   - Every value is written, even when it matches the defaults of the cluster.
 - The declarations are sized for the cluster of the development environment ([ADR-0085](0085-kafka-cluster-for-development.md)).
 - `kafka/create-topics.sh` applies them, from the one-shot service `kafka-topics-init` ([ADR-0009](../../docker/0009-root-compose-development-environment.md)), which mounts the folder of each microservice:
@@ -61,6 +61,7 @@ NewTopic orderEvents() {   // the application needs admin rights, and the produc
 
 - [order-service/kafka/topics/order-service.order.events.properties](../../../../../order-service/kafka/topics/order-service.order.events.properties): a topic of events.
 - [inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties](../../../../../inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties): a dead letter queue, declared by its consumer.
+- [order-service/kafka/topics/order-service.replies.properties](../../../../../order-service/kafka/topics/order-service.replies.properties): the replies, declared by the microservice that reads them.
 - [kafka/create-topics.sh](../../../../../kafka/create-topics.sh): the script that applies the declarations.
 - [compose.yaml](../../../../../compose.yaml): the service `kafka-topics-init`, with the folder of each microservice.
 
