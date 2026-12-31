@@ -21,11 +21,14 @@ class CommandsListener {
 	private static final Logger log = LoggerFactory.getLogger(CommandsListener.class);
 
 	private final CommandParser commandParser;
+	private final ReplyTopics replyTopics;
 	private final CommandBindings commandBindings;
 	private final CommandExecutor commandExecutor;
 
-	CommandsListener(CommandParser commandParser, CommandBindings commandBindings, CommandExecutor commandExecutor) {
+	CommandsListener(CommandParser commandParser, ReplyTopics replyTopics, CommandBindings commandBindings,
+			CommandExecutor commandExecutor) {
 		this.commandParser = commandParser;
+		this.replyTopics = replyTopics;
 		this.commandBindings = commandBindings;
 		this.commandExecutor = commandExecutor;
 	}
@@ -33,6 +36,7 @@ class CommandsListener {
 	@KafkaListener(topics = "${spring.application.name}.commands")
 	void listen(ConsumerRecord<String, String> message) {
 		Command<String> command = commandParser.parse(message);
+		replyTopics.validateExists(command.replyTo());
 		execute(command, commandBindings.get(command.type()));
 	}
 

@@ -73,8 +73,17 @@ public final class ReserveStockMessageMother {
 
 	/** A valid message of a command of the given type. */
 	public static ProducerRecord<String, String> withCommandType(String commandType) {
-		ProducerRecord<String, String> message = withoutHeader("commandType");
-		message.headers().add("commandType", bytes(commandType));
+		return withHeader("commandType", commandType);
+	}
+
+	/** A command whose issuer reads its replies in the given topic. */
+	public static ProducerRecord<String, String> withReplyTo(String replyTo) {
+		return withHeader("replyTo", replyTo);
+	}
+
+	private static ProducerRecord<String, String> withHeader(String name, String value) {
+		ProducerRecord<String, String> message = withoutHeader(name);
+		message.headers().add(name, bytes(value));
 		return message;
 	}
 

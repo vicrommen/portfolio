@@ -240,6 +240,12 @@ class ReserveStockEndToEndTest extends AbstractEndToEndTest {
 						"The message has no header commandType"),
 				arguments(named("no topic for the reply", ReserveStockMessageMother.withoutHeader("replyTo")),
 						"The message has no header replyTo"),
+				arguments(named("a topic for the reply that does not exist",
+						ReserveStockMessageMother.withReplyTo("unknown-service.replies")),
+						"The topic for the reply, unknown-service.replies, does not exist"),
+				arguments(named("a topic for the reply with an invalid name",
+						ReserveStockMessageMother.withReplyTo("order service")),
+						"The topic for the reply, order service, does not exist"),
 				arguments(named("an unknown command", ReserveStockMessageMother.withCommandType("count-stock.v1")),
 						"The command count-stock.v1 is not processed by this service"));
 	}

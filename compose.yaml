@@ -142,7 +142,7 @@ services:
       - 'MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=true'
       - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://otel-collector:4318/v1/metrics'
       - 'MANAGEMENT_TRACING_SAMPLING_PROBABILITY=1.0'
-      # The events of the products, published by catalog-service.
+      # The events of the products, published by catalog-service, and the commands of other services.
       - 'SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9092,kafka-3:9092'
     ports:
       - '8081:8080'

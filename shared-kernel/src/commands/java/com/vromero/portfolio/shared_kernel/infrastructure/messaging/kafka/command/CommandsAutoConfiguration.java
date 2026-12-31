@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.kafka.core.KafkaAdminOperations;
 import org.springframework.transaction.PlatformTransactionManager;
 
 import tools.jackson.databind.json.JsonMapper;
@@ -29,9 +30,9 @@ public class CommandsAutoConfiguration {
 
 	@Bean
 	CommandsListener commandsListener(JsonMapper jsonMapper, List<CommandBinding<?, ?>> commandBindings,
-			CommandExecutor commandExecutor) {
-		return new CommandsListener(new CommandParser(jsonMapper), new CommandBindings(commandBindings),
-				commandExecutor);
+			CommandExecutor commandExecutor, KafkaAdminOperations kafkaAdmin) {
+		return new CommandsListener(new CommandParser(jsonMapper), new ReplyTopics(kafkaAdmin),
+				new CommandBindings(commandBindings), commandExecutor);
 	}
 
 }

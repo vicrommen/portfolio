@@ -7,10 +7,13 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Stream;
 
+import org.apache.kafka.clients.admin.TopicDescription;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
+import org.apache.kafka.common.errors.UnknownTopicOrPartitionException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -19,6 +22,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.kafka.KafkaException;
+import org.springframework.kafka.core.KafkaAdmin;
+import org.springframework.kafka.core.KafkaAdminOperations;
 
 import com.vromero.portfolio.shared_kernel.AbstractIntegrationTest;
 import com.vromero.portfolio.shared_kernel.application.command.CommandProcessor;
@@ -29,7 +35,8 @@ import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql
 
 /**
  * The listener with the beans that a microservice gets, called with the messages directly: that it listens to its
- * topic is tested by the end-to-end tests of the microservices.
+ * topic is tested by the end-to-end tests of the microservices, and so is that a real broker tells which topics
+ * exist.
  */
 @Import({ CommandsListenerIntegrationTest.Bindings.class, OutboxReplyReader.class })
 class CommandsListenerIntegrationTest extends AbstractIntegrationTest {
@@ -70,12 +77,39 @@ class CommandsListenerIntegrationTest extends AbstractIntegrationTest {
 
 	}
 
+	/** A cluster whose only topic is {@code sample-service.replies}, which answers as the real one. */
+	static class SampleCluster extends KafkaAdmin {
+
+		SampleCluster() {
+			super(Map.of());
+		}
+
+		@Override
+		public Map<String, TopicDescription> describeTopics(String... topics) {
+			if (!List.of(topics).equals(List.of("sample-service.replies"))) {
+				throw new KafkaException("Failed to obtain topic descriptions", new UnknownTopicOrPartitionException());
+			}
+			return Map.of();
+		}
+
+		/** There is no cluster to create topics in. */
+		@Override
+		public void afterSingletonsInstantiated() {
+		}
+
+	}
+
 	@TestConfiguration
 	static class Bindings {
 
 		@Bean
 		RenameBinding renameBinding() {
 			return new RenameBinding();
+		}
+
+		@Bean
+		KafkaAdminOperations kafkaAdmin() {
+			return new SampleCluster();
 		}
 
 	}
@@ -144,6 +178,8 @@ class CommandsListenerIntegrationTest extends AbstractIntegrationTest {
 				arguments(named("no id", without("id")), "The message has no header id"),
 				arguments(named("no type", without("commandType")), "The message has no header commandType"),
 				arguments(named("no topic for the reply", without("replyTo")), "The message has no header replyTo"),
+				arguments(named("a topic for the reply that does not exist", withReplyTo("unknown-service.replies")),
+						"The topic for the reply, unknown-service.replies, does not exist"),
 				arguments(named("no key", message(null, id.toString(), "rename-sample.v1", payload)),
 						"The command " + id + " has no key"),
 				arguments(named("an id that is not a UUID", message("process-1", "command-1", "rename-sample.v1", payload)),
@@ -169,6 +205,12 @@ class CommandsListenerIntegrationTest extends AbstractIntegrationTest {
 	private static ConsumerRecord<String, String> without(String header) {
 		ConsumerRecord<String, String> message = message(Uuid.generate(), "{\"name\": \"Sample\"}");
 		message.headers().remove(header);
+		return message;
+	}
+
+	private static ConsumerRecord<String, String> withReplyTo(String replyTo) {
+		ConsumerRecord<String, String> message = without("replyTo");
+		message.headers().add("replyTo", replyTo.getBytes(StandardCharsets.UTF_8));
 		return message;
 	}
 
