@@ -121,6 +121,12 @@ testing {
 				implementation libs.assertj.core
 				implementation libs.jackson.databind
 				implementation libs.pact.consumer.junit5
+				// The payloads of the commands implement its CommandPayload
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('commands')
+					}
+				}
 			}
 			targets.configureEach {
 				testTask.configure {

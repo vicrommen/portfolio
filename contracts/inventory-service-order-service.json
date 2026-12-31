@@ -1,0 +1,105 @@
+{
+  "consumer": {
+    "name": "inventory-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.vromero.portfolio.inventory_service.adjustment.infrastructure.messaging.kafka.command.reservestock.v1.ReserveStockPayloadContractTest.readsTheAdjustmentAndTheUnitsOfEachProduct(List)"
+      },
+      "contents": {
+        "content": {
+          "adjustmentId": "3f0b8c56-9d1e-4a27-b6c4-52e7d80f1a93",
+          "products": [
+            {
+              "productId": "70892977-35f2-4769-8a45-0c7dc98ff618",
+              "units": 2
+            }
+          ]
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a reserve-stock.v1 command",
+      "key": "",
+      "matchingRules": {
+        "body": {
+          "$.adjustmentId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.products": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type",
+                "min": 1
+              }
+            ]
+          },
+          "$.products[*].productId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.products[*].units": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "integer"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "replyTo": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[a-z-]+\\.replies"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "commandType": "reserve-stock.v1",
+        "contentType": "application/json",
+        "id": "c2a7e4d1-6b3f-4c58-9e0a-1d8f5b7c3a62",
+        "replyTo": "order-service.replies"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "order-service"
+  }
+}
