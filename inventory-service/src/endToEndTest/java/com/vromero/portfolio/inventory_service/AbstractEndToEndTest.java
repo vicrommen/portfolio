@@ -35,6 +35,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import com.vromero.portfolio.inventory_service.utils.containers.ContainerImages;
 import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxEventReader;
+import com.vromero.portfolio.shared_kernel.infrastructure.persistence.postgresql.OutboxReplyReader;
 import com.vromero.portfolio.shared_kernel.utils.mothers.security.AccessTokenMother;
 import com.vromero.portfolio.shared_kernel.utils.security.JwksServer;
 
@@ -48,16 +49,18 @@ import com.vromero.portfolio.shared_kernel.utils.security.JwksServer;
  * {@link AccessTokenMother}, and {@link JwksServer} serves their public keys to the service, which
  * validates them as in production.
  * <p>
- * The events of other services are another input of the service, like the requests to its API: they are sent
- * with {@link #sendAndAwait} to an embedded Kafka broker, which belongs to the Spring context and so is shared
+ * The events and the commands of other services are another input of the service, like the requests to its API:
+ * they are sent with {@link #sendAndAwait} to an embedded Kafka broker, which belongs to the Spring context and so is shared
  * by every test. Its topics are created with it, never by producing or consuming them.
  * <p>
- * The events published by the use cases are read from the outbox with {@link #outboxEventReader}.
+ * The events published by the use cases are read from the outbox with {@link #outboxEventReader}, and the replies
+ * to the commands with {@link #outboxReplyReader}.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureRestTestClient
-@Import(OutboxEventReader.class)
-@EmbeddedKafka(topics = { AbstractEndToEndTest.PRODUCT_EVENTS, AbstractEndToEndTest.PRODUCT_EVENTS_DLQ },
+@Import({ OutboxEventReader.class, OutboxReplyReader.class })
+@EmbeddedKafka(topics = { AbstractEndToEndTest.PRODUCT_EVENTS, AbstractEndToEndTest.PRODUCT_EVENTS_DLQ,
+		AbstractEndToEndTest.COMMANDS, AbstractEndToEndTest.COMMANDS_DLQ },
 		partitions = AbstractEndToEndTest.PARTITIONS, brokerProperties = "auto.create.topics.enable=false",
 		bootstrapServersProperty = "spring.kafka.bootstrap-servers")
 public abstract class AbstractEndToEndTest {
@@ -76,6 +79,16 @@ public abstract class AbstractEndToEndTest {
 
 	/** Dead letter queue of the events of the products that this service could not process. */
 	protected static final String PRODUCT_EVENTS_DLQ = "inventory-service.catalog-service.product.events.dlq";
+
+	/** Topic of the commands of other services to this one. */
+	protected static final String COMMANDS = "inventory-service.commands";
+
+	/** Dead letter queue of the commands that this service could not process. */
+	protected static final String COMMANDS_DLQ = "inventory-service.commands.dlq";
+
+	/** The dead letter queue of each topic that the service reads. */
+	private static final Map<String, String> DEAD_LETTER_QUEUES = Map.of(PRODUCT_EVENTS, PRODUCT_EVENTS_DLQ,
+			COMMANDS, COMMANDS_DLQ);
 
 	/** Partitions of each topic, as in their declarations (ADR-0087). */
 	protected static final int PARTITIONS = 3;
@@ -120,10 +133,11 @@ public abstract class AbstractEndToEndTest {
 		}
 	}
 
-	/** The messages in the dead letter queue of the products with the event id of the given one. */
+	/** The messages in the dead letter queue of the topic of the given one, with the same id. */
 	protected List<ConsumerRecord<String, String>> deadLettersOf(ProducerRecord<String, String> message) {
+		String deadLetterQueue = DEAD_LETTER_QUEUES.get(message.topic());
 		List<TopicPartition> partitions = IntStream.range(0, PARTITIONS)
-				.mapToObj(partition -> new TopicPartition(PRODUCT_EVENTS_DLQ, partition)).toList();
+				.mapToObj(partition -> new TopicPartition(deadLetterQueue, partition)).toList();
 		List<ConsumerRecord<String, String>> deadLetters = new ArrayList<>();
 		try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(
 				Map.of("bootstrap.servers", kafka.getBrokersAsString()), new StringDeserializer(),
@@ -159,6 +173,10 @@ public abstract class AbstractEndToEndTest {
 	/** Reader of the events stored in the outbox. */
 	@Autowired
 	protected OutboxEventReader outboxEventReader;
+
+	/** Reader of the replies stored in the outbox. */
+	@Autowired
+	protected OutboxReplyReader outboxReplyReader;
 
 	/** Client that sends no access token. */
 	@Autowired

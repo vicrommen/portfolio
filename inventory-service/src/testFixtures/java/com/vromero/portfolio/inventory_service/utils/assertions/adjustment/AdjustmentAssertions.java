@@ -45,7 +45,17 @@ public final class AdjustmentAssertions {
 
 	/** It is stored for the first time, confirmed, with the expected changes, created and updated at that moment. */
 	public static void assertStoredAsApplied(StockChanges changes, Instant moment, Adjustment actual) {
-		assertThat(actual.status()).isEqualTo(AdjustmentStatus.CONFIRMED);
+		assertStoredAsNew(AdjustmentStatus.CONFIRMED, changes, moment, actual);
+	}
+
+	/** It is stored for the first time, pending, with the expected changes, created and updated at that moment. */
+	public static void assertStoredAsReserved(StockChanges changes, Instant moment, Adjustment actual) {
+		assertStoredAsNew(AdjustmentStatus.PENDING, changes, moment, actual);
+	}
+
+	private static void assertStoredAsNew(AdjustmentStatus status, StockChanges changes, Instant moment,
+			Adjustment actual) {
+		assertThat(actual.status()).isEqualTo(status);
 		assertThat(actual.changes()).isEqualTo(changes);
 		assertThat(actual.createdAt().value()).isEqualTo(moment);
 		assertThat(actual.updatedAt().value()).isEqualTo(moment);
