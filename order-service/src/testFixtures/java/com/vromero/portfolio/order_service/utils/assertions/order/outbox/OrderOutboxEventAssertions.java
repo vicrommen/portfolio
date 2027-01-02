@@ -173,6 +173,17 @@ public final class OrderOutboxEventAssertions {
 	}
 
 	/**
+	 * The only event added to the outbox, from the events the order had before to the ones it has now,
+	 * records that it was cancelled ({@link #assertCancelled}).
+	 */
+	public static void assertPublishedAsCancelled(Order expected, List<OutboxEventEntity> before,
+			List<OutboxEventEntity> actual) {
+		List<OutboxEventEntity> added = added(before, actual);
+		assertThat(added).hasSize(1);
+		assertCancelled(expected, added.getFirst());
+	}
+
+	/**
 	 * The event records that the order was cancelled: an {@code order.cancelled.v1} event of the order,
 	 * that happened when it was last updated, and whose payload carries its id and the reason given when
 	 * its cancellation was requested.
