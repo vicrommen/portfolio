@@ -1,6 +1,6 @@
 package com.vromero.portfolio.inventory_service.utils.assertions.adjustment.outbox;
 
-import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.outbox.CommandReplyAssertions.assertReplied;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.CommandReplyAssertions.assertReplied;
 
 import java.util.List;
 import java.util.Map;

@@ -61,7 +61,7 @@ NewTopic orderEvents() {   // the application needs admin rights, and the produc
 
 - [order-service/kafka/topics/order-service.order.events.properties](../../../../../order-service/kafka/topics/order-service.order.events.properties): a topic of events.
 - [inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties](../../../../../inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties): a dead letter queue, declared by its consumer.
-- [order-service/kafka/topics/order-service.replies.properties](../../../../../order-service/kafka/topics/order-service.replies.properties): the replies, declared by the microservice that reads them.
+- [orchestration-service/kafka/topics/orchestration-service.replies.properties](../../../../../orchestration-service/kafka/topics/orchestration-service.replies.properties): the replies, declared by the microservice that reads them.
 - [kafka/create-topics.sh](../../../../../kafka/create-topics.sh): the script that applies the declarations.
 - [compose.yaml](../../../../../compose.yaml): the service `kafka-topics-init`, with the folder of each microservice.
 

@@ -86,8 +86,8 @@ public abstract class AbstractEndToEndTest {
 	/** Dead letter queue of the commands that this service could not process. */
 	protected static final String COMMANDS_DLQ = "inventory-service.commands.dlq";
 
-	/** Topic of the replies to order-service: it must exist for the commands to be processed. */
-	protected static final String REPLIES = "order-service.replies";
+	/** Topic of the replies to orchestration-service: it must exist for the commands to be processed. */
+	protected static final String REPLIES = "orchestration-service.replies";
 
 	/** The dead letter queue of each topic that the service reads. */
 	private static final Map<String, String> DEAD_LETTER_QUEUES = Map.of(PRODUCT_EVENTS, PRODUCT_EVENTS_DLQ,

@@ -316,6 +316,24 @@ public final class OrderAssertions {
 		assertThat(actual).isNotEqualTo(unexpected);
 	}
 
+	/**
+	 * It is the original order, stored as confirmed: updated later and in its next version, and with every other
+	 * part as it was.
+	 */
+	public static void assertStoredAsConfirmed(Order original, Order actual) {
+		assertThat(actual.status()).isEqualTo(OrderStatus.CONFIRMED);
+		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
+		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.customerId()).isEqualTo(original.customerId());
+		assertThat(actual.lines()).isEqualTo(original.lines());
+		assertThat(actual.total()).isEqualTo(original.total());
+		assertThat(actual.shippingAddress()).isEqualTo(original.shippingAddress());
+		assertThat(actual.cancellationReason()).isEqualTo(original.cancellationReason());
+		assertThat(actual.rejectionReason()).isEqualTo(original.rejectionReason());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+	}
+
 	/** The order is stored with its cancellation requested, for the given reason. */
 	public static void assertStoredWithCancellationRequested(CancellationReason expectedReason, Order actual) {
 		assertThat(actual.status()).isEqualTo(OrderStatus.CANCELLATION_REQUESTED);

@@ -73,6 +73,8 @@ services:
       - 'MANAGEMENT_OTLP_METRICS_EXPORT_ENABLED=true'
       - 'MANAGEMENT_OTLP_METRICS_EXPORT_URL=http://otel-collector:4318/v1/metrics'
       - 'MANAGEMENT_TRACING_SAMPLING_PROBABILITY=1.0'
+      # The commands of other services.
+      - 'SPRING_KAFKA_BOOTSTRAP_SERVERS=kafka-1:9092,kafka-2:9092,kafka-3:9092'
     ports:
       - '8080:8080'
     # Healthy once it has started, and so once Flyway has applied its migrations. The image has no curl:
@@ -96,6 +98,9 @@ services:
         condition: service_healthy
       catalog-service:
         condition: service_healthy
+      # The topic of its commands exists before it listens.
+      kafka-topics-init:
+        condition: service_completed_successfully
       # The image has no healthcheck (see otel-collector): its exporters retry until it listens.
       otel-collector:
         condition: service_started
@@ -362,6 +367,8 @@ services:
       - './order-service/kafka/topics:/opt/portfolio/topics/order-service:ro'
       - './inventory-service/kafka/topics:/opt/portfolio/topics/inventory-service:ro'
       - './catalog-service/kafka/topics:/opt/portfolio/topics/catalog-service:ro'
+      # Not a service yet: only the topic where the replies to its commands are published.
+      - './orchestration-service/kafka/topics:/opt/portfolio/topics/orchestration-service:ro'
     depends_on:
       kafka-1:
         condition: service_healthy

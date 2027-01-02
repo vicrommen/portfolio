@@ -4,3 +4,4 @@ com.vromero.portfolio.shared_kernel.infrastructure.security.ApiSecurityAutoConfi
 com.vromero.portfolio.shared_kernel.infrastructure.observability.opentelemetry.OpenTelemetryLoggingAutoConfiguration
 com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer.UseCaseObservationAutoConfiguration
 com.vromero.portfolio.shared_kernel.infrastructure.observability.micrometer.MicrometerMetricsAutoConfiguration
+com.vromero.portfolio.shared_kernel.infrastructure.messaging.kafka.MessageErrorHandlerAutoConfiguration

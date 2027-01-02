@@ -1,0 +1,73 @@
+{
+  "consumer": {
+    "name": "order-service"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "testname": "com.vromero.portfolio.order_service.order.infrastructure.messaging.kafka.command.confirmorder.v1.ConfirmOrderPayloadContractTest.readsTheOrder(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": "3f0b8c56-9d1e-4a27-b6c4-52e7d80f1a93"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a confirm-order.v1 command",
+      "key": "",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "replyTo": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[a-z-]+\\.replies"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "commandType": "confirm-order.v1",
+        "contentType": "application/json",
+        "id": "5e9d2b70-4c8a-4f13-a6d7-90b1e3f2c845",
+        "replyTo": "orchestration-service.replies"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    }
+  ],
+  "metadata": {
+    "pact-jvm": {
+      "version": "4.7.7"
+    },
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "orchestration-service"
+  }
+}

@@ -50,7 +50,7 @@ kafkaTemplate.send(deadLetterQueue, message.value());   // without its id, it ca
 ## Real world examples
 
 - [inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties](../../../../../inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties): the declaration of a queue.
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/EventErrorHandlerConfiguration.java](../../../../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/EventErrorHandlerConfiguration.java): its name, and the log of each message.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/messaging/kafka/MessageErrorHandlerAutoConfiguration.java](../../../../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/messaging/kafka/MessageErrorHandlerAutoConfiguration.java): its name, and the log of each message.
 
 ## Related ADRs
 

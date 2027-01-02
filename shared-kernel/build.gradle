@@ -104,6 +104,9 @@ dependencies {
 			requireFeature('commands')
 		}
 	}
+	// Assertions for the replies to the commands and for the dead letters. Compile only: the microservices that use
+	// them already have Kafka.
+	testFixturesCompileOnly libs.spring.kafka
 
 	architectureFixturesApi libs.archunit.junit5
 
@@ -142,6 +145,8 @@ dependencies {
 	// The metrics of the use cases, stored with Micrometer. Compile only: activated only in the microservices
 	// that have Micrometer.
 	springCompileOnly libs.micrometer.core
+	// The error handler of the Kafka listeners. Compile only: activated only in the microservices that have Kafka.
+	springCompileOnly libs.spring.kafka
 
 	// Registers the package of the outbox entity for JPA.
 	outboxEventsImplementation libs.spring.boot.autoconfigure
@@ -176,6 +181,12 @@ dependencies {
 
 	// The inbox port and the domain exceptions that reject a command.
 	commandsApi project()
+	// The messages that cannot be processed, which its error handler never retries.
+	commandsApi(project()) {
+		capabilities {
+			requireFeature('spring')
+		}
+	}
 	// Each command is registered in the inbox, and its reply carries its trace, as the events do.
 	commandsImplementation(project()) {
 		capabilities {

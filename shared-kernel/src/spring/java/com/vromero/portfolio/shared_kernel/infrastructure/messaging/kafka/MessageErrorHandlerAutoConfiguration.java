@@ -1,4 +1,4 @@
-package com.vromero.portfolio.inventory_service.stock.infrastructure.messaging.kafka.event;
+package com.vromero.portfolio.shared_kernel.infrastructure.messaging.kafka;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -12,8 +12,11 @@ import org.apache.kafka.common.header.Header;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.RecoverableDataAccessException;
 import org.springframework.dao.TransientDataAccessException;
@@ -26,7 +29,6 @@ import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.util.backoff.ExponentialBackOff;
 
 import com.vromero.portfolio.shared_kernel.domain.DomainException;
-import com.vromero.portfolio.shared_kernel.infrastructure.messaging.kafka.command.UnprocessableCommandException;
 
 /**
  * What the listeners do with a message, an event or a command, whose processing fails. Spring Boot applies the
@@ -41,11 +43,15 @@ import com.vromero.portfolio.shared_kernel.infrastructure.messaging.kafka.comman
  * </ul>
  * Each retry waits longer than the last one. The messages behind it in its partition wait for it, and those of
  * the other partitions that the same consumer reads are delayed (ADR-0116).
+ * <p>
+ * Loaded by every microservice that requires the {@code spring} feature of the shared kernel and has Spring Kafka. A
+ * microservice can still declare its own error handler, which takes precedence.
  */
-@Configuration(proxyBeanMethods = false)
-class EventErrorHandlerConfiguration {
+@AutoConfiguration(afterName = "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration")
+@ConditionalOnClass(name = "org.springframework.kafka.core.KafkaTemplate")
+public class MessageErrorHandlerAutoConfiguration {
 
-	private static final Logger log = LoggerFactory.getLogger(EventErrorHandlerConfiguration.class);
+	private static final Logger log = LoggerFactory.getLogger(MessageErrorHandlerAutoConfiguration.class);
 
 	private static final Duration FIRST_RETRY = Duration.ofSeconds(1);
 	private static final Duration LONGEST_WAIT = Duration.ofMinutes(1);
@@ -60,11 +66,16 @@ class EventErrorHandlerConfiguration {
 			CannotCreateTransactionException.class, DataAccessResourceFailureException.class,
 			TransientDataAccessException.class, RecoverableDataAccessException.class);
 
+	/** Header with the id of a message, of an event or a command. */
+	private static final String ID = "id";
+
 	/** Lets Kafka choose the partition by the key, so the messages with the same key stay together. */
 	private static final int BY_KEY = -1;
 
 	@Bean
-	CommonErrorHandler eventErrorHandler(KafkaTemplate<?, ?> kafkaTemplate,
+	@ConditionalOnMissingBean
+	@ConditionalOnBean(KafkaTemplate.class)
+	CommonErrorHandler messageErrorHandler(KafkaTemplate<?, ?> kafkaTemplate,
 			@Value("${spring.kafka.consumer.group-id}") String consumer) {
 		DeadLetterPublishingRecoverer deadLetterQueue = new DeadLetterPublishingRecoverer(kafkaTemplate,
 				(message, exception) -> new TopicPartition(deadLetterQueueOf(message.topic(), consumer), BY_KEY));
@@ -77,8 +88,7 @@ class EventErrorHandlerConfiguration {
 				aFewTimes);
 		errorHandler.setBackOffFunction(
 				(message, exception) -> isTemporary(exception) ? untilProcessed : aFewTimes);
-		errorHandler.addNotRetryableExceptions(UnreadableEventException.class, UnprocessableCommandException.class,
-				DomainException.class);
+		errorHandler.addNotRetryableExceptions(UnprocessableMessageException.class, DomainException.class);
 		return errorHandler;
 	}
 
@@ -99,7 +109,7 @@ class EventErrorHandlerConfiguration {
 
 	/** The id of the message, or {@code null} if it has none, which may be why it failed. */
 	private static String idOf(ConsumerRecord<?, ?> message) {
-		Header id = message.headers().lastHeader(EventParser.ID);
+		Header id = message.headers().lastHeader(ID);
 		return id == null || id.value() == null ? null : new String(id.value(), StandardCharsets.UTF_8);
 	}
 

@@ -2,7 +2,7 @@ package com.vromero.portfolio.inventory_service.stock;
 
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertStoredAsRegistered;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.messaging.kafka.DeadLetterAssertions.assertDeadLetter;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.messaging.kafka.DeadLetterAssertions.assertDeadLetter;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.outbox.StockOutboxEventAssertions.assertPublishedAsRegistered;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.assertj.core.api.Assertions.assertThat;

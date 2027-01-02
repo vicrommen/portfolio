@@ -8,7 +8,7 @@ import org.apache.kafka.clients.producer.ProducerRecord;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Creates the messages of the {@code cancel-stock-reservation.v1} commands, as order-service sends them. The topic,
+ * Creates the messages of the {@code cancel-stock-reservation.v1} commands, as orchestration-service sends them. The topic,
  * the headers and the members are literals: they are the contract between both services.
  * <p>
  * All of them go to the same partition, so they are processed in the order in which they are sent.
@@ -34,7 +34,7 @@ public final class CancelStockReservationMessageMother {
 		message.headers()
 				.add("id", bytes(commandId.toString()))
 				.add("commandType", bytes("cancel-stock-reservation.v1"))
-				.add("replyTo", bytes("order-service.replies"))
+				.add("replyTo", bytes("orchestration-service.replies"))
 				.add("traceparent", bytes("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"));
 		return message;
 	}

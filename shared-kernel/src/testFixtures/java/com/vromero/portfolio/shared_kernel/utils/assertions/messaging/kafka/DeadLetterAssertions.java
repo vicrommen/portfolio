@@ -1,4 +1,4 @@
-package com.vromero.portfolio.inventory_service.utils.assertions.stock.messaging.kafka;
+package com.vromero.portfolio.shared_kernel.utils.assertions.messaging.kafka;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

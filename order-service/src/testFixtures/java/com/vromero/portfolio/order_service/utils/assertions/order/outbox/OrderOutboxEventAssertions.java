@@ -119,6 +119,17 @@ public final class OrderOutboxEventAssertions {
 	}
 
 	/**
+	 * The only event added to the outbox, from the events the order had before to the ones it has now,
+	 * records that it was confirmed ({@link #assertConfirmed}).
+	 */
+	public static void assertPublishedAsConfirmed(Order expected, List<OutboxEventEntity> before,
+			List<OutboxEventEntity> actual) {
+		List<OutboxEventEntity> added = added(before, actual);
+		assertThat(added).hasSize(1);
+		assertConfirmed(expected, added.getFirst());
+	}
+
+	/**
 	 * The event records that the order was confirmed: an {@code order.confirmed.v1} event of the order,
 	 * that happened when it was last updated, and whose payload carries its id.
 	 */

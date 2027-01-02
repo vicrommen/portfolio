@@ -6,7 +6,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.adjustmen
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.outbox.ReserveStockReplyAssertions.assertRepliedAsSucceeded;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertStoredAsReserved;
-import static com.vromero.portfolio.inventory_service.utils.assertions.stock.messaging.kafka.DeadLetterAssertions.assertDeadLetter;
+import static com.vromero.portfolio.shared_kernel.utils.assertions.messaging.kafka.DeadLetterAssertions.assertDeadLetter;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Named.named;

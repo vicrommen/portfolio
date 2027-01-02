@@ -21,11 +21,11 @@ import au.com.dius.pact.core.model.annotations.Pact;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Writes the contract of the {@code cancel-stock-reservation.v1} command with order-service, its issuer and so the
+ * Writes the contract of the {@code cancel-stock-reservation.v1} command with orchestration-service, its issuer and so the
  * provider of the message: the headers and the members that this service reads.
  */
 @ExtendWith(PactConsumerTestExt.class)
-@PactTestFor(providerName = "order-service", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V4)
+@PactTestFor(providerName = "orchestration-service", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V4)
 class CancelStockReservationPayloadContractTest {
 
 	private static final UUID ADJUSTMENT_ID = UUID.fromString("3f0b8c56-9d1e-4a27-b6c4-52e7d80f1a93");
@@ -41,7 +41,7 @@ class CancelStockReservationPayloadContractTest {
 				.withMetadata(headers -> headers
 						.add("commandType", "cancel-stock-reservation.v1")
 						.matchRegex("id", UUID_FORMAT, "a1c47f36-2e5b-4d90-8b1c-6f3e9d7a0b52")
-						.matchRegex("replyTo", REPLIES_TOPIC_FORMAT, "order-service.replies"))
+						.matchRegex("replyTo", REPLIES_TOPIC_FORMAT, "orchestration-service.replies"))
 				.withContent(LambdaDsl.newJsonBody(payload -> payload
 						.uuid("adjustmentId", ADJUSTMENT_ID))
 						.build())

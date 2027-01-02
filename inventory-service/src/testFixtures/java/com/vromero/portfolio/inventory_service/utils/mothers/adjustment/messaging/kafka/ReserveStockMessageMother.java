@@ -12,7 +12,7 @@ import com.vromero.portfolio.inventory_service.stock.domain.ProductId;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Creates the messages of the {@code reserve-stock.v1} commands, as order-service sends them. The topic, the headers
+ * Creates the messages of the {@code reserve-stock.v1} commands, as orchestration-service sends them. The topic, the headers
  * and the members are literals: they are the contract between both services.
  * <p>
  * All of them go to the same partition, so they are processed in the order in which they are sent.
@@ -123,7 +123,7 @@ public final class ReserveStockMessageMother {
 		message.headers()
 				.add("id", bytes(commandId))
 				.add("commandType", bytes("reserve-stock.v1"))
-				.add("replyTo", bytes("order-service.replies"))
+				.add("replyTo", bytes("orchestration-service.replies"))
 				.add("traceparent", bytes("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"));
 		return message;
 	}

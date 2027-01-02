@@ -12,7 +12,7 @@ The name of a topic is what its consumers subscribe to. A name that does not say
 
 - The integration events of an aggregate are published to one topic, named `<microservice>.<aggregate>.events` in lowercase kebab-case (for example, `order-service.order.events`).
 - The aggregate is the aggregate type of the outbox ([ADR-0082](../0082-integration-event-types.md)); the type of each event travels in a header, not in the name of the topic ([ADR-0092](../debezium/0092-outbox-message-format.md)).
-- The commands sent to a microservice share one topic, `<receiver>.commands` (for example, `inventory-service.commands`), and the replies to those it sends share another one, `<issuer>.replies` (for example, `order-service.replies`). Both are named after the microservice that reads them.
+- The commands sent to a microservice share one topic, `<receiver>.commands` (for example, `inventory-service.commands`), and the replies to those it sends share another one, `<issuer>.replies` (for example, `orchestration-service.replies`). Both are named after the microservice that reads them.
 - The dead letter queue of a topic of events is named `<consumer>.<source topic>.dlq`, and that of the commands `<receiver>.commands.dlq`, so its name also starts with the microservice it belongs to, the one that could not process the message ([ADR-0117](0117-dead-letter-queues.md)).
 - Topics that belong to a tool keep the name the tool gives them, which tells them apart from the topics of events: the heartbeats of Debezium (`__debezium-heartbeat.<microservice>`, [ADR-0091](../debezium/0091-outbox-capture.md)) and the internal topics of Kafka Connect (`kafka-connect.<configs|offsets|status>`, [ADR-0088](0088-kafka-connect-cluster.md)).
 

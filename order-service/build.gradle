@@ -32,6 +32,13 @@ dependencies {
 			requireFeature('outbox-events')
 		}
 	}
+	// Commands of other services, with their inbox and the outbox of their replies. The migrations of both are added to
+	// the Flyway locations too
+	implementation(libs.shared.kernel) {
+		capabilities {
+			requireFeature('commands')
+		}
+	}
 	// The security context and the trace, kept in the threads of Resilience4j (ADR-0124)
 	implementation(libs.shared.kernel) {
 		capabilities {
@@ -41,6 +48,8 @@ dependencies {
 	implementation libs.spring.boot.starter.actuator
 	implementation libs.spring.boot.starter.data.jpa
 	implementation libs.spring.boot.starter.flyway
+	// Listener of the commands of other services
+	implementation libs.spring.boot.starter.kafka
 	// Traces, metrics and logs exported through OTLP to the OpenTelemetry Collector. The appender sends
 	// the logs of Logback to OpenTelemetry, installed by the spring feature of the shared kernel.
 	implementation libs.spring.boot.starter.opentelemetry
@@ -87,6 +96,14 @@ dependencies {
 	// The events of the outbox are Spring Data entities (Persistable). Compile only: the suites that use
 	// them already have Spring Data JPA.
 	testFixturesCompileOnly libs.spring.data.commons
+	// Replies to the commands, stored in their outbox. Compile only: the suites that use them already have them.
+	testFixturesCompileOnly(libs.shared.kernel) {
+		capabilities {
+			requireFeature('commands')
+		}
+	}
+	// Messages received from other services. Compile only: the suites that use them already have Kafka.
+	testFixturesCompileOnly libs.kafka.clients
 	// Other microservices, mocked over HTTP (ADR-0123). In the API: the tests check the requests received
 	testFixturesApi libs.wiremock.standalone
 }
@@ -103,8 +120,8 @@ testing {
 			}
 		}
 
-		// Contract tests: src/contractTest, `./gradlew contractTest`. The answers of other services that this
-		// one reads, written as contracts that their providers verify (Pact). No Spring context, no containers.
+		// Contract tests: src/contractTest, `./gradlew contractTest`. The commands this service receives and
+		// the answers of other services that it reads, written as contracts that their providers verify (Pact). No Spring context, no containers.
 		contractTest(JvmTestSuite) {
 			useJUnitJupiter()
 			dependencies {
@@ -112,13 +129,19 @@ testing {
 				implementation libs.assertj.core
 				implementation libs.jackson.databind
 				implementation libs.pact.consumer.junit5
+				// The payloads of the commands implement its CommandPayload
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('commands')
+					}
+				}
 			}
 			targets.configureEach {
 				testTask.configure {
 					shouldRunAfter(test)
 					// Pact sends anonymous usage statistics otherwise
 					systemProperty 'pact_do_not_track', 'true'
-					// Generated from scratch: Pact merges into an existing file, which would keep the answers no longer read
+					// Generated from scratch: Pact merges into an existing file, which would keep the messages no longer read
 					def generated = layout.buildDirectory.dir('pacts').get().asFile
 					systemProperty 'pact.rootDir', generated.path
 					outputs.dir(generated)
@@ -176,6 +199,14 @@ testing {
 						requireFeature('spring')
 					}
 				}
+				// The replies to the commands, stored in their outbox
+				implementation(libs.shared.kernel) {
+					capabilities {
+						requireFeature('commands')
+					}
+				}
+				// The embedded Kafka broker, and the messages sent as other services do (KafkaTemplate)
+				implementation libs.spring.boot.starter.kafka.test
 				// The circuit breakers, which each test starts closed
 				implementation libs.resilience4j.circuitbreaker
 				// The metrics recorded by the use cases (MeterRegistry)

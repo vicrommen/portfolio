@@ -300,7 +300,7 @@ The events of a partition are processed in order, so one that fails holds the on
 
 ### Where it is used
 
-- [inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/EventErrorHandlerConfiguration.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/stock/infrastructure/messaging/kafka/event/EventErrorHandlerConfiguration.java): the rules, applied to every listener of the service.
+- [shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/messaging/kafka/MessageErrorHandlerAutoConfiguration.java](../../shared-kernel/src/spring/java/com/vromero/portfolio/shared_kernel/infrastructure/messaging/kafka/MessageErrorHandlerAutoConfiguration.java): the rules, applied to every listener of every microservice.
 - [inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties](../../inventory-service/kafka/topics/inventory-service.catalog-service.product.events.dlq.properties): the declaration of the queue.
 - [inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/RegisterStockOnProductCreatedEndToEndTest.java](../../inventory-service/src/endToEndTest/java/com/vromero/portfolio/inventory_service/stock/RegisterStockOnProductCreatedEndToEndTest.java): the events that end in the queue, with their reasons.
 
@@ -366,7 +366,7 @@ No microservice sends this command yet: the steps below send it by hand.
 - [shared-kernel/src/commands/](../../shared-kernel/src/commands): the `commands` feature of the shared kernel, required by a microservice that receives commands. [CommandExecutor.java](../../shared-kernel/src/commands/java/com/vromero/portfolio/shared_kernel/application/command/CommandExecutor.java) runs each command, and [CommandsListener.java](../../shared-kernel/src/commands/java/com/vromero/portfolio/shared_kernel/infrastructure/messaging/kafka/command/CommandsListener.java) reads them from their topic.
 - [ReserveStockProcessor.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/application/reserve/ReserveStockProcessor.java) and [ReserveStockBinding.java](../../inventory-service/src/main/java/com/vromero/portfolio/inventory_service/adjustment/infrastructure/messaging/kafka/command/reservestock/v1/ReserveStockBinding.java): what `inventory-service` adds for this command.
 - [inventory-service/debezium/inventory-service-outbox.json](../../inventory-service/debezium/inventory-service-outbox.json): the connector, which publishes the events and the replies.
-- [contracts/inventory-service-order-service.json](../../contracts/inventory-service-order-service.json): the contract of the command.
+- [contracts/inventory-service-orchestration-service.json](../../contracts/inventory-service-orchestration-service.json): the contract of the command.
 
 ### How it is used
 
@@ -414,10 +414,10 @@ No microservice sends this command yet: the steps below send it by hand.
        --from-beginning --timeout-ms 5000 --formatter-property print.key=true --formatter-property print.headers=true 2>/dev/null
    }
    COMMAND=$(uuidgen -r)
-   reserve $COMMAND 2 order-service.replies
-   reserve $COMMAND 2 order-service.replies
-   reserve $(uuidgen -r) 9 order-service.replies
-   sleep 5; messages order-service.replies
+   reserve $COMMAND 2 orchestration-service.replies
+   reserve $COMMAND 2 orchestration-service.replies
+   reserve $(uuidgen -r) 9 orchestration-service.replies
+   sleep 5; messages orchestration-service.replies
    ```
 
    Expected: two messages with the key `order-1`, although three were sent: `replyType:reserve-stock.succeeded.v1` with `{}`, and `replyType:reserve-stock.rejected.v1` with `{"code":"stock.insufficient","message":"stock of product <PRODUCT> has 3 units, so it cannot be changed by -9"}`.
@@ -426,8 +426,8 @@ No microservice sends this command yet: the steps below send it by hand.
 
    ```bash
    reserve $(uuidgen -r) 1 unknown-service.replies
-   reserve $(uuidgen -r) 1 order-service.replies
-   sleep 5; messages order-service.replies | grep -c replyType
+   reserve $(uuidgen -r) 1 orchestration-service.replies
+   sleep 5; messages orchestration-service.replies | grep -c replyType
    messages inventory-service.commands.dlq | grep -ao 'replyTo:[a-z.-]*'
    docker compose logs inventory-service --no-log-prefix | grep -m1 'Caused by.*UnprocessableCommandException'
    ```

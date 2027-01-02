@@ -42,7 +42,7 @@ value:   {"orderId":"70892977-...","shippingAddress":{"line1":"Gran Via 2","line
 ### Good: The message of a reply
 
 ```text
-topic:   order-service.replies
+topic:   orchestration-service.replies
 key:     order-1
 headers: id=3e019ccb-..., replyType=reserve-stock.rejected.v1, commandId=26792317-..., occurredAt=2026-12-31T10:59:04.128737Z,
          traceparent=00-4bf92f3577b34da6a3ce929d0e0e4736-7bf5b303c3741779-01, tracestate=null

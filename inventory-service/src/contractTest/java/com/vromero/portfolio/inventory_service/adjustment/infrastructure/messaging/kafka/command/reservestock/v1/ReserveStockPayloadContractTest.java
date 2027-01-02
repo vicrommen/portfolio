@@ -23,11 +23,11 @@ import au.com.dius.pact.core.model.annotations.Pact;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Writes the contract of the {@code reserve-stock.v1} command with order-service, its issuer and so the provider of
+ * Writes the contract of the {@code reserve-stock.v1} command with orchestration-service, its issuer and so the provider of
  * the message: the headers and the members that this service reads.
  */
 @ExtendWith(PactConsumerTestExt.class)
-@PactTestFor(providerName = "order-service", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V4)
+@PactTestFor(providerName = "orchestration-service", providerType = ProviderType.ASYNCH, pactVersion = PactSpecVersion.V4)
 class ReserveStockPayloadContractTest {
 
 	private static final UUID ADJUSTMENT_ID = UUID.fromString("3f0b8c56-9d1e-4a27-b6c4-52e7d80f1a93");
@@ -44,7 +44,7 @@ class ReserveStockPayloadContractTest {
 				.withMetadata(headers -> headers
 						.add("commandType", "reserve-stock.v1")
 						.matchRegex("id", UUID_FORMAT, "c2a7e4d1-6b3f-4c58-9e0a-1d8f5b7c3a62")
-						.matchRegex("replyTo", REPLIES_TOPIC_FORMAT, "order-service.replies"))
+						.matchRegex("replyTo", REPLIES_TOPIC_FORMAT, "orchestration-service.replies"))
 				.withContent(LambdaDsl.newJsonBody(payload -> payload
 						.uuid("adjustmentId", ADJUSTMENT_ID)
 						.minArrayLike("products", 1, product -> product
