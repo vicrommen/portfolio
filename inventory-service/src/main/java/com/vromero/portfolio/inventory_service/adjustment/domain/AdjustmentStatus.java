@@ -11,7 +11,7 @@ public enum AdjustmentStatus {
 	/** Its units entered or left the stocks. */
 	CONFIRMED,
 
-	/** It was pending and will not happen: its units are no longer reserved. */
+	/** It was undone: its units are no longer reserved, or its changes to the stocks were reverted. */
 	CANCELLED
 
 }

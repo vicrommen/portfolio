@@ -177,15 +177,39 @@ class AdjustedStockTest {
 	}
 
 	@Test
-	void cancelMakesTheReservedUnitsAvailableAgain() {
+	void releaseMakesTheReservedUnitsAvailableAgain() {
 		// Given a stock of 10 units, 3 of them reserved
 		AdjustedStock stock = AdjustedStockMother.withUnits(10, 3);
 
-		// When 2 of the reserved units are cancelled
-		AdjustedStock updated = stock.cancel(QuantityChangeMother.exitOf(2));
+		// When 2 of the reserved units are released
+		AdjustedStock updated = stock.release(QuantityChangeMother.exitOf(2));
 
 		// Then they are still in stock, and no longer reserved
 		assertUnits(stock, 10, 1, updated);
+	}
+
+	@Test
+	void revertReturnsToTheStockTheUnitsThatLeft() {
+		// Given a stock of 10 units, 3 of them reserved
+		AdjustedStock stock = AdjustedStockMother.withUnits(10, 3);
+
+		// When the exit of 2 units is reverted
+		AdjustedStock updated = stock.revert(QuantityChangeMother.exitOf(2));
+
+		// Then they are in stock again, and the reserved ones are the same
+		assertUnits(stock, 12, 3, updated);
+	}
+
+	@Test
+	void revertTakesFromTheStockTheUnitsThatEntered() {
+		// Given a stock of 10 units, 3 of them reserved
+		AdjustedStock stock = AdjustedStockMother.withUnits(10, 3);
+
+		// When the entry of 2 units is reverted
+		AdjustedStock updated = stock.revert(QuantityChangeMother.entryOf(2));
+
+		// Then they are no longer in stock, and the reserved ones are the same
+		assertUnits(stock, 8, 3, updated);
 	}
 
 }

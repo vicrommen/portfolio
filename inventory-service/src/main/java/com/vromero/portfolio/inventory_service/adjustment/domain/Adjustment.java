@@ -6,7 +6,6 @@ import java.time.Clock;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.BiFunction;
-import java.util.function.Function;
 
 import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 import com.vromero.portfolio.inventory_service.adjustment.domain.event.AdjustmentApplied;
@@ -111,17 +110,34 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 	 * @throws AdjustmentStatusNotAllowedException if the adjustment is cancelled
 	 */
 	public Result<Adjustment, AdjustmentEvent> confirm(Clock clock) {
-		return leavePendingTo(AdjustmentStatus.CONFIRMED, AdjustedStock::confirm, AdjustmentConfirmed::of, clock);
+		Objects.requireNonNull(clock, "clock must not be null");
+		if (status == AdjustmentStatus.CONFIRMED) {
+			return Result.unchanged(this);
+		}
+		if (status != AdjustmentStatus.PENDING) {
+			throw new AdjustmentStatusNotAllowedException(status, AdjustmentStatus.PENDING);
+		}
+		Adjustment confirmed = changeTo(AdjustmentStatus.CONFIRMED, AdjustedStock::confirm, clock);
+		return Result.changed(confirmed, AdjustmentConfirmed.of(confirmed));
 	}
 
 	/**
-	 * Makes the reserved units available again, and updates the adjustment at the current moment of the clock.
-	 * Emits {@link AdjustmentCancelled}. Changes nothing if it is already cancelled.
+	 * Undoes the adjustment, and updates it at the current moment of the clock. If it is pending, its units are
+	 * no longer reserved. If it is confirmed, its changes are reverted: the units that left are in stock again, and
+	 * the reserved ones stay the same. Emits {@link AdjustmentCancelled}. Changes nothing if it is already cancelled.
 	 *
-	 * @throws AdjustmentStatusNotAllowedException if the adjustment is confirmed
+	 * @throws InsufficientStockException if it is confirmed, and more units of a product entered than the available
+	 * ones
+	 * @throws StockQuantityLimitExceededException if it is confirmed, and more units of a product left than its
+	 * stock can hold again
 	 */
 	public Result<Adjustment, AdjustmentEvent> cancel(Clock clock) {
-		return leavePendingTo(AdjustmentStatus.CANCELLED, AdjustedStock::cancel, AdjustmentCancelled::of, clock);
+		Objects.requireNonNull(clock, "clock must not be null");
+		return switch (status) {
+			case PENDING -> cancelWith(AdjustedStock::release, clock);
+			case CONFIRMED -> cancelWith(AdjustedStock::revert, clock);
+			case CANCELLED -> Result.unchanged(this);
+		};
 	}
 
 	/**
@@ -144,21 +160,17 @@ public record Adjustment(AdjustmentId id, AdjustmentStatus status, StockChanges 
 		return unapplied.with(adjustment -> adjustment.stocks(unapplied.changeStocks(operation)));
 	}
 
-	/** Changes nothing if the adjustment already has the new status, so the operation can be repeated (ADR-0031). */
-	private Result<Adjustment, AdjustmentEvent> leavePendingTo(AdjustmentStatus newStatus,
-			BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation,
-			Function<Adjustment, AdjustmentEvent> event, Clock clock) {
-		Objects.requireNonNull(clock, "clock must not be null");
-		if (status == newStatus) {
-			return Result.unchanged(this);
-		}
-		if (status != AdjustmentStatus.PENDING) {
-			throw new AdjustmentStatusNotAllowedException(status, AdjustmentStatus.PENDING);
-		}
-		Adjustment updated = with(adjustment -> adjustment.status(newStatus)
+	private Result<Adjustment, AdjustmentEvent> cancelWith(
+			BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation, Clock clock) {
+		Adjustment cancelled = changeTo(AdjustmentStatus.CANCELLED, operation, clock);
+		return Result.changed(cancelled, AdjustmentCancelled.of(cancelled));
+	}
+
+	private Adjustment changeTo(AdjustmentStatus newStatus,
+			BiFunction<AdjustedStock, QuantityChange, AdjustedStock> operation, Clock clock) {
+		return with(adjustment -> adjustment.status(newStatus)
 				.stocks(changeStocks(operation))
 				.updatedAt(UpdatedAt.now(clock)));
-		return Result.changed(updated, event.apply(updated));
 	}
 
 	/** The stocks after applying the operation to each one, with the change of its product. */

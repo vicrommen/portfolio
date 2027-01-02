@@ -6,6 +6,7 @@ import static com.vromero.portfolio.inventory_service.utils.assertions.adjustmen
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.outbox.CancelStockReservationReplyAssertions.assertRepliedAsRejected;
 import static com.vromero.portfolio.inventory_service.utils.assertions.adjustment.outbox.CancelStockReservationReplyAssertions.assertRepliedAsSucceeded;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertSameState;
+import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertStoredAsAdjusted;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.StockAssertions.assertStoredAsCancelled;
 import static com.vromero.portfolio.inventory_service.utils.assertions.stock.messaging.kafka.DeadLetterAssertions.assertDeadLetter;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.outbox.OutboxEventAssertions.assertNothingPublished;
@@ -34,6 +35,7 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockCha
 import com.vromero.portfolio.inventory_service.stock.domain.Stock;
 import com.vromero.portfolio.inventory_service.stock.domain.StockQueryRepository;
 import com.vromero.portfolio.inventory_service.stock.domain.StockRepository;
+import com.vromero.portfolio.inventory_service.stock.domain.quantity.Quantity;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.AdjustmentIdMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.StockChangesMother;
 import com.vromero.portfolio.inventory_service.utils.mothers.adjustment.messaging.kafka.CancelStockReservationMessageMother;
@@ -45,8 +47,8 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.InstantMother;
  * Use case: another service makes the units that it reserved available again with a command,
  * {@code cancel-stock-reservation.v1} (ADR-0051). Its request is the message, sent as its issuer does.
  * <p>
- * Every behaviour that can be observed: the units available again, with the adjustment, its event and the
- * reply, the commands that change nothing, those that are rejected, and those that cannot be processed, sent to the
+ * Every behaviour that can be observed: the units available again, whether they were reserved or had already
+ * left, with the adjustment, its event and the reply, the commands that change nothing, those that are rejected, and those that cannot be processed, sent to the
  * dead letter queue without a reply. The messages without a header or that cannot be read are tested in
  * {@link ReserveStockEndToEndTest}, since they are the same for every command (ADR-0118).
  */
@@ -136,11 +138,15 @@ class CancelStockReservationEndToEndTest extends AbstractEndToEndTest {
 	}
 
 	@Test
-	void rejectsAConfirmedReservation() {
-		// Given a confirmed reservation
-		Stock stock = storedStock(5, 0);
-		Adjustment confirmed = storedAsConfirmed(storedReservation(StockChangesMother.of(stock, -2)));
-		Stock left = stored(stock);
+	void returnsTheUnitsOfAConfirmedReservationToTheStocksAndRepliesThatItSucceeded() {
+		// Given a confirmed reservation of some units of a stock, which has another one reserved, and of every unit
+		// of another
+		Stock first = storedStock(5, 1);
+		Stock second = storedStock(3, 0);
+		Adjustment confirmed = storedAsConfirmed(
+				storedReservation(StockChangesMother.of(first, -3, second, -3)));
+		Stock leftFirst = stored(first);
+		Stock leftSecond = stored(second);
 		UUID commandId = UUID.randomUUID();
 
 		// When a command cancels it
@@ -148,13 +154,44 @@ class CancelStockReservationEndToEndTest extends AbstractEndToEndTest {
 				confirmed.id().value());
 		sendAndAwait(command);
 
-		// Then its issuer is told that it was rejected, and it is not a failure
-		assertRepliedAsRejected(command, "adjustment.status-not-allowed",
-				"adjustment must be in status PENDING, but was CONFIRMED", outboxReplyReader.findByCommandId(commandId));
-		assertThat(deadLettersOf(command)).isEmpty();
+		// Then its units are in the stocks again, and the one that it did not reserve is still reserved
+		assertStoredAsAdjusted(leftFirst, 5, stored(first));
+		assertStoredAsAdjusted(leftSecond, 3, stored(second));
 
-		// And nothing changes
-		assertUnchanged(confirmed, left, List.of());
+		// And the adjustment is stored as cancelled, and published
+		Adjustment cancelled = stored(confirmed);
+		assertStoredAsCancelled(confirmed, cancelled);
+		assertPublishedAsCancelled(cancelled, Map.of(first.id(), -3, second.id(), -3), published(confirmed));
+
+		// And its issuer is told that it succeeded
+		assertRepliedAsSucceeded(command, outboxReplyReader.findByCommandId(commandId));
+	}
+
+	@Test
+	void rejectsAConfirmedEntryWhoseUnitsAreNoLongerAvailable() {
+		// Given an adjustment of 4 units that entered a stock, which has only 1 available since then
+		Stock stock = storedStock(0, 0);
+		Adjustment entry = storedAdjustment(StockChangesMother.of(stock, 4));
+		storedAdjustment(StockChangesMother.of(stock, -3));
+
+		// When a command cancels it
+		// Then it is rejected, and nothing changes
+		assertRejectedWithoutChanges(entry, stock, "stock.insufficient",
+				"stock of product " + stock.id() + " has 1 units, so it cannot be changed by -4");
+	}
+
+	@Test
+	void rejectsAConfirmedReservationWhoseUnitsNoLongerFitInTheStock() {
+		// Given a confirmed reservation of 2 units, of a stock that was filled since then
+		Stock stock = storedStock(2, 0);
+		Adjustment confirmed = storedAsConfirmed(storedReservation(StockChangesMother.of(stock, -2)));
+		storedAdjustment(StockChangesMother.of(stock, Quantity.MAXIMUM));
+
+		// When a command cancels it
+		// Then it is rejected, and nothing changes
+		assertRejectedWithoutChanges(confirmed, stock, "stock.quantity-limit-exceeded",
+				"stock of product " + stock.id() + " has 2147483647 units, so it cannot be changed by 2: "
+						+ "the maximum is 2147483647");
 	}
 
 	@Test
@@ -211,6 +248,13 @@ class CancelStockReservationEndToEndTest extends AbstractEndToEndTest {
 				.value()));
 	}
 
+	/** Stores a new confirmed adjustment that makes those changes in their stocks. */
+	private Adjustment storedAdjustment(StockChanges changes) {
+		return transaction.execute(status -> adjustmentRepository.save(Adjustment.adjust(AdjustmentIdMother.random(),
+				changes, stockQueryRepository.findByIdsForUpdate(changes.productIds()), InstantMother.fixedClock())
+				.value()));
+	}
+
 	private Adjustment storedAsCancelled(Adjustment reservation) {
 		return transaction.execute(status -> adjustmentRepository
 				.save(locked(reservation).cancel(InstantMother.fixedClock()).value()));
@@ -235,6 +279,22 @@ class CancelStockReservationEndToEndTest extends AbstractEndToEndTest {
 
 	private List<OutboxEventEntity> published(Adjustment adjustment) {
 		return outboxEventReader.findByAggregateId(adjustment.id().value());
+	}
+
+	/** A command that cancels the adjustment is answered with the rejection, is not a failure and changes nothing. */
+	private void assertRejectedWithoutChanges(Adjustment adjustment, Stock stock, String expectedCode,
+			String expectedMessage) {
+		Adjustment storedAdjustment = stored(adjustment);
+		Stock storedStock = stored(stock);
+		UUID commandId = UUID.randomUUID();
+		ProducerRecord<String, String> command = CancelStockReservationMessageMother.of(commandId,
+				adjustment.id().value());
+
+		sendAndAwait(command);
+
+		assertRepliedAsRejected(command, expectedCode, expectedMessage, outboxReplyReader.findByCommandId(commandId));
+		assertThat(deadLettersOf(command)).isEmpty();
+		assertUnchanged(storedAdjustment, storedStock, List.of());
 	}
 
 	/** The adjustment and its stock are as they were, and no other event of the adjustment was published. */

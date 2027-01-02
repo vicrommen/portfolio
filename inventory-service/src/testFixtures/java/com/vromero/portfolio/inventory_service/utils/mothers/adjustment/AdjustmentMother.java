@@ -24,7 +24,12 @@ public final class AdjustmentMother {
 
 	/** A confirmed adjustment of a product. */
 	public static Adjustment random() {
-		return withStatus(pendingExitOf(2, AdjustedStockMother.withUnits(10, 3)), AdjustmentStatus.CONFIRMED);
+		return confirmedExitOf(2, AdjustedStockMother.withUnits(10, 3));
+	}
+
+	/** A stored confirmed adjustment, created in the past, of units that already left the stock. */
+	public static Adjustment confirmedExitOf(int units, AdjustedStock stock) {
+		return withStatus(pendingExitOf(units, stock), AdjustmentStatus.CONFIRMED);
 	}
 
 	/** A stored pending adjustment, created in the past, of units that leave the stock, already reserved there. */

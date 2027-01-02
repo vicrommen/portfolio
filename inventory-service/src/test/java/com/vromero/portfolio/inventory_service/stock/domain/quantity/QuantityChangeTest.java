@@ -23,6 +23,16 @@ class QuantityChangeTest {
 		assertHasValue(value, change);
 	}
 
+	@ParameterizedTest
+	@ValueSource(ints = { 2, -2 })
+	void isReversedToTheSameUnitsInTheOtherDirection(int value) {
+		// When a QuantityChange is reversed
+		QuantityChange reversed = QuantityChange.of(value).reversed();
+
+		// Then it has the same units in the other direction
+		assertHasValue(-value, reversed);
+	}
+
 	@Test
 	void isEqualWhenValuesAreEqual() {
 		// Given an existing QuantityChange

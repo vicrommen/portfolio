@@ -8,8 +8,9 @@ import com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentId;
 import com.vromero.portfolio.inventory_service.adjustment.domain.change.StockChanges;
 
 /**
- * An adjustment whose units were reserved was cancelled, so they are available again in the stocks of all its
- * products. It carries the change of each product, which was not made.
+ * An adjustment was cancelled, so its units are available again in the stocks of all its products, whether they
+ * were only reserved or had already left. It carries the change of each product, which was not made or was
+ * reverted.
  */
 public record AdjustmentCancelled(AdjustmentId adjustmentId, StockChanges changes, Instant occurredAt)
 		implements AdjustmentEvent {

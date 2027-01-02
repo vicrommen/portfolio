@@ -21,7 +21,8 @@ import com.vromero.portfolio.shared_kernel.domain.aggregate.EventPublisher;
 import com.vromero.portfolio.shared_kernel.domain.aggregate.Result;
 
 /**
- * Use case: the units reserved by an adjustment are available again in their stocks, those of all its products.
+ * Use case: the units reserved by an adjustment are available again in their stocks, those of all its products,
+ * also if the reservation was already confirmed and they had left.
  * <p>
  * Loads the adjustment and its stocks locked, so that simultaneous operations on any of them wait for each other
  * (inventory ADR-0006). Only if the adjustment changed, stores it, which stores the units of its stocks too, and
@@ -55,8 +56,10 @@ public class CancelStockReservation {
 	 * it was already cancelled
 	 * @throws com.vromero.portfolio.shared_kernel.domain.InvalidValueException if the id is missing or invalid
 	 * @throws AdjustmentNotFoundException if the adjustment does not exist
-	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.AdjustmentStatusNotAllowedException if the
-	 * adjustment is confirmed
+	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.InsufficientStockException if the adjustment
+	 * is confirmed, and more units of a product entered than the available ones
+	 * @throws com.vromero.portfolio.inventory_service.adjustment.domain.StockQuantityLimitExceededException if the
+	 * adjustment is confirmed, and more units of a product left than its stock can hold again
 	 */
 	@Transactional
 	public Adjustment cancel(UUID adjustmentId) {

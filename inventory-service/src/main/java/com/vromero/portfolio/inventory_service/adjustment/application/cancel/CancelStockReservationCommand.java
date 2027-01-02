@@ -5,7 +5,7 @@ import java.util.UUID;
 /**
  * What another service asks for to cancel a reservation of stock, so that its units are available again.
  *
- * @param adjustmentId the id of the pending adjustment, the one that the issuer chose to reserve the stock
+ * @param adjustmentId the id of the adjustment, pending or confirmed, the one that the issuer chose to reserve the stock
  */
 public record CancelStockReservationCommand(UUID adjustmentId) {
 }

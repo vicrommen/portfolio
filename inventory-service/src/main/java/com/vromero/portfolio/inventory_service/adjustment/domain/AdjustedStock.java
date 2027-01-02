@@ -84,8 +84,19 @@ public record AdjustedStock(ProductId productId, Quantity quantity, ReservedQuan
 	}
 
 	/** Makes the units of a change that was reserved before available again: they never left the stock. */
-	AdjustedStock cancel(QuantityChange change) {
+	AdjustedStock release(QuantityChange change) {
 		return new AdjustedStock(productId, quantity, reserved.release(change));
+	}
+
+	/**
+	 * Undoes a change already made to the units in stock: those that left enter again, and those that entered leave.
+	 * The reserved ones stay the same.
+	 *
+	 * @throws InsufficientStockException if more units entered than the available ones
+	 * @throws StockQuantityLimitExceededException if more units left than the stock can hold again
+	 */
+	AdjustedStock revert(QuantityChange change) {
+		return adjust(change.reversed());
 	}
 
 	private void validateAvailable(QuantityChange change) {

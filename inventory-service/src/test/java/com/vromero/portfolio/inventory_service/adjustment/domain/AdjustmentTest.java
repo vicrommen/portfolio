@@ -163,15 +163,29 @@ class AdjustmentTest {
 	}
 
 	@Test
-	void cancelEmitsAdjustmentCancelled() {
-		// Given a pending adjustment
-		Adjustment pending = AdjustmentMother.pendingExitOf(2, AdjustedStockMother.withUnits(10, 3));
+	void cancelReturnsTheUnitsToTheStocksWhenItIsConfirmed() {
+		// Given a confirmed adjustment of 2 units, which left a stock that now has 10, with 3 reserved by others
+		AdjustedStock stock = AdjustedStockMother.withUnits(10, 3);
+		Adjustment confirmed = AdjustmentMother.confirmedExitOf(2, stock);
 
 		// When it is cancelled
-		Result<Adjustment, AdjustmentEvent> result = pending.cancel(clock);
+		Adjustment cancelled = confirmed.cancel(clock).value();
 
+		// Then its units are in stock again, and the reserved ones are the same
+		assertChangedTo(AdjustmentStatus.CANCELLED, InstantMother.now(), confirmed, cancelled);
+		assertStockUnits(stock.productId(), 12, 3, cancelled);
+	}
+
+	@Test
+	void cancelEmitsAdjustmentCancelled() {
+		// Given a pending adjustment, and a confirmed one
+		Adjustment pending = AdjustmentMother.pendingExitOf(2, AdjustedStockMother.withUnits(10, 3));
+		Adjustment confirmed = AdjustmentMother.confirmedExitOf(2, AdjustedStockMother.withUnits(10, 3));
+
+		// When they are cancelled
 		// Then an event records it, with the changes
-		assertEmits(AdjustmentCancelled.class, result);
+		assertEmits(AdjustmentCancelled.class, pending.cancel(clock));
+		assertEmits(AdjustmentCancelled.class, confirmed.cancel(clock));
 	}
 
 	@Test
@@ -206,16 +220,6 @@ class AdjustmentTest {
 		// When it is confirmed
 		// Then it is rejected because of its status
 		assertRejectedAsNotPending(AdjustmentStatus.CANCELLED, () -> adjustment.confirm(clock));
-	}
-
-	@Test
-	void cancelIsRejectedWhenItIsConfirmed() {
-		// Given a confirmed adjustment
-		Adjustment adjustment = AdjustmentMother.withStatus(AdjustmentMother.random(), AdjustmentStatus.CONFIRMED);
-
-		// When it is cancelled
-		// Then it is rejected because of its status
-		assertRejectedAsNotPending(AdjustmentStatus.CONFIRMED, () -> adjustment.cancel(clock));
 	}
 
 	@Test

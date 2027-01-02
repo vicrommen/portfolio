@@ -17,8 +17,12 @@ An operation can change the units of several products at once (for example, rese
   - `Adjustment.adjust` changes the units in stock at once. A single operation covers entries and exits: each change is positive when units enter and negative when they leave, and never zero.
   - `Adjustment.reserve` raises the reserved units, never those in stock. It only accepts units that leave.
   - Both reject more units than the available ones.
-- An adjustment has a single status for all its products, an `AdjustmentStatus`: `CONFIRMED` when its units entered or left the stocks, `PENDING` while they are only reserved, and `CANCELLED` if they never will leave. `adjust` creates it confirmed and `reserve` creates it pending.
-- `confirm` takes the reserved units of a pending adjustment from the stocks, and `cancel` makes them available again. Repeating either of them changes nothing, and asking for one after the other fails.
+- An adjustment has a single status for all its products, an `AdjustmentStatus`: `CONFIRMED` when its units entered or left the stocks, `PENDING` while they are only reserved, and `CANCELLED` once it is undone. `adjust` creates it confirmed and `reserve` creates it pending.
+- `confirm` takes the reserved units of a pending adjustment from the stocks. It fails if the adjustment is cancelled.
+- `cancel` undoes an adjustment, and what it does depends on its status:
+  - Pending: its units are no longer reserved, and those in stock stay the same.
+  - Confirmed: each change is reverted in the units in stock, so those that left enter again, and the reserved ones stay the same. It rejects the same as `adjust`: more units than the available ones, or than the stock can hold.
+- Repeating `confirm` or `cancel` changes nothing.
 - The products and their changes never change, so a mistake is corrected with another adjustment.
 - Each operation emits a single event, whatever the number of products: `AdjustmentApplied`, `AdjustmentReserved`, `AdjustmentConfirmed` or `AdjustmentCancelled`. It carries the change of each product, but not the units left in its stock: the events of different adjustments are not published in order, so a consumer could not tell which units are the last ones.
 
@@ -28,6 +32,8 @@ An operation can change the units of several products at once (for example, rese
 - The recorded change is always the applied one, and loading a stock costs the same whatever its history.
 - A consumer that needs the units of a stock has to ask for them.
 - The sign is the only difference between an entry and an exit, so a wrong sign is not noticed by `adjust`.
+- The same operation undoes a reservation that was not completed and one that was, so its caller does not need to know the status of the adjustment.
+- Any confirmed adjustment can be cancelled, also one created by `adjust`.
 - An adjustment is confirmed or cancelled as a whole, never for some of its products.
 - A change stored in one transaction covers several stocks, which has consequences for their locks ([ADR-0006](0006-pessimistic-locking-of-stock-adjustments.md)).
 

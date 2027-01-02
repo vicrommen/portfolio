@@ -29,6 +29,11 @@ public final class QuantityChange extends Value<Integer> {
 		return value() < 0;
 	}
 
+	/** The change that undoes this one: the same units in the other direction. */
+	public QuantityChange reversed() {
+		return new QuantityChange(Math.negateExact(value()));
+	}
+
 	@Override
 	protected void validate() {
 		Validations.requireNonNull(this);
