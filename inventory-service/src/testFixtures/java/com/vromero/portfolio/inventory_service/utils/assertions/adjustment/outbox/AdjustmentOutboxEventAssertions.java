@@ -52,6 +52,13 @@ public final class AdjustmentOutboxEventAssertions {
 		assertOfTheAdjustment(expected, "adjustment.confirmed.v1", Map.of(productId, change), actual);
 	}
 
+	/** The adjustment published only one event, which records that the reserved units of its products left. */
+	public static void assertPublishedAsConfirmed(Adjustment expected, Map<ProductId, Integer> changes,
+			List<OutboxEventEntity> actual) {
+		assertThat(actual).hasSize(1);
+		assertOfTheAdjustment(expected, "adjustment.confirmed.v1", changes, actual.getFirst());
+	}
+
 	/** The event records that the reserved units are available again: an {@code adjustment.cancelled.v1} event of the adjustment. */
 	public static void assertCancelled(Adjustment expected, ProductId productId, int change, OutboxEventEntity actual) {
 		assertOfTheAdjustment(expected, "adjustment.cancelled.v1", Map.of(productId, change), actual);

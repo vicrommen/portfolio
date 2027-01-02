@@ -60,6 +60,7 @@ Value objects and aggregates reject invalid data by throwing exceptions. With ge
   | `AdjustmentNotAnExitException`       | inventory-service | `adjustment.not-an-exit`                    |
   | `AdjustmentStatusNotAllowedException` | inventory-service | `adjustment.status-not-allowed`            |
   | `ConflictingAdjustmentException`     | inventory-service | `adjustment.conflicting`                    |
+  | `AdjustmentNotFoundException`        | inventory-service | `adjustment.not-found`                      |
   | `StockAlreadyRegisteredException`    | inventory-service | `stock.already-registered`                  |
   | `StockNotFoundException`             | inventory-service | `stock.not-found`                           |
   | `ProductNotFoundException`           | catalog-service | `product.not-found`                           |

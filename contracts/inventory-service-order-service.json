@@ -5,6 +5,61 @@
   "interactions": [
     {
       "comments": {
+        "testname": "com.vromero.portfolio.inventory_service.adjustment.infrastructure.messaging.kafka.command.confirmstockreservation.v1.ConfirmStockReservationPayloadContractTest.readsTheAdjustment(List)"
+      },
+      "contents": {
+        "content": {
+          "adjustmentId": "3f0b8c56-9d1e-4a27-b6c4-52e7d80f1a93"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a confirm-stock-reservation.v1 command",
+      "key": "b9f787d2",
+      "matchingRules": {
+        "body": {
+          "$.adjustmentId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "replyTo": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[a-z-]+\\.replies"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "commandType": "confirm-stock-reservation.v1",
+        "contentType": "application/json",
+        "id": "5e9d2b70-4c8a-4f13-a6d7-90b1e3f2c845",
+        "replyTo": "order-service.replies"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
         "testname": "com.vromero.portfolio.inventory_service.adjustment.infrastructure.messaging.kafka.command.reservestock.v1.ReserveStockPayloadContractTest.readsTheAdjustmentAndTheUnitsOfEachProduct(List)"
       },
       "contents": {
@@ -21,7 +76,7 @@
         "encoded": false
       },
       "description": "a reserve-stock.v1 command",
-      "key": "",
+      "key": "2bf58535",
       "matchingRules": {
         "body": {
           "$.adjustmentId": {

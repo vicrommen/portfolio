@@ -186,7 +186,7 @@ Contract tests close that gap without running both services together. The consum
 
 - The contract covers the `product.created.v1` and `product.updated.v1` events. It only has the headers and members that inventory-service reads, so catalog-service can change the others, such as the price, freely.
 - Another contract covers the page of available products that order-service reads from the API of catalog-service, with only the id, the name and the price.
-- A command has a contract too, written by the microservice that receives it: [contracts/inventory-service-order-service.json](../../contracts/inventory-service-order-service.json) has what `inventory-service` reads from `reserve-stock.v1`. No microservice sends it yet, so nobody verifies it.
+- A command has a contract too, written by the microservice that receives it: [contracts/inventory-service-order-service.json](../../contracts/inventory-service-order-service.json) has what `inventory-service` reads from `reserve-stock.v1` and `confirm-stock-reservation.v1`. No microservice sends them yet, so nobody verifies it.
 - Values are checked by their type or format, except the type of the event, which is exact.
 - The producer builds the message with a real event of the domain and its real outbox mapper, never by hand.
 - Contracts are committed, so the producer has them whatever the order of the builds, and a changed contract is seen in the pull request. `contractTest` fails in the consumer if the committed contract is not the one its tests generate.

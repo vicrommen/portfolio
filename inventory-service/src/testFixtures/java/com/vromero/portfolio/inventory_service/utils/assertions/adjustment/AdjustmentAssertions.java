@@ -62,6 +62,19 @@ public final class AdjustmentAssertions {
 		assertThat(actual.version().value()).isZero();
 	}
 
+	/**
+	 * It is the original adjustment, stored as confirmed: updated later and in its next version, and with every
+	 * other part as it was.
+	 */
+	public static void assertStoredAsConfirmed(Adjustment original, Adjustment actual) {
+		assertThat(actual.status()).isEqualTo(AdjustmentStatus.CONFIRMED);
+		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
+		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
+		assertThat(actual.id()).isEqualTo(original.id());
+		assertThat(actual.changes()).isEqualTo(original.changes());
+		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
+	}
+
 	public static void assertRejectedAsConflicting(AdjustmentId id, ThrowingCallable operation) {
 		assertThatThrownBy(operation)
 				.isInstanceOf(ConflictingAdjustmentException.class)
