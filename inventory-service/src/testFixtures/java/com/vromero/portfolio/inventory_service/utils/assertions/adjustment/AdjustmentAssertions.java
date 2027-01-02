@@ -67,7 +67,19 @@ public final class AdjustmentAssertions {
 	 * other part as it was.
 	 */
 	public static void assertStoredAsConfirmed(Adjustment original, Adjustment actual) {
-		assertThat(actual.status()).isEqualTo(AdjustmentStatus.CONFIRMED);
+		assertStoredAsChangedTo(AdjustmentStatus.CONFIRMED, original, actual);
+	}
+
+	/**
+	 * It is the original adjustment, stored as cancelled: updated later and in its next version, and with every
+	 * other part as it was.
+	 */
+	public static void assertStoredAsCancelled(Adjustment original, Adjustment actual) {
+		assertStoredAsChangedTo(AdjustmentStatus.CANCELLED, original, actual);
+	}
+
+	private static void assertStoredAsChangedTo(AdjustmentStatus status, Adjustment original, Adjustment actual) {
+		assertThat(actual.status()).isEqualTo(status);
 		assertThat(actual.updatedAt().value()).isAfter(original.updatedAt().value());
 		assertThat(actual.version().value()).isEqualTo(original.version().value() + 1);
 		assertThat(actual.id()).isEqualTo(original.id());

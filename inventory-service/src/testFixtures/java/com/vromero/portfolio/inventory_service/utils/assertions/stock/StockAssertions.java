@@ -168,6 +168,15 @@ public final class StockAssertions {
 		assertThat(actual.createdAt()).isEqualTo(original.createdAt());
 	}
 
+	/**
+	 * The stock was stored once some of its reserved units were available again: with the expected ones still
+	 * reserved, updated later and in its next version, and with every other part as in the original stock, also its
+	 * units, since none of them left it.
+	 */
+	public static void assertStoredAsCancelled(Stock original, int expectedReserved, Stock actual) {
+		assertStoredAsReserved(original, expectedReserved, actual);
+	}
+
 	/** Both are the same stock, whatever their state: aggregates are equal by identity. */
 	public static void assertSameStock(Stock expected, Stock actual) {
 		ValueObjectAssertions.assertEquals(expected, actual);
