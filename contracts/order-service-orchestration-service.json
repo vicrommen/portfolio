@@ -15,7 +15,7 @@
         "encoded": false
       },
       "description": "a confirm-order.v1 command",
-      "key": "",
+      "key": "a75b1079",
       "matchingRules": {
         "body": {
           "$.orderId": {
@@ -51,6 +51,70 @@
       },
       "metadata": {
         "commandType": "confirm-order.v1",
+        "contentType": "application/json",
+        "id": "5e9d2b70-4c8a-4f13-a6d7-90b1e3f2c845",
+        "replyTo": "orchestration-service.replies"
+      },
+      "pending": false,
+      "type": "Asynchronous/Messages"
+    },
+    {
+      "comments": {
+        "testname": "com.vromero.portfolio.order_service.order.infrastructure.messaging.kafka.command.rejectorder.v1.RejectOrderPayloadContractTest.readsTheOrderAndTheReason(List)"
+      },
+      "contents": {
+        "content": {
+          "orderId": "3f0b8c56-9d1e-4a27-b6c4-52e7d80f1a93",
+          "rejectionReason": "A product is out of stock"
+        },
+        "contentType": "application/json",
+        "encoded": false
+      },
+      "description": "a reject-order.v1 command",
+      "key": "9a9ce7dc",
+      "matchingRules": {
+        "body": {
+          "$.orderId": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "$.rejectionReason": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "metadata": {
+          "id": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}"
+              }
+            ]
+          },
+          "replyTo": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "regex",
+                "regex": "[a-z-]+\\.replies"
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "commandType": "reject-order.v1",
         "contentType": "application/json",
         "id": "5e9d2b70-4c8a-4f13-a6d7-90b1e3f2c845",
         "replyTo": "orchestration-service.replies"
