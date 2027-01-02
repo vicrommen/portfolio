@@ -25,7 +25,8 @@ import com.vromero.portfolio.shared_kernel.infrastructure.api.rest.ETags;
  * {@code If-Match}.
  * <p>
  * Answers {@code 200 OK} with the order and its new ETag (ADR-0048). Requesting it again with the same
- * reason changes nothing and answers the order as it is.
+ * reason changes nothing and answers the order as it is. An order that is not confirmed is answered with
+ * {@code 409 Conflict}: while it is pending, the client has to wait.
  */
 @RestController
 public class RequestOrderCancellationController extends ApiV1Controller {

@@ -541,11 +541,10 @@ class OrderTest {
 		assertRejectedAsMissing("rejectionReason", () -> order.reject(null, clock));
 	}
 
-	@ParameterizedTest
-	@EnumSource(names = { "PENDING", "CONFIRMED" })
-	void requestCancellationLeavesTheOrderWaitingToBeCancelled(OrderStatus status) {
-		// Given an active order and a reason
-		Order order = OrderMother.withStatus(OrderMother.random(), status);
+	@Test
+	void requestCancellationLeavesTheOrderWaitingToBeCancelled() {
+		// Given a confirmed order and a reason
+		Order order = OrderMother.confirmed();
 		CancellationReason reason = CancellationReasonMother.random();
 
 		// When its cancellation is requested on its current version
@@ -557,8 +556,8 @@ class OrderTest {
 
 	@Test
 	void requestCancellationIsBasedOnTheVersionTheClientRead() {
-		// Given an order that was changed after a client read it
-		Order order = OrderMother.random();
+		// Given a confirmed order that was changed after a client read it
+		Order order = OrderMother.confirmed();
 		Version outdated = VersionMother.outdated();
 		CancellationReason reason = CancellationReasonMother.random();
 
@@ -571,8 +570,8 @@ class OrderTest {
 
 	@Test
 	void requestCancellationEmitsOrderCancellationRequested() {
-		// Given an order
-		Order order = OrderMother.random();
+		// Given a confirmed order
+		Order order = OrderMother.confirmed();
 
 		// When its cancellation is requested
 		Result<Order, OrderEvent> result = order.requestCancellation(order.version(), CancellationReasonMother.random(), clock);
@@ -583,14 +582,14 @@ class OrderTest {
 
 	@Test
 	void requestCancellationDoesNotModifyTheOriginalOrder() {
-		// Given a pending order
-		Order order = OrderMother.random();
+		// Given a confirmed order
+		Order order = OrderMother.confirmed();
 
 		// When its cancellation is requested
 		order.requestCancellation(order.version(), CancellationReasonMother.random(), clock);
 
-		// Then the original order is still pending
-		assertHasStatus(OrderStatus.PENDING, order);
+		// Then the original order is still confirmed
+		assertHasStatus(OrderStatus.CONFIRMED, order);
 	}
 
 	@ParameterizedTest
@@ -634,21 +633,22 @@ class OrderTest {
 				() -> order.requestCancellation(order.version(), CancellationReasonMother.other(), clock));
 	}
 
-	@Test
-	void requestCancellationRejectsRejectedOrders() {
-		// Given a rejected order
-		Order order = OrderMother.withStatus(OrderMother.random(), OrderStatus.REJECTED);
+	@ParameterizedTest
+	@EnumSource(names = { "PENDING", "REJECTED" })
+	void requestCancellationRejectsOrdersThatAreNotConfirmed(OrderStatus status) {
+		// Given an order that is still being processed or was rejected
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
 
 		// When its cancellation is requested
 		// Then it is rejected because of its status
-		assertRejectedAsStatusNotAllowedToRequestCancellation(OrderStatus.REJECTED,
+		assertRejectedAsStatusNotAllowedToRequestCancellation(status,
 				() -> order.requestCancellation(order.version(), CancellationReasonMother.random(), clock));
 	}
 
 	@Test
 	void requestCancellationRejectsMissingReason() {
-		// Given an order
-		Order order = OrderMother.random();
+		// Given a confirmed order
+		Order order = OrderMother.confirmed();
 
 		// When its cancellation is requested without reason
 		// Then it is rejected
@@ -658,8 +658,8 @@ class OrderTest {
 
 	@Test
 	void requestCancellationRejectsMissingVersion() {
-		// Given an order
-		Order order = OrderMother.random();
+		// Given a confirmed order
+		Order order = OrderMother.confirmed();
 
 		// When its cancellation is requested without the version the client read
 		// Then it is rejected

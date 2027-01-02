@@ -76,10 +76,6 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	private static final Set<OrderStatus> SHIPPING_ADDRESS_CHANGEABLE = EnumSet.of(OrderStatus.PENDING,
 			OrderStatus.CONFIRMED);
 
-	/** Statuses in which the order is still active, so its cancellation can be requested. */
-	private static final Set<OrderStatus> CANCELLATION_REQUESTABLE = EnumSet.of(OrderStatus.PENDING,
-			OrderStatus.CONFIRMED);
-
 	/** Statuses of an order whose cancellation was requested, which always have a cancellation reason. */
 	private static final Set<OrderStatus> CANCELLATION = EnumSet.of(OrderStatus.CANCELLATION_REQUESTED,
 			OrderStatus.CANCELLED);
@@ -160,8 +156,8 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	 * Idempotent: if the order is already confirmed, it is returned unchanged, without an event.
 	 *
 	 * @throws OrderStatusNotAllowedException if the order is not pending: it was rejected, or its
-	 * cancellation was requested. The exception carries the status, so the caller can tell these
-	 * cases apart.
+	 * cancellation was requested once it was confirmed. The exception carries the status, so the
+	 * caller can tell these cases apart.
 	 */
 	public Result<Order, OrderEvent> confirm(Clock clock) {
 		Objects.requireNonNull(clock, "clock must not be null");
@@ -206,6 +202,9 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	 * moment of the clock. The order waits for the steps that process it to undo what was done for it
 	 * before it is cancelled. Emits {@link OrderCancellationRequested}.
 	 * <p>
+	 * Only a confirmed order can be cancelled: a pending one is still being processed, and two
+	 * processes of the same order never run at the same time.
+	 * <p>
 	 * The cancellation is requested by a client on the order it read: the changed order carries the
 	 * version the client read ({@code expectedVersion}), not the one it was loaded with, so that
 	 * persistence stores it only if nobody changed it since the client read it (ADR-0036).
@@ -215,8 +214,8 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 	 * without an event. So a request that is processed again does not fail, even if it is based on an
 	 * older version.
 	 *
-	 * @throws OrderStatusNotAllowedException if the order is neither pending nor confirmed, or its
-	 * cancellation was already requested with another reason
+	 * @throws OrderStatusNotAllowedException if the order is not confirmed, or its cancellation was
+	 * already requested with another reason
 	 */
 	public Result<Order, OrderEvent> requestCancellation(Version expectedVersion, CancellationReason reason,
 			Clock clock) {
@@ -226,7 +225,7 @@ public record Order(OrderId id, CustomerId customerId, OrderStatus status, Order
 		if (CANCELLATION.contains(status) && reason.equals(cancellationReason)) {
 			return Result.unchanged(this);
 		}
-		if (!CANCELLATION_REQUESTABLE.contains(status)) {
+		if (status != OrderStatus.CONFIRMED) {
 			throw OrderStatusNotAllowedException.toRequestCancellation(status);
 		}
 		Order requested = with(order -> order.version(expectedVersion)

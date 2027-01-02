@@ -1,7 +1,8 @@
 package com.vromero.portfolio.order_service.order;
 
 import static com.vromero.portfolio.order_service.utils.assertions.order.api.rest.OrderResponseAssertions.assertRepresents;
-import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStillPending;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertSameState;
+import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStillIn;
 import static com.vromero.portfolio.order_service.utils.assertions.order.OrderAssertions.assertStoredWithCancellationRequested;
 import static com.vromero.portfolio.order_service.utils.assertions.order.outbox.OrderOutboxEventAssertions.assertPublishedAsCancellationRequested;
 import static com.vromero.portfolio.shared_kernel.utils.assertions.api.rest.ProblemDetailAssertions.assertProblem;
@@ -16,6 +17,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -31,6 +33,7 @@ import com.vromero.portfolio.order_service.order.domain.Order;
 import com.vromero.portfolio.order_service.order.domain.OrderId;
 import com.vromero.portfolio.order_service.order.domain.OrderQueryRepository;
 import com.vromero.portfolio.order_service.order.domain.status.CancellationReason;
+import com.vromero.portfolio.order_service.order.domain.status.OrderStatus;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.OrderResponse;
 import com.vromero.portfolio.order_service.order.infrastructure.api.rest.requestcancellation.RequestOrderCancellationRequest;
 import com.vromero.portfolio.order_service.utils.mothers.order.api.rest.OrderProblemDetailMother;
@@ -44,8 +47,8 @@ import com.vromero.portfolio.shared_kernel.utils.mothers.IdMother;
  * (ADR-0051).
  * <p>
  * Every behaviour a client can observe: the order answered with its new ETag and stored with the
- * requested cancellation, a repeated request, every rejected reason, and the errors of
- * {@code If-Match} and of the order.
+ * requested cancellation, a repeated request, the statuses that do not allow it, every rejected reason,
+ * and the errors of {@code If-Match} and of the order.
  */
 class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
@@ -60,7 +63,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void storesTheRequestedCancellationAndAnswersTheOrderWithItsNewETag() {
-		// Given a pending order, read by the client with its ETag
+		// Given a confirmed order, read by the client with its ETag
 		UUID id = storedOrderId();
 		RequestOrderCancellationRequest request = RequestOrderCancellationRequestMother.random();
 		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
@@ -124,9 +127,29 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 	}
 
 	@ParameterizedTest
+	@EnumSource(names = { "PENDING", "REJECTED" })
+	void rejectsAnOrderThatIsNotConfirmed(OrderStatus status) {
+		// Given an order that is still being processed or was rejected
+		UUID id = storedOrderId(status);
+		Order original = stored(id);
+		List<OutboxEventEntity> events = outboxEventReader.findByAggregateId(id);
+
+		// When its cancellation is requested
+		ProblemDetail problem = rejected(cancel(id, "\"0\"", RequestOrderCancellationRequestMother.random()),
+				HttpStatus.CONFLICT);
+
+		// Then the status of the order does not allow it
+		assertProblem(OrderProblemDetailMother.cancellationNotAllowed(status.name(), cancelPath(id)), problem);
+
+		// And the order is not changed, and no event is published
+		assertSameState(original, stored(id));
+		assertNothingPublished(events, outboxEventReader.findByAggregateId(id));
+	}
+
+	@ParameterizedTest
 	@MethodSource("invalidReasons")
 	void rejectsAnInvalidReasonNamingIt(String reason, String expectedCode, String expectedDetail) {
-		// Given a pending order
+		// Given a confirmed order
 		UUID id = storedOrderId();
 
 		// When its cancellation is requested with a missing or invalid reason
@@ -136,7 +159,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 		// Then the domain rejects it, naming the reason, and the order is not changed
 		assertProblem(ProblemDetailMother.ofField(HttpStatus.BAD_REQUEST, expectedCode, "cancellationReason",
 				expectedDetail, cancelPath(id)), problem);
-		assertStillPending(stored(id));
+		assertStillIn(OrderStatus.CONFIRMED, stored(id));
 	}
 
 	static Stream<Arguments> invalidReasons() {
@@ -151,7 +174,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 	@Test
 	void rejectsAVersionThatIsNotTheCurrentOne() {
-		// Given a pending order, and a client that sends a version other than the stored one
+		// Given a confirmed order, and a client that sends a version other than the stored one
 		UUID id = storedOrderId();
 
 		// When its cancellation is requested
@@ -160,12 +183,12 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is rejected as a version conflict, and the order is not changed
 		assertProblem(ProblemDetailMother.versionConflict(cancelPath(id)), problem);
-		assertStillPending(stored(id));
+		assertStillIn(OrderStatus.CONFIRMED, stored(id));
 	}
 
 	@Test
 	void requiresIfMatch() {
-		// Given a pending order
+		// Given a confirmed order
 		UUID id = storedOrderId();
 
 		// When its cancellation is requested without If-Match
@@ -174,12 +197,12 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is rejected, naming the header, and the order is not changed
 		assertProblem(ProblemDetailMother.ifMatchRequired(cancelPath(id)), problem);
-		assertStillPending(stored(id));
+		assertStillIn(OrderStatus.CONFIRMED, stored(id));
 	}
 
 	@Test
 	void rejectsAnIfMatchThatIsNotTheETagOfAVersion() {
-		// Given a pending order
+		// Given a confirmed order
 		UUID id = storedOrderId();
 
 		// When its cancellation is requested with a weak ETag
@@ -188,7 +211,7 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 
 		// Then it is rejected, naming the header, and the order is not changed
 		assertProblem(ProblemDetailMother.invalidIfMatch("W/\"0\"", cancelPath(id)), problem);
-		assertStillPending(stored(id));
+		assertStillIn(OrderStatus.CONFIRMED, stored(id));
 	}
 
 	@Test
@@ -240,9 +263,15 @@ class RequestOrderCancellationEndToEndTest extends AbstractEndToEndTest {
 		return ORDERS + "/" + id + "/cancel";
 	}
 
-	/** Stores a new pending order, at version 0. */
+	/** Stores a new confirmed order, at version 0. */
 	private UUID storedOrderId() {
-		return orderRepository.save(OrderMother.withVersion(OrderMother.random(), null)).id().value();
+		return storedOrderId(OrderStatus.CONFIRMED);
+	}
+
+	/** Stores a new order in the given status, at version 0. */
+	private UUID storedOrderId(OrderStatus status) {
+		Order order = OrderMother.withStatus(OrderMother.random(), status);
+		return orderRepository.save(OrderMother.withVersion(order, null)).id().value();
 	}
 
 	private Order stored(UUID id) {

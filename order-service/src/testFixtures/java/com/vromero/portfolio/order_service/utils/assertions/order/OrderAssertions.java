@@ -322,9 +322,9 @@ public final class OrderAssertions {
 		assertThat(actual.cancellationReason()).isEqualTo(expectedReason);
 	}
 
-	/** The order is still pending: without a cancellation or a rejection, and never changed. */
-	public static void assertStillPending(Order actual) {
-		assertThat(actual.status()).isEqualTo(OrderStatus.PENDING);
+	/** The order is still in the expected status: without a cancellation or a rejection, and never changed. */
+	public static void assertStillIn(OrderStatus expected, Order actual) {
+		assertThat(actual.status()).isEqualTo(expected);
 		assertThat(actual.cancellationReason()).isNull();
 		assertThat(actual.rejectionReason()).isNull();
 		assertThat(actual.version().value()).isZero();

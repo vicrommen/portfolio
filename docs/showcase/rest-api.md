@@ -14,7 +14,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
 | Get an order | `GET /api/v1/orders/{id}` | `200` with `ETag`, or `304` with `If-None-Match` |
 | Search orders | `GET /api/v1/orders?status[eq]=PENDING&sort=createdAt,desc` | `200` with a page of orders, without `ETag` |
 | Change its shipping address | `PATCH /api/v1/orders/{id}/shipping-address` with `If-Match` | `200` with the new `ETag` |
-| Request its cancellation | `POST /api/v1/orders/{id}/cancel` with `If-Match` | `200` with the new `ETag` |
+| Request the cancellation of a confirmed order | `POST /api/v1/orders/{id}/cancel` with `If-Match` | `200` with the new `ETag` |
 | Adjust the stocks of several products | `POST /api/v1/stocks/adjustments` with `Idempotency-Key` | `200` with the adjustment and its `ETag` |
 | Get the stock of a product | `GET /api/v1/stocks/{productId}` | `200` with `ETag`, or `304` with `If-None-Match` |
 | Search stocks | `GET /api/v1/stocks?productName[contains]=shoes&sort=quantity,desc` | `200` with a page of stocks, without `ETag` |
@@ -68,17 +68,23 @@ Each use case is exposed by its own endpoint, under the major version of the API
    ```
 
    Expected: `200` with `ETag: "1"` and the new address.
-7. Request its cancellation with the version you read before the change:
+7. Change it again with the version you read before that change:
 
    ```bash
-   curl -i -X POST $ORDER/cancel -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'If-Match: "0"' \
-     -d '{"cancellationReason": "Ordered by mistake"}'
+   curl -i -X PATCH $ORDER/shipping-address -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'If-Match: "0"' \
+     -d '{"line1": "Calle Mayor 1", "city": "Madrid", "postalCode": "28013", "country": "ES"}'
    ```
 
    Expected: `412` with `"code":"resource.version-conflict"`: the order changed since that version. Without `If-Match`, the same request is answered with `428` and `"code":"if-match.required"`.
-8. Repeat it with the current version, `If-Match: "1"`. Expected: `200` with `ETag: "2"` and the order as `CANCELLATION_REQUESTED`.
-9. Try to change its address again, with `If-Match: "2"` and the address of step 2. Expected: `409` with `"code":"order.status-not-allowed"` and `"detail":"shippingAddress cannot be changed in status CANCELLATION_REQUESTED"`.
-10. Create a product in `catalog-service`, and keep its URL:
+8. Request its cancellation with the current version:
+
+   ```bash
+   curl -i -X POST $ORDER/cancel -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'If-Match: "1"' \
+     -d '{"cancellationReason": "Ordered by mistake"}'
+   ```
+
+   Expected: `409` with `"code":"order.status-not-allowed"` and `"detail":"cancellation cannot be requested in status PENDING"`. Only a confirmed order can be cancelled, and nothing confirms the orders yet.
+9. Create a product in `catalog-service`, and keep its URL:
 
     ```bash
     PRODUCT=$(curl -s -D - -o /dev/null -X POST http://localhost:8082/api/v1/products -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
@@ -86,7 +92,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
       | tr -d '\r' | awk 'tolower($1)=="location:"{print $2}')
     ```
 
-11. Change only the amount of its price:
+10. Change only the amount of its price:
 
     ```bash
     curl -i -X PATCH $PRODUCT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -H 'If-Match: "0"' \
@@ -94,7 +100,7 @@ Each use case is exposed by its own endpoint, under the major version of the API
     ```
 
     Expected: `200` with `ETag: "1"`, a price of `"60.00"` still in `EUR`, and the same name and description.
-12. Run the end-to-end tests of every endpoint (Docker needed):
+11. Run the end-to-end tests of every endpoint (Docker needed):
 
     ```bash
     cd order-service

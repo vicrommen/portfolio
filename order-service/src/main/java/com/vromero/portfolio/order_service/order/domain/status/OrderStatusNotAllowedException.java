@@ -42,8 +42,8 @@ public class OrderStatusNotAllowedException extends BusinessRuleViolationExcepti
 	}
 
 	/**
-	 * The cancellation cannot be requested in the status of the order: it is not pending nor confirmed,
-	 * or its cancellation was already requested with another reason.
+	 * The cancellation cannot be requested in the status of the order: it is not confirmed, or its
+	 * cancellation was already requested with another reason.
 	 */
 	public static OrderStatusNotAllowedException toRequestCancellation(OrderStatus status) {
 		return new OrderStatusNotAllowedException(status, "cancellation cannot be requested in status " + status);

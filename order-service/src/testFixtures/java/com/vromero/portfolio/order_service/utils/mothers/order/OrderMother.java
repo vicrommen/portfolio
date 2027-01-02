@@ -34,6 +34,11 @@ public final class OrderMother {
 				VersionMother.stored());
 	}
 
+	/** A random confirmed order: the only ones whose cancellation can be requested. */
+	public static Order confirmed() {
+		return withStatus(random(), OrderStatus.CONFIRMED);
+	}
+
 	/**
 	 * A random order with the given values of the fields that searches filter and sort by, and of the id
 	 * that breaks their ties.

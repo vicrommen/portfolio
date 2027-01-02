@@ -34,7 +34,7 @@ public Result<Order, OrderEvent> requestCancellation(CancellationReason reason, 
     if (CANCELLATION.contains(status) && reason.equals(cancellationReason)) {
         return Result.unchanged(this);
     }
-    if (!CANCELLATION_REQUESTABLE.contains(status)) {
+    if (status != OrderStatus.CONFIRMED) {
         throw OrderStatusNotAllowedException.toRequestCancellation(status);
     }
     // ...
@@ -45,7 +45,7 @@ public Result<Order, OrderEvent> requestCancellation(CancellationReason reason, 
 
 ```java
 public Result<Order, OrderEvent> requestCancellation(CancellationReason reason, Clock clock) {
-    if (!CANCELLATION_REQUESTABLE.contains(status)) {
+    if (status != OrderStatus.CONFIRMED) {
         throw OrderStatusNotAllowedException.toRequestCancellation(status);
     }
     // ...

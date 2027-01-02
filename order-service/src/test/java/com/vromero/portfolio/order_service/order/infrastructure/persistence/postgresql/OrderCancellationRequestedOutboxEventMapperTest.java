@@ -26,8 +26,8 @@ class OrderCancellationRequestedOutboxEventMapperTest {
 
 	@Test
 	void translatesTheRequestedCancellationWithItsReason() {
-		// Given the cancellation of a pending order requested with a reason
-		Order order = OrderMother.random();
+		// Given the cancellation of a confirmed order requested with a reason
+		Order order = OrderMother.confirmed();
 		Result<Order, OrderEvent> requested = order.requestCancellation(order.version(),
 				CancellationReasonMother.random(), clock);
 
